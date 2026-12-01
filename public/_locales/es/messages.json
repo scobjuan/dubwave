@@ -1,0 +1,26 @@
+{
+  "extName": {
+    "message": "Dubwave",
+    "description": "Extension name shown in the browser and the stores."
+  },
+  "extDescription": {
+    "message": "Subtítulos traducidos y doblaje en vivo para videos web, procesados en tu dispositivo.",
+    "description": "Short description shown in the browser and the stores."
+  },
+  "popupStatusSetup": {
+    "message": "Dubwave se está configurando. Los subtítulos y el doblaje llegan en las próximas versiones.",
+    "description": "Popup text while the extension has no features yet."
+  },
+  "openSettings": {
+    "message": "Configuración",
+    "description": "Button that opens the settings page."
+  },
+  "optionsTitle": {
+    "message": "Configuración de Dubwave",
+    "description": "Heading of the settings page."
+  },
+  "optionsIntro": {
+    "message": "Aquí aparecerán los ajustes de idioma, subtítulos y voz.",
+    "description": "Introduction of the settings page while it has no settings yet."
+  }
+}
