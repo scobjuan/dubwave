@@ -1,0 +1,24 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+.output/
+.wxt/
+dist/
+site/
+coverage/
+stats.html
+
+# Test artifacts
+playwright-report/
+test-results/
+blob-report/
+e2e/.auth/
+
+# Local environment
+.env
+.env.*
+!.env.example
+/.vscode/
+/.idea/
+web-ext.config.ts

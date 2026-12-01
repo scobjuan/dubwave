@@ -1,0 +1,11 @@
+node_modules
+.output
+.wxt
+coverage
+playwright-report
+test-results
+site
+dist
+pnpm-lock.yaml
+LICENSE
+CHANGELOG.md
