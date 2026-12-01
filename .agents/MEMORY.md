@@ -19,7 +19,8 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 
 ## Next steps (max 20)
 
-1. Wait for the owner's go-ahead, then start Phase 1 (design): design tokens, logo and icons,
+1. Ask the owner, in Spanish, the two pending questions: Dependabot (exception like ticketboost or
+   not configured) and the go-ahead for Phase 1. Then start Phase 1 (design): design tokens, logo and icons,
    HTML mockups in `docs/design/` (popup, settings, onboarding, floating button, overlay single
    and dual, model download progress) for owner approval.
 2. Phase 2 starts by deciding ADR 0021 (content script scope) with the owner.
@@ -28,7 +29,7 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 
 ## Blockers and waiting on owner (max 10)
 
-- Go-ahead for Phase 1.
+- Go-ahead for Phase 1 and the Dependabot decision (both asked on 2026-11-30, unanswered).
 
 ## Open questions (max 10)
 
@@ -44,8 +45,9 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 
 ## Session log (max 40)
 
-- 2026-11-30 Planning interview with the owner and Phase 0 implemented. Stopped at: Phase 0
-  committed locally. Next: "Next steps" 1 after the owner's go-ahead.
+- 2026-11-30 Planning interview with the owner and Phase 0 implemented (6 local commits, make check
+  and make e2e green). Stopped at: owner ended the session to continue the next day, before
+  answering the Dependabot and Phase 1 questions. Next: "Next steps" 1.
 
 ## ADR index
 
