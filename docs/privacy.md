@@ -1,0 +1,23 @@
+# Privacy policy
+
+Last updated: 2026-11-30
+
+Dubwave is built so that your data never leaves your device.
+
+- **What it reads.** On pages with a video, Dubwave reads the subtitles of the video and
+  the state of the player (time, play and pause, volume) to show translated subtitles and
+  to dub them.
+- **Where it is processed.** Translation and speech run on your device, using the
+  translator and voices of your browser and operating system or language models that
+  Dubwave downloads once and stores locally.
+- **What it stores.** Your settings and per-site preferences (synchronized by your browser
+  if you enabled browser sync), a local cache of translations and the downloaded models.
+  You can clear them from the settings page or by removing the extension.
+- **What it sends.** Nothing about you or what you watch. The only network requests
+  Dubwave makes are the downloads of language models and voices, from public addresses,
+  without identifiers.
+- **What it never does.** No accounts, no analytics, no advertising, no tracking, no sale
+  or sharing of data, no remotely loaded code.
+
+Questions: open an issue at https://github.com/scobjuan/dubwave/issues or write to
+scobjuan@gmail.com.

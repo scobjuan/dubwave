@@ -1,0 +1,23 @@
+# Política de privacidad
+
+Última actualización: 2026-11-30
+
+Dubwave está construido para que tus datos nunca salgan de tu dispositivo.
+
+- **Qué lee.** En páginas con video, Dubwave lee los subtítulos del video y el estado del
+  reproductor (tiempo, reproducción y pausa, volumen) para mostrar subtítulos traducidos y
+  doblarlos.
+- **Dónde se procesa.** La traducción y la voz se ejecutan en tu dispositivo, con el
+  traductor y las voces de tu navegador y de tu sistema operativo, o con modelos de idioma
+  que Dubwave descarga una sola vez y guarda localmente.
+- **Qué guarda.** Tu configuración y tus preferencias por sitio (sincronizadas por tu
+  navegador si activaste la sincronización), una caché local de traducciones y los modelos
+  descargados. Puedes borrarlos desde la página de configuración o quitando la extensión.
+- **Qué envía.** Nada sobre ti ni sobre lo que ves. Las únicas peticiones de red que hace
+  Dubwave son las descargas de modelos de idioma y voces, desde direcciones públicas y sin
+  identificadores.
+- **Qué nunca hace.** Sin cuentas, sin analítica, sin publicidad, sin rastreo, sin venta
+  ni cesión de datos, sin código cargado de forma remota.
+
+Preguntas: abre un issue en https://github.com/scobjuan/dubwave/issues o escribe a
+scobjuan@gmail.com.

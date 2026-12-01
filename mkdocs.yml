@@ -1,0 +1,62 @@
+site_name: Dubwave
+site_description: Translated subtitles and live dubbing for web videos, processed on your device
+site_author: Juan A. Escobar
+site_url: https://scobjuan.github.io/dubwave/
+repo_url: https://github.com/scobjuan/dubwave
+repo_name: scobjuan/dubwave
+edit_uri: edit/main/docs/
+copyright: Copyright 2026 Juan A. Escobar - GPLv3+
+
+exclude_docs: |
+  design/
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.top
+    - content.code.copy
+    - search.suggest
+  palette:
+    - media: '(prefers-color-scheme: light)'
+      scheme: default
+      toggle:
+        icon: material/weather-night
+        name: Dark mode
+    - media: '(prefers-color-scheme: dark)'
+      scheme: slate
+      toggle:
+        icon: material/weather-sunny
+        name: Light mode
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.superfences
+  - pymdownx.keys
+  - pymdownx.details
+
+nav:
+  - Home: index.md
+  - Getting started:
+      - Installation: getting-started/installation.md
+  - User guide:
+      - Subtitles: user-guide/subtitles.md
+      - Dubbing: user-guide/dubbing.md
+  - Reference:
+      - Supported sites: reference/supported-sites.md
+      - Languages: reference/languages.md
+      - FAQ: reference/faq.md
+  - Privacy:
+      - Privacy policy: privacy.md
+      - Política de privacidad: privacy.es.md
+  - Development:
+      - Architecture: development/architecture.md
+      - Local environment: development/local-environment.md
+      - Testing: development/testing.md
+      - CI/CD and releases: development/ci-cd.md
+      - Working with coding agents: development/agent-workflow.md
+      - Contributing: development/contributing.md

@@ -1,0 +1,39 @@
+# Architecture
+
+Dubwave is a Manifest V3 extension built with WXT (Vite) for Chromium browsers and
+Firefox from one codebase. The full specification lives in `.agents/PLAN.md`; decisions
+are recorded in `.agents/decisions/`.
+
+## Components
+
+| Part                           | Runs in                                         | Responsibility                                                          |
+| ------------------------------ | ----------------------------------------------- | ----------------------------------------------------------------------- |
+| Content script                 | Every frame, isolated world                     | Find videos, read subtitles, draw the overlay and button, drive the dub |
+| Main-world script              | Page context, only on sites that need it        | Read player data and subtitle responses the isolated world cannot see   |
+| Background                     | Service worker (Chromium), event page (Firefox) | Message routing, settings, site rules, shortcut, model downloads        |
+| Offscreen document             | Chromium only; Firefox uses the background page | Translation engines, language detection, WASM workers, neural voices    |
+| Popup, settings and onboarding | Extension pages (Vue 3)                         | User interface                                                          |
+
+## Pipeline
+
+1. A site adapter turns the subtitles of the video into normalized cues
+   (`start`, `end`, `text`, `lang`).
+2. The translation pipeline translates a window of about 30 seconds ahead of playback,
+   in batches, with a local cache.
+3. The overlay shows the translated cue (or both lines) for the current time.
+4. The dub scheduler speaks each cue at its start time, lowers the original volume while
+   it speaks and speeds the voice up to fit the cue duration.
+
+## Roadmap
+
+| Phase | Content                                                                  |
+| ----- | ------------------------------------------------------------------------ |
+| 0     | Foundation: scaffold, tooling, agent workflow, docs, CI                  |
+| 1     | Design: tokens, logo, mockups                                            |
+| 2     | Core engine: detection, generic adapter, overlay, settings               |
+| 3     | Translation: browser translator, local models, language detection, cache |
+| 4     | Dubbing: system voices, scheduler, ducking                               |
+| 5     | Site adapters: YouTube, Vimeo, Coursera, Udemy                           |
+| 6     | Site adapters: Netflix, Prime Video, Disney+                             |
+| 7     | Hardening and release 0.1.0                                              |
+| Later | Neural voices, speech recognition, more language pairs                   |
