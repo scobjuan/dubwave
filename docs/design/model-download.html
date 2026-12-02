@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dubwave model download mockup</title>
+    <link rel="stylesheet" href="mockups.css" />
+    <style>
+      .dw-states {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+        gap: var(--dw-space-4);
+      }
+
+      .dw-states .dw-card {
+        display: grid;
+        align-content: start;
+        gap: var(--dw-space-3);
+      }
+
+      .dw-card--danger {
+        border-color: var(--dw-color-danger);
+      }
+
+      .dw-danger {
+        color: var(--dw-color-danger);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="dw-sheet">
+      <div class="dw-sheet__bar">
+        <h1 class="dw-sheet__title">Model download</h1>
+        <div class="dw-themes" aria-label="Theme">
+          <button
+            type="button"
+            class="dw-button"
+            data-set-theme="dark"
+            aria-pressed="true"
+          >
+            Dark
+          </button>
+          <button
+            type="button"
+            class="dw-button"
+            data-set-theme="light"
+            aria-pressed="false"
+          >
+            Light
+          </button>
+          <button
+            type="button"
+            class="dw-button"
+            data-set-theme="system"
+            aria-pressed="false"
+          >
+            System
+          </button>
+        </div>
+      </div>
+      <p class="dw-sheet__note">
+        Shown next to the player button when a language pair needs a local
+        model, and as the same card in the popup. Never downloads without a
+        click; not needed when the browser translator covers the pair. Progress
+        is announced to screen readers every 25%.
+      </p>
+
+      <div class="dw-states">
+        <section class="dw-card" aria-label="Ask first">
+          <p class="dw-caption">1. Ask first</p>
+          <strong>Spanish → English needs a one-time download</strong>
+          <span class="dw-muted"
+            >26 MB, kept on this device for next time.</span
+          >
+          <div class="dw-row" style="justify-content: flex-start">
+            <button type="button" class="dw-button dw-button--primary">
+              Download
+            </button>
+            <button type="button" class="dw-button">Not now</button>
+          </div>
+        </section>
+
+        <section class="dw-card" aria-label="Downloading">
+          <p class="dw-caption">2. Downloading</p>
+          <strong id="dl-label">Downloading Spanish → English</strong>
+          <div
+            class="dw-progress"
+            role="progressbar"
+            aria-labelledby="dl-label"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow="62"
+          >
+            <div class="dw-progress__bar" style="width: 62%"></div>
+          </div>
+          <div class="dw-row">
+            <span class="dw-small dw-muted">16.1 of 26 MB</span>
+            <button type="button" class="dw-button">Cancel</button>
+          </div>
+        </section>
+
+        <section class="dw-card" aria-label="Checking">
+          <p class="dw-caption">3. Checking</p>
+          <strong>Checking the model</strong>
+          <div class="dw-progress" aria-hidden="true">
+            <div
+              class="dw-progress__bar"
+              style="width: 35%; margin-left: 40%"
+            ></div>
+          </div>
+          <span class="dw-small dw-muted"
+            >Making sure the file is complete and unchanged.</span
+          >
+        </section>
+
+        <section class="dw-card" aria-label="Ready">
+          <p class="dw-caption">4. Ready</p>
+          <strong>Ready. Translating now.</strong>
+          <span class="dw-small dw-muted"
+            >Closes by itself after a few seconds.</span
+          >
+        </section>
+
+        <section class="dw-card dw-card--danger" aria-label="Failed">
+          <p class="dw-caption">5. Failed</p>
+          <strong class="dw-danger">Download failed</strong>
+          <span class="dw-small dw-muted"
+            >Check your connection. Subtitles still show in the original
+            language.</span
+          >
+          <div><button type="button" class="dw-button">Try again</button></div>
+        </section>
+      </div>
+    </main>
+    <script src="mockups.js"></script>
+  </body>
+</html>

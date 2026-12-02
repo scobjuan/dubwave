@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dubwave settings mockup</title>
+    <link rel="stylesheet" href="mockups.css" />
+    <style>
+      .dw-settings {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        gap: var(--dw-space-8);
+        max-width: 74rem;
+        margin: 0 auto;
+        padding: var(--dw-space-8) var(--dw-space-4) var(--dw-space-12);
+      }
+
+      .dw-settings__nav {
+        display: grid;
+        flex: 1 1 13rem;
+        gap: var(--dw-space-4);
+      }
+
+      .dw-settings__nav ul {
+        display: grid;
+        gap: 2px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .dw-settings__nav a {
+        display: flex;
+        align-items: center;
+        min-height: 2.5rem;
+        padding: 0 var(--dw-space-3);
+        border-radius: var(--dw-radius-md);
+        color: var(--dw-color-text-muted);
+        font-weight: 500;
+        text-decoration: none;
+      }
+
+      .dw-settings__nav a[aria-current='true'] {
+        background: var(--dw-color-surface-raised);
+        color: var(--dw-color-text);
+      }
+
+      .dw-settings__main {
+        display: grid;
+        flex: 999 1 35rem;
+        gap: var(--dw-space-6);
+        min-width: 0;
+      }
+
+      .dw-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+        gap: var(--dw-space-6);
+      }
+
+      .dw-preview {
+        position: relative;
+        display: grid;
+        place-items: end center;
+        height: 12.5rem;
+        margin-bottom: var(--dw-space-6);
+        padding: var(--dw-space-6);
+        box-sizing: border-box;
+        border-radius: 12px;
+        background: #2b3a4f;
+      }
+
+      .dw-list {
+        margin: 0;
+        padding: 0;
+        border: 1px solid var(--dw-color-border);
+        border-radius: 12px;
+        list-style: none;
+      }
+
+      .dw-list > li {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--dw-space-3);
+        padding: var(--dw-space-3) var(--dw-space-4);
+      }
+
+      .dw-list > li + li {
+        border-top: 1px solid var(--dw-color-border);
+      }
+
+      .dw-badge {
+        padding: var(--dw-space-1) var(--dw-space-3);
+        border-radius: var(--dw-radius-pill);
+        background: var(--dw-color-accent-soft);
+        color: var(--dw-color-accent-text);
+        font-size: var(--dw-font-size-caption);
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="dw-settings">
+      <nav class="dw-settings__nav" aria-label="Settings sections">
+        <span class="dw-brand">
+          <svg
+            class="dw-mark"
+            width="32"
+            height="32"
+            viewBox="0 0 48 48"
+            aria-hidden="true"
+          >
+            <rect
+              class="dw-mark__tile"
+              x="0.5"
+              y="0.5"
+              width="47"
+              height="47"
+              rx="12.5"
+            />
+            <path class="dw-mark__original" d="M23 8A13 13 0 0 0 23 34Z" />
+            <path class="dw-mark__dub" d="M25 14A13 13 0 0 1 25 40Z" />
+          </svg>
+          Dubwave
+        </span>
+        <ul>
+          <li><a href="#subtitles" aria-current="true">Subtitles</a></li>
+          <li><a href="#voice">Voice and audio</a></li>
+          <li><a href="#translation">Translation</a></li>
+          <li><a href="#sites">Sites</a></li>
+          <li><a href="#appearance">Appearance and accessibility</a></li>
+          <li><a href="#privacy">Privacy and about</a></li>
+        </ul>
+      </nav>
+
+      <main class="dw-settings__main">
+        <h1 class="dw-sheet__title">Settings</h1>
+
+        <section
+          class="dw-card"
+          id="subtitles"
+          aria-labelledby="subtitles-title"
+        >
+          <h2 class="dw-card__title" id="subtitles-title">Subtitles</h2>
+          <div class="dw-preview" aria-label="Subtitle preview" role="img">
+            <div class="dw-overlay__box">
+              <span class="dw-overlay__original"
+                >Original line, in the language of the video.</span
+              >
+              <span class="dw-overlay__line"
+                >Translated line, in your language.</span
+              >
+            </div>
+          </div>
+          <div class="dw-grid">
+            <div class="dw-field">
+              <span id="show-label">Show</span>
+              <div
+                class="dw-segmented"
+                role="radiogroup"
+                aria-labelledby="show-label"
+              >
+                <button
+                  type="button"
+                  class="dw-segmented__option"
+                  role="radio"
+                  aria-checked="false"
+                >
+                  Translation only
+                </button>
+                <button
+                  type="button"
+                  class="dw-segmented__option"
+                  role="radio"
+                  aria-checked="true"
+                >
+                  Both lines
+                </button>
+              </div>
+            </div>
+            <div class="dw-field">
+              <span id="size-label">Text size</span>
+              <div
+                class="dw-segmented"
+                role="radiogroup"
+                aria-labelledby="size-label"
+              >
+                <button
+                  type="button"
+                  class="dw-segmented__option"
+                  role="radio"
+                  aria-checked="false"
+                >
+                  Small
+                </button>
+                <button
+                  type="button"
+                  class="dw-segmented__option"
+                  role="radio"
+                  aria-checked="true"
+                >
+                  Medium
+                </button>
+                <button
+                  type="button"
+                  class="dw-segmented__option"
+                  role="radio"
+                  aria-checked="false"
+                >
+                  Large
+                </button>
+              </div>
+            </div>
+            <label class="dw-field">
+              <span class="dw-row"
+                ><span>Background</span><span class="dw-muted">80%</span></span
+              >
+              <input
+                class="dw-range"
+                type="range"
+                min="0"
+                max="100"
+                value="80"
+              />
+            </label>
+            <label class="dw-field"
+              >Text color
+              <select class="dw-select">
+                <option>White</option>
+                <option>Yellow</option>
+                <option>Cyan</option>
+              </select>
+            </label>
+            <label class="dw-field"
+              >Position
+              <select class="dw-select">
+                <option>Bottom</option>
+                <option>Top</option>
+              </select>
+            </label>
+          </div>
+        </section>
+
+        <section class="dw-card" id="voice" aria-labelledby="voice-title">
+          <h2 class="dw-card__title" id="voice-title">Voice and audio</h2>
+          <div class="dw-grid">
+            <label class="dw-field"
+              >Spanish voice
+              <select class="dw-select">
+                <option>Paulina, Spanish (Mexico)</option>
+                <option>Jorge, Spanish (Spain)</option>
+              </select>
+            </label>
+            <div style="align-self: end">
+              <button type="button" class="dw-button">Test voice</button>
+            </div>
+            <label class="dw-field">
+              <span class="dw-row"
+                ><span>Original volume while dubbing</span
+                ><span class="dw-muted">15%</span></span
+              >
+              <input
+                class="dw-range"
+                type="range"
+                min="0"
+                max="100"
+                value="15"
+              />
+              <span class="dw-small dw-muted" style="font-weight: 400"
+                >Restored between lines. 0% mutes the original.</span
+              >
+            </label>
+            <p class="dw-small dw-muted" style="margin: 0">
+              The voice speeds up to 1.5x to fit each line. The video never
+              pauses and delay never builds up.
+            </p>
+          </div>
+        </section>
+
+        <section
+          class="dw-card"
+          id="translation"
+          aria-labelledby="translation-title"
+        >
+          <h2 class="dw-card__title" id="translation-title">Translation</h2>
+          <div class="dw-stack">
+            <label class="dw-field" style="max-width: 20rem"
+              >Translate into
+              <select class="dw-select">
+                <option>Spanish (browser language)</option>
+                <option>English</option>
+              </select>
+            </label>
+            <ul class="dw-list">
+              <li>
+                <span
+                  ><strong>English → Spanish</strong><br /><span
+                    class="dw-small dw-muted"
+                    >Built-in browser translator</span
+                  ></span
+                >
+                <span class="dw-badge">Ready</span>
+              </li>
+              <li>
+                <span
+                  ><strong>Spanish → English</strong><br /><span
+                    class="dw-small dw-muted"
+                    >Local model, 26 MB, stored on this device</span
+                  ></span
+                >
+                <button type="button" class="dw-button dw-button--primary">
+                  Download
+                </button>
+              </li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="dw-card" id="sites" aria-labelledby="sites-title">
+          <h2 class="dw-card__title" id="sites-title">Sites</h2>
+          <p class="dw-muted">
+            Dubwave starts by itself on these sites. Everywhere else, use the
+            button on the player.
+          </p>
+          <ul class="dw-list">
+            <li>
+              <code>videos.example.com</code
+              ><button
+                type="button"
+                class="dw-button"
+                aria-label="Remove videos.example.com"
+              >
+                Remove
+              </button>
+            </li>
+            <li>
+              <code>learn.example.org</code
+              ><button
+                type="button"
+                class="dw-button"
+                aria-label="Remove learn.example.org"
+              >
+                Remove
+              </button>
+            </li>
+            <li>
+              <label class="dw-visually-hidden" for="new-site"
+                >Site to add</label
+              >
+              <input
+                class="dw-input"
+                id="new-site"
+                type="text"
+                placeholder="videos.example.com"
+                style="flex: 1"
+              />
+              <button type="button" class="dw-button">Add site</button>
+            </li>
+          </ul>
+        </section>
+
+        <section
+          class="dw-card"
+          id="appearance"
+          aria-labelledby="appearance-title"
+        >
+          <h2 class="dw-card__title" id="appearance-title">
+            Appearance and accessibility
+          </h2>
+          <div class="dw-stack">
+            <div class="dw-field">
+              <span id="theme-label">Theme</span>
+              <div
+                class="dw-segmented"
+                role="radiogroup"
+                aria-labelledby="theme-label"
+                style="max-width: 24rem"
+              >
+                <button
+                  type="button"
+                  class="dw-segmented__option"
+                  role="radio"
+                  aria-checked="true"
+                  data-set-theme="dark"
+                >
+                  Dark
+                </button>
+                <button
+                  type="button"
+                  class="dw-segmented__option"
+                  role="radio"
+                  aria-checked="false"
+                  data-set-theme="light"
+                >
+                  Light
+                </button>
+                <button
+                  type="button"
+                  class="dw-segmented__option"
+                  role="radio"
+                  aria-checked="false"
+                  data-set-theme="system"
+                >
+                  System
+                </button>
+              </div>
+            </div>
+            <div class="dw-row">
+              <span>Turn Dubwave on or off</span>
+              <span class="dw-row"
+                ><span class="dw-kbd">Alt+Shift+D</span
+                ><a
+                  href="#appearance"
+                  style="color: var(--dw-color-accent-text)"
+                  >Change in the browser</a
+                ></span
+              >
+            </div>
+            <div class="dw-row">
+              <span id="sr-label"
+                >Read subtitles to screen readers<br /><span
+                  class="dw-small dw-muted"
+                  >Announces each translated line politely</span
+                ></span
+              >
+              <button
+                type="button"
+                class="dw-switch"
+                role="switch"
+                aria-checked="false"
+                aria-labelledby="sr-label"
+              ></button>
+            </div>
+          </div>
+        </section>
+
+        <section class="dw-card" id="privacy" aria-labelledby="privacy-title">
+          <h2 class="dw-card__title" id="privacy-title">
+            Everything runs on this device
+          </h2>
+          <p class="dw-muted">
+            No accounts, no servers, no telemetry. Subtitles and translations
+            never leave your browser.
+          </p>
+          <p class="dw-row" style="justify-content: flex-start">
+            <a href="#privacy" style="color: var(--dw-color-accent-text)"
+              >Privacy policy</a
+            >
+            <a href="#privacy" style="color: var(--dw-color-accent-text)"
+              >Source code</a
+            >
+            <span class="dw-muted">Version 0.1.0</span>
+          </p>
+        </section>
+      </main>
+    </div>
+    <script src="mockups.js"></script>
+  </body>
+</html>

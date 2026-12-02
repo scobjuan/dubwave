@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dubwave onboarding mockup</title>
+    <link rel="stylesheet" href="mockups.css" />
+    <style>
+      .dw-step {
+        display: grid;
+        gap: var(--dw-space-6);
+        max-width: 60rem;
+      }
+
+      .dw-step__title {
+        margin: 0;
+        font-family: var(--dw-font-display);
+        font-size: 2.25rem;
+        line-height: var(--dw-line-height-tight);
+        letter-spacing: -0.02em;
+      }
+
+      .dw-dots {
+        display: flex;
+        gap: var(--dw-space-2);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .dw-dots li {
+        width: 0.5rem;
+        height: 0.5rem;
+        border-radius: var(--dw-radius-pill);
+        background: var(--dw-color-border);
+      }
+
+      .dw-dots li[aria-current='step'] {
+        width: 1.75rem;
+        background: var(--dw-color-accent);
+      }
+
+      .dw-dots li.dw-dots__done {
+        background: var(--dw-color-accent);
+      }
+
+      .dw-features {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+        gap: var(--dw-space-3);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .dw-choice {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--dw-space-3);
+      }
+
+      .dw-choice [role='radio'] {
+        display: grid;
+        justify-items: start;
+        min-height: 4.5rem;
+        padding: 0 var(--dw-space-4);
+        border: 2px solid var(--dw-color-control-border);
+        border-radius: 14px;
+        background: var(--dw-color-surface);
+        color: var(--dw-color-text);
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+        align-content: center;
+      }
+
+      .dw-choice [role='radio'][aria-checked='true'] {
+        border-color: var(--dw-color-accent);
+      }
+
+      .dw-steps-list {
+        display: grid;
+        gap: var(--dw-space-3);
+        margin: 0;
+        padding-left: var(--dw-space-6);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="dw-sheet">
+      <div class="dw-sheet__bar">
+        <h1 class="dw-sheet__title">Onboarding</h1>
+      </div>
+      <p class="dw-sheet__note">
+        Opens once after installing. Three steps; the primary button moves
+        forward and Back returns.
+      </p>
+
+      <section class="dw-card dw-step" aria-label="Step 1 of 3: Welcome">
+        <ol class="dw-dots" aria-label="Setup steps">
+          <li aria-current="step">
+            <span class="dw-visually-hidden">Step 1 of 3, current</span>
+          </li>
+          <li><span class="dw-visually-hidden">Step 2 of 3</span></li>
+          <li><span class="dw-visually-hidden">Step 3 of 3</span></li>
+        </ol>
+        <h2 class="dw-step__title">Watch any video in your language</h2>
+        <p class="dw-muted">
+          Dubwave translates the subtitles of the video you are watching and
+          reads them aloud with a voice, as it plays.
+        </p>
+        <ul class="dw-features">
+          <li class="dw-card">
+            <strong>Translated subtitles</strong><br /><span
+              class="dw-small dw-muted"
+              >Alone or under the original line</span
+            >
+          </li>
+          <li class="dw-card">
+            <strong>A voice that dubs it</strong><br /><span
+              class="dw-small dw-muted"
+              >The original audio lowers while it speaks</span
+            >
+          </li>
+          <li class="dw-card">
+            <strong>Private by design</strong><br /><span
+              class="dw-small dw-muted"
+              >Runs on this device. Free, no account.</span
+            >
+          </li>
+        </ul>
+        <div>
+          <button type="button" class="dw-button dw-button--primary">
+            Get started
+          </button>
+        </div>
+      </section>
+
+      <section class="dw-card dw-step" aria-label="Step 2 of 3: Language">
+        <ol class="dw-dots" aria-label="Setup steps">
+          <li class="dw-dots__done">
+            <span class="dw-visually-hidden">Step 1 of 3, done</span>
+          </li>
+          <li aria-current="step">
+            <span class="dw-visually-hidden">Step 2 of 3, current</span>
+          </li>
+          <li><span class="dw-visually-hidden">Step 3 of 3</span></li>
+        </ol>
+        <h2 class="dw-step__title">Which language do you want to hear?</h2>
+        <p class="dw-muted">
+          We picked your browser language. The language of each video is
+          detected for you.
+        </p>
+        <div
+          class="dw-choice"
+          role="radiogroup"
+          aria-label="Language to watch in"
+        >
+          <button type="button" role="radio" aria-checked="true">
+            <strong>Spanish</strong
+            ><span class="dw-small dw-muted">Browser language</span>
+          </button>
+          <button type="button" role="radio" aria-checked="false">
+            <strong>English</strong
+            ><span class="dw-small dw-muted">For Spanish videos</span>
+          </button>
+        </div>
+        <div
+          class="dw-row"
+          style="justify-content: flex-start; align-items: end"
+        >
+          <label class="dw-field" style="flex: 1"
+            >Voice
+            <select class="dw-select">
+              <option>Paulina, Spanish (Mexico)</option>
+              <option>Jorge, Spanish (Spain)</option>
+            </select>
+          </label>
+          <button type="button" class="dw-button">Test voice</button>
+        </div>
+        <div class="dw-row">
+          <button type="button" class="dw-button">Back</button>
+          <button type="button" class="dw-button dw-button--primary">
+            Continue
+          </button>
+        </div>
+      </section>
+
+      <section class="dw-card dw-step" aria-label="Step 3 of 3: Ready">
+        <ol class="dw-dots" aria-label="Setup steps">
+          <li class="dw-dots__done">
+            <span class="dw-visually-hidden">Step 1 of 3, done</span>
+          </li>
+          <li class="dw-dots__done">
+            <span class="dw-visually-hidden">Step 2 of 3, done</span>
+          </li>
+          <li aria-current="step">
+            <span class="dw-visually-hidden">Step 3 of 3, current</span>
+          </li>
+        </ol>
+        <h2 class="dw-step__title">You are ready</h2>
+        <ol class="dw-steps-list">
+          <li>Open a video with subtitles.</li>
+          <li>
+            Click the Dubwave button on the player, or press
+            <span class="dw-kbd">Alt+Shift+D</span>.
+          </li>
+          <li>Pin Dubwave to the toolbar to reach its controls.</li>
+        </ol>
+        <div class="dw-row">
+          <button type="button" class="dw-button">Back</button>
+          <button type="button" class="dw-button dw-button--primary">
+            Done
+          </button>
+        </div>
+      </section>
+    </main>
+    <script src="mockups.js"></script>
+  </body>
+</html>

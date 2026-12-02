@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dubwave player mockup</title>
+    <link rel="stylesheet" href="mockups.css" />
+  </head>
+  <body>
+    <main class="dw-sheet">
+      <div class="dw-sheet__bar">
+        <h1 class="dw-sheet__title">Player</h1>
+      </div>
+      <p class="dw-sheet__note">
+        The in-page layer lives in a shadow root over any player and follows it
+        into fullscreen. It uses the system font stack. Click the button to open
+        or close its menu.
+      </p>
+
+      <section>
+        <p class="dw-caption">Dual subtitles, dubbing on, menu open</p>
+        <div class="dw-video">
+          <div class="dw-float">
+            <button
+              type="button"
+              class="dw-float__button"
+              aria-expanded="true"
+              aria-controls="dw-menu-1"
+              aria-label="Dubwave on: EN → ES"
+            >
+              <svg
+                width="28"
+                height="28"
+                viewBox="0 0 48 48"
+                aria-hidden="true"
+              >
+                <rect
+                  x="0.5"
+                  y="0.5"
+                  width="47"
+                  height="47"
+                  rx="12.5"
+                  fill="#161A21"
+                  stroke="#2A303B"
+                />
+                <path d="M23 8A13 13 0 0 0 23 34Z" fill="#E8ECF2" />
+                <path d="M25 14A13 13 0 0 1 25 40Z" fill="#2EE6B8" />
+              </svg>
+              EN → ES
+            </button>
+            <div
+              class="dw-float__menu"
+              id="dw-menu-1"
+              role="menu"
+              aria-label="Dubwave on this video"
+            >
+              <button
+                type="button"
+                class="dw-float__item"
+                role="menuitemcheckbox"
+                aria-checked="true"
+              >
+                Translated subtitles
+              </button>
+              <button
+                type="button"
+                class="dw-float__item"
+                role="menuitemcheckbox"
+                aria-checked="true"
+              >
+                Show original line too
+              </button>
+              <button
+                type="button"
+                class="dw-float__item"
+                role="menuitemcheckbox"
+                aria-checked="true"
+              >
+                Dub with voice
+              </button>
+              <button type="button" class="dw-float__item" role="menuitem">
+                Turn off for this video
+              </button>
+            </div>
+          </div>
+          <div class="dw-overlay">
+            <div class="dw-overlay__box">
+              <span class="dw-overlay__original"
+                >Original line, in the language of the video.</span
+              >
+              <span class="dw-overlay__line"
+                >Translated line, in your language.</span
+              >
+            </div>
+            <span class="dw-overlay__dub">Dubbing, original at 15%</span>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <p class="dw-caption">Translated subtitles only, menu closed</p>
+        <div class="dw-video">
+          <div class="dw-float">
+            <button
+              type="button"
+              class="dw-float__button"
+              aria-expanded="false"
+              aria-controls="dw-menu-2"
+              aria-label="Dubwave on: EN → ES"
+            >
+              <svg
+                width="28"
+                height="28"
+                viewBox="0 0 48 48"
+                aria-hidden="true"
+              >
+                <rect
+                  x="0.5"
+                  y="0.5"
+                  width="47"
+                  height="47"
+                  rx="12.5"
+                  fill="#161A21"
+                  stroke="#2A303B"
+                />
+                <path d="M23 8A13 13 0 0 0 23 34Z" fill="#E8ECF2" />
+                <path d="M25 14A13 13 0 0 1 25 40Z" fill="#2EE6B8" />
+              </svg>
+              EN → ES
+            </button>
+            <div
+              class="dw-float__menu"
+              id="dw-menu-2"
+              role="menu"
+              aria-label="Dubwave on this video"
+              hidden
+            >
+              <button
+                type="button"
+                class="dw-float__item"
+                role="menuitemcheckbox"
+                aria-checked="true"
+              >
+                Translated subtitles
+              </button>
+              <button
+                type="button"
+                class="dw-float__item"
+                role="menuitemcheckbox"
+                aria-checked="false"
+              >
+                Show original line too
+              </button>
+              <button
+                type="button"
+                class="dw-float__item"
+                role="menuitemcheckbox"
+                aria-checked="false"
+              >
+                Dub with voice
+              </button>
+              <button type="button" class="dw-float__item" role="menuitem">
+                Turn off for this video
+              </button>
+            </div>
+          </div>
+          <div class="dw-overlay">
+            <div class="dw-overlay__box">
+              <span class="dw-overlay__line"
+                >Translated line, in your language.</span
+              >
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+    <script src="mockups.js"></script>
+  </body>
+</html>

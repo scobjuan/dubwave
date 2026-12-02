@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dubwave design</title>
+    <link rel="stylesheet" href="mockups.css" />
+  </head>
+  <body>
+    <main class="dw-sheet">
+      <div class="dw-sheet__bar">
+        <div class="dw-brand">
+          <svg
+            class="dw-mark"
+            width="40"
+            height="40"
+            viewBox="0 0 48 48"
+            aria-hidden="true"
+          >
+            <rect
+              class="dw-mark__tile"
+              x="0.5"
+              y="0.5"
+              width="47"
+              height="47"
+              rx="12.5"
+            />
+            <path class="dw-mark__original" d="M23 8A13 13 0 0 0 23 34Z" />
+            <path class="dw-mark__dub" d="M25 14A13 13 0 0 1 25 40Z" />
+          </svg>
+          <h1 class="dw-sheet__title">Dubwave design</h1>
+        </div>
+        <div class="dw-themes" aria-label="Theme">
+          <button
+            type="button"
+            class="dw-button"
+            data-set-theme="dark"
+            aria-pressed="true"
+          >
+            Dark
+          </button>
+          <button
+            type="button"
+            class="dw-button"
+            data-set-theme="light"
+            aria-pressed="false"
+          >
+            Light
+          </button>
+          <button
+            type="button"
+            class="dw-button"
+            data-set-theme="system"
+            aria-pressed="false"
+          >
+            System
+          </button>
+        </div>
+      </div>
+      <p class="dw-sheet__note">
+        Approved mockups of Phase 1 (ADR 0012, ADR 0023). They use the same
+        tokens as the extension. The interface is built from them in the next
+        phases.
+      </p>
+      <ul class="dw-stack">
+        <li>
+          <a href="identity.html">Identity and tokens</a>: mark, color, type,
+          space, motion
+        </li>
+        <li><a href="popup.html">Popup</a></li>
+        <li>
+          <a href="player.html">Player</a>: floating button, single and dual
+          subtitles
+        </li>
+        <li><a href="settings.html">Settings</a></li>
+        <li><a href="onboarding.html">Onboarding</a></li>
+        <li><a href="model-download.html">Model download</a> states</li>
+      </ul>
+    </main>
+    <script src="mockups.js"></script>
+  </body>
+</html>

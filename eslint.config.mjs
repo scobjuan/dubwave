@@ -54,6 +54,11 @@ export default defineConfig(
     files: ['**/*.mjs'],
     languageOptions: { globals: { ...globals.node } }
   },
+  {
+    // Static design mockups run in a plain browser page.
+    files: ['docs/design/**/*.js'],
+    languageOptions: { globals: { ...globals.browser } }
+  },
 
   {
     plugins: {

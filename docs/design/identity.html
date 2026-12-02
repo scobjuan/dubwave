@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dubwave identity and tokens</title>
+    <link rel="stylesheet" href="mockups.css" />
+    <style>
+      .dw-swatches {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+        gap: var(--dw-space-3);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .dw-swatch {
+        display: grid;
+        gap: var(--dw-space-1);
+        font-size: var(--dw-font-size-caption);
+      }
+
+      .dw-swatch__chip {
+        height: 3rem;
+        border: 1px solid var(--dw-color-border);
+        border-radius: var(--dw-radius-md);
+      }
+
+      .dw-type {
+        display: grid;
+        grid-template-columns: 9rem 1fr;
+        gap: var(--dw-space-3) var(--dw-space-4);
+        align-items: baseline;
+        margin: 0;
+      }
+
+      .dw-type dt {
+        color: var(--dw-color-text-muted);
+        font-size: var(--dw-font-size-caption);
+      }
+
+      .dw-type dd {
+        margin: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="dw-sheet">
+      <div class="dw-sheet__bar">
+        <h1 class="dw-sheet__title">Identity and tokens</h1>
+        <div class="dw-themes" aria-label="Theme">
+          <button
+            type="button"
+            class="dw-button"
+            data-set-theme="dark"
+            aria-pressed="true"
+          >
+            Dark
+          </button>
+          <button
+            type="button"
+            class="dw-button"
+            data-set-theme="light"
+            aria-pressed="false"
+          >
+            Light
+          </button>
+          <button
+            type="button"
+            class="dw-button"
+            data-set-theme="system"
+            aria-pressed="false"
+          >
+            System
+          </button>
+        </div>
+      </div>
+
+      <section class="dw-card" aria-labelledby="mark-title">
+        <h2 class="dw-card__title" id="mark-title">Mark: two voices</h2>
+        <p class="dw-muted">
+          Two offset half circles: the original voice and the dubbed one. Icons
+          are rendered from
+          <code>icon/dubwave.svg</code> and the pixel-tuned
+          <code>icon/dubwave-16.svg</code>.
+        </p>
+        <div class="dw-sheet__row">
+          <figure>
+            <img
+              src="icon/dubwave.svg"
+              width="128"
+              height="128"
+              alt="Dubwave icon at 128 pixels"
+            />
+            <figcaption class="dw-small dw-muted">128</figcaption>
+          </figure>
+          <figure>
+            <img
+              src="icon/dubwave.svg"
+              width="48"
+              height="48"
+              alt="Dubwave icon at 48 pixels"
+            />
+            <figcaption class="dw-small dw-muted">48</figcaption>
+          </figure>
+          <figure>
+            <img
+              src="icon/dubwave.svg"
+              width="32"
+              height="32"
+              alt="Dubwave icon at 32 pixels"
+            />
+            <figcaption class="dw-small dw-muted">32</figcaption>
+          </figure>
+          <figure>
+            <img
+              src="icon/dubwave-16.svg"
+              width="16"
+              height="16"
+              alt="Dubwave icon at 16 pixels"
+            />
+            <figcaption class="dw-small dw-muted">16</figcaption>
+          </figure>
+          <figure>
+            <svg
+              class="dw-mark"
+              width="64"
+              height="64"
+              viewBox="0 0 48 48"
+              role="img"
+              aria-label="Mark in the current theme"
+            >
+              <rect
+                class="dw-mark__tile"
+                x="0.5"
+                y="0.5"
+                width="47"
+                height="47"
+                rx="12.5"
+              />
+              <path class="dw-mark__original" d="M23 8A13 13 0 0 0 23 34Z" />
+              <path class="dw-mark__dub" d="M25 14A13 13 0 0 1 25 40Z" />
+            </svg>
+            <figcaption class="dw-small dw-muted">
+              In the interface, themed
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="dw-card" aria-labelledby="color-title">
+        <h2 class="dw-card__title" id="color-title">Color (current theme)</h2>
+        <ul class="dw-swatches">
+          <li class="dw-swatch">
+            <span
+              class="dw-swatch__chip"
+              style="background: var(--dw-color-bg)"
+            ></span
+            >Background
+          </li>
+          <li class="dw-swatch">
+            <span
+              class="dw-swatch__chip"
+              style="background: var(--dw-color-surface)"
+            ></span
+            >Surface
+          </li>
+          <li class="dw-swatch">
+            <span
+              class="dw-swatch__chip"
+              style="background: var(--dw-color-surface-raised)"
+            ></span
+            >Surface raised
+          </li>
+          <li class="dw-swatch">
+            <span
+              class="dw-swatch__chip"
+              style="background: var(--dw-color-border)"
+            ></span
+            >Border
+          </li>
+          <li class="dw-swatch">
+            <span
+              class="dw-swatch__chip"
+              style="background: var(--dw-color-control-border)"
+            ></span
+            >Control border
+          </li>
+          <li class="dw-swatch">
+            <span
+              class="dw-swatch__chip"
+              style="background: var(--dw-color-text)"
+            ></span
+            >Text
+          </li>
+          <li class="dw-swatch">
+            <span
+              class="dw-swatch__chip"
+              style="background: var(--dw-color-text-muted)"
+            ></span
+            >Text muted
+          </li>
+          <li class="dw-swatch">
+            <span
+              class="dw-swatch__chip"
+              style="background: var(--dw-color-accent)"
+            ></span
+            >Accent
+          </li>
+          <li class="dw-swatch">
+            <span
+              class="dw-swatch__chip"
+              style="background: var(--dw-color-on-accent)"
+            ></span
+            >On accent
+          </li>
+          <li class="dw-swatch">
+            <span
+              class="dw-swatch__chip"
+              style="background: var(--dw-color-warning)"
+            ></span
+            >Warning
+          </li>
+          <li class="dw-swatch">
+            <span
+              class="dw-swatch__chip"
+              style="background: var(--dw-color-danger)"
+            ></span
+            >Danger
+          </li>
+        </ul>
+      </section>
+
+      <section class="dw-card" aria-labelledby="type-title">
+        <h2 class="dw-card__title" id="type-title">Type</h2>
+        <dl class="dw-type">
+          <dt>Display 32/600</dt>
+          <dd
+            style="
+              font-family: var(--dw-font-display);
+              font-size: var(--dw-font-size-display);
+              font-weight: 600;
+            "
+          >
+            Watch it in your language
+          </dd>
+          <dt>Title 20/600</dt>
+          <dd
+            style="
+              font-family: var(--dw-font-display);
+              font-size: var(--dw-font-size-title);
+              font-weight: 600;
+            "
+          >
+            Voice and audio
+          </dd>
+          <dt>Body 15/400</dt>
+          <dd>Translations run on this device. Nothing leaves your browser.</dd>
+          <dt>Label 13/500</dt>
+          <dd style="font-size: var(--dw-font-size-label); font-weight: 500">
+            Original volume while dubbing
+          </dd>
+          <dt>Caption 12/400</dt>
+          <dd class="dw-small dw-muted">English subtitles found on this tab</dd>
+          <dt>Mono 12/500</dt>
+          <dd><span class="dw-kbd">Alt+Shift+D</span></dd>
+        </dl>
+      </section>
+
+      <section class="dw-card" aria-labelledby="shape-title">
+        <h2 class="dw-card__title" id="shape-title">Space, shape and motion</h2>
+        <p>
+          Space: 4, 8, 12, 16, 24, 32, 48 px. Radius: 6, 10, 16 px and pill.
+          Targets: 44 px.
+        </p>
+        <p>
+          Focus: 2 px accent ring with 3 px offset. Motion: 120 ms (hover,
+          press) and 200 ms (panels, toggles), easing
+          <code>cubic-bezier(0.2, 0, 0, 1)</code>; zero with reduced motion.
+        </p>
+        <div class="dw-row" style="justify-content: flex-start">
+          <button type="button" class="dw-button dw-button--primary">
+            Primary
+          </button>
+          <button type="button" class="dw-button">Secondary</button>
+          <button
+            type="button"
+            class="dw-switch"
+            role="switch"
+            aria-checked="true"
+            aria-label="Example switch"
+          ></button>
+        </div>
+      </section>
+    </main>
+    <script src="mockups.js"></script>
+  </body>
+</html>
