@@ -14,6 +14,17 @@ are recorded in `.agents/decisions/`.
 | Offscreen document             | Chromium only; Firefox uses the background page | Translation engines, language detection, WASM workers, neural voices    |
 | Popup, settings and onboarding | Extension pages (Vue 3)                         | User interface                                                          |
 
+## Design system
+
+- Design tokens are CSS custom properties (`--dw-*`) in `src/shared/design/tokens.css`,
+  shared by the extension pages and the in-page layer. Dark is the default theme;
+  `data-theme="light"` and `data-theme="system"` switch it, and high contrast, forced colors
+  and reduced motion are honored automatically.
+- The extension pages import `src/ui/styles/base.css`, which bundles the Inter and Space
+  Grotesk fonts (Latin subsets). The in-page layer uses the system font stack.
+- Icons are rendered from `docs/design/icon/*.svg` with `pnpm icons`.
+- Approved mockups live in `docs/design/` (see its README).
+
 ## Pipeline
 
 1. A site adapter turns the subtitles of the video into normalized cues

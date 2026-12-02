@@ -26,6 +26,7 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "size": "node scripts/size-check.mjs",
+    "icons": "node scripts/render-icons.mjs",
     "e2e": "playwright test",
     "agents:check": "node scripts/agents-check.mjs",
     "agents:link": "node scripts/agents-link.mjs",
@@ -71,6 +72,8 @@
     "wxt": "^0.21.5"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "^5.3.0",
+    "@fontsource-variable/space-grotesk": "^5.3.0",
     "vue": "^3.5.46"
   }
 }

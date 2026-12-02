@@ -1,0 +1,140 @@
+/*
+ * Design tokens (ADR 0023). Shared by the extension pages (`:root`) and the in-page layer
+ * (`:host` of its shadow root). Dark is the default theme; `data-theme="light"` forces light and
+ * `data-theme="system"` follows the operating system. Colors use light-dark(light, dark), so a
+ * theme only switches `color-scheme`. tests/unit/design-tokens.test.ts checks AA contrast.
+ */
+
+:root,
+:host {
+  color-scheme: dark;
+
+  /* Color: surfaces and text */
+  --dw-color-bg: light-dark(#f6f7f9, #0e1116);
+  --dw-color-surface: light-dark(#fff, #161a21);
+  --dw-color-surface-raised: light-dark(#eef0f4, #1e232c);
+  --dw-color-border: light-dark(#d9dde4, #2a303b);
+  --dw-color-control-border: light-dark(#7a8394, #636c7d);
+  --dw-color-text: light-dark(#12151b, #e8ecf2);
+  --dw-color-text-muted: light-dark(#5a6372, #9aa3b2);
+
+  /* Color: accent and status */
+  --dw-color-accent: light-dark(#0a7d63, #2ee6b8);
+  --dw-color-accent-text: light-dark(#0a7d63, #2ee6b8);
+  --dw-color-accent-soft: light-dark(
+    rgb(10 125 99 / 12%),
+    rgb(46 230 184 / 14%)
+  );
+  --dw-color-on-accent: light-dark(#fff, #06231c);
+  --dw-color-focus: var(--dw-color-accent);
+  --dw-color-warning: light-dark(#8a5a00, #f5b544);
+  --dw-color-danger: light-dark(#c62828, #ff7b7b);
+
+  /* Color: the mark (two voices) */
+  --dw-color-mark-tile: var(--dw-color-surface);
+  --dw-color-mark-edge: var(--dw-color-border);
+  --dw-color-mark-original: var(--dw-color-text);
+  --dw-color-mark-dub: var(--dw-color-accent);
+
+  /* Color: subtitle overlay, drawn over video in every theme */
+  --dw-overlay-bg: rgb(8 10 14 / 80%);
+  --dw-overlay-text: #fff;
+  --dw-overlay-text-original: #c9d0db;
+
+  /* Type */
+  --dw-font-sans:
+    'Inter Variable', system-ui, -apple-system, 'Segoe UI', 'Noto Sans',
+    sans-serif;
+  --dw-font-display: 'Space Grotesk Variable', var(--dw-font-sans);
+  --dw-font-mono:
+    ui-monospace, 'Cascadia Mono', 'DejaVu Sans Mono', 'Menlo', monospace;
+  --dw-font-size-display: 2rem;
+  --dw-font-size-title: 1.25rem;
+  --dw-font-size-body: 0.9375rem;
+  --dw-font-size-label: 0.8125rem;
+  --dw-font-size-caption: 0.75rem;
+  --dw-font-weight-regular: 400;
+  --dw-font-weight-medium: 500;
+  --dw-font-weight-semibold: 600;
+  --dw-font-weight-bold: 700;
+  --dw-line-height-tight: 1.2;
+  --dw-line-height-base: 1.5;
+
+  /* Space (4 px base) */
+  --dw-space-1: 0.25rem;
+  --dw-space-2: 0.5rem;
+  --dw-space-3: 0.75rem;
+  --dw-space-4: 1rem;
+  --dw-space-6: 1.5rem;
+  --dw-space-8: 2rem;
+  --dw-space-12: 3rem;
+
+  /* Shape */
+  --dw-radius-sm: 6px;
+  --dw-radius-md: 10px;
+  --dw-radius-lg: 16px;
+  --dw-radius-pill: 999px;
+  --dw-size-target: 2.75rem;
+  --dw-focus-width: 2px;
+  --dw-focus-offset: 3px;
+
+  /* Motion */
+  --dw-duration-fast: 120ms;
+  --dw-duration-base: 200ms;
+  --dw-easing: cubic-bezier(0.2, 0, 0, 1);
+}
+
+:root[data-theme='light'],
+:host([data-theme='light']) {
+  color-scheme: light;
+}
+
+:root[data-theme='system'],
+:host([data-theme='system']) {
+  color-scheme: light dark;
+}
+
+@media (prefers-contrast: more) {
+  :root,
+  :host {
+    --dw-color-bg: light-dark(#fff, #000);
+    --dw-color-surface: light-dark(#fff, #0b0d11);
+    --dw-color-surface-raised: light-dark(#f1f3f6, #14181f);
+    --dw-color-border: light-dark(#3d4452, #a9b2c1);
+    --dw-color-control-border: light-dark(#3d4452, #a9b2c1);
+    --dw-color-text: light-dark(#000, #fff);
+    --dw-color-text-muted: light-dark(#2e3440, #d5dbe5);
+    --dw-color-accent: light-dark(#005c48, #5cffd6);
+    --dw-color-accent-text: light-dark(#005c48, #5cffd6);
+    --dw-color-on-accent: light-dark(#fff, #001a13);
+    --dw-color-warning: light-dark(#6b4500, #ffc966);
+    --dw-color-danger: light-dark(#a01818, #ff9c9c);
+    --dw-overlay-bg: rgb(0 0 0 / 92%);
+    --dw-overlay-text-original: #fff;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root,
+  :host {
+    --dw-duration-fast: 0ms;
+    --dw-duration-base: 0ms;
+  }
+}
+
+@media (forced-colors: active) {
+  :root,
+  :host {
+    --dw-color-bg: Canvas;
+    --dw-color-surface: Canvas;
+    --dw-color-surface-raised: Canvas;
+    --dw-color-border: CanvasText;
+    --dw-color-control-border: CanvasText;
+    --dw-color-text: CanvasText;
+    --dw-color-text-muted: CanvasText;
+    --dw-color-accent: Highlight;
+    --dw-color-accent-text: LinkText;
+    --dw-color-on-accent: HighlightText;
+    --dw-color-focus: Highlight;
+  }
+}

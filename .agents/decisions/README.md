@@ -26,3 +26,4 @@ One decision per file. Never edit an accepted ADR to change its decision: write 
 | [0020](0020-trunk-based-release-please.md)     | Trunk-based flow, release-please, local-only repository for now     | accepted |
 | [0021](0021-content-script-scope.md)           | Content script on every site, permissions kept minimal              | proposed |
 | [0022](0022-dependabot-rule-exception.md)      | Dependabot pull requests are exempt from the authorship rules       | accepted |
+| [0023](0023-design-tokens-themes-and-fonts.md) | Design tokens, themes, bundled fonts and the two-voices mark        | accepted |

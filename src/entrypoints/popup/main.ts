@@ -1,3 +1,5 @@
+import '@/ui/styles/base.css'
+
 import { createApp } from 'vue'
 
 import { localizePage } from '@/shared/i18n'
