@@ -1,7 +1,7 @@
 import { defineConfig } from '@playwright/test'
 
 // The extension is loaded unpacked into Chromium by the fixture in e2e/support/extension.ts.
-// Build it first: `pnpm build` (make e2e does it).
+// Build it first: `pnpm build:e2e` (make e2e does it). The fixture site is served locally.
 export default defineConfig({
   testDir: 'e2e/specs',
   timeout: 60_000,
@@ -16,5 +16,10 @@ export default defineConfig({
     video: 'retain-on-failure',
     screenshot: 'only-on-failure'
   },
-  projects: [{ name: 'chromium' }]
+  projects: [{ name: 'chromium' }],
+  webServer: {
+    command: 'node e2e/support/serve-site.mjs',
+    url: 'http://127.0.0.1:4310/',
+    reuseExistingServer: !process.env.CI
+  }
 })

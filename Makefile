@@ -3,7 +3,7 @@
 CONTAINER ?= podman
 PLAYWRIGHT_VERSION ?= $(shell node -p "require('@playwright/test/package.json').version" 2>/dev/null)
 
-.PHONY: help install dev dev-firefox build zip lint lint-ext typecheck test e2e e2e-ui e2e-container \
+.PHONY: help install dev dev-firefox build build-e2e zip lint lint-ext typecheck test e2e e2e-ui e2e-container \
 	size agents-check docs docs-serve workflows check clean
 
 help: ## List targets
@@ -20,6 +20,9 @@ dev-firefox: ## Development build with reload in Firefox
 
 build: ## Production builds for Chromium and Firefox (.output/)
 	pnpm build
+
+build-e2e: ## Chromium build for e2e tests (.output/chrome-mv3-e2e)
+	pnpm build:e2e
 
 zip: ## Store archives for Chromium and Firefox, plus the Firefox source archive
 	pnpm zip
@@ -38,13 +41,13 @@ typecheck: ## Type check (vue-tsc)
 test: ## Vitest with coverage gate (90%)
 	pnpm test:coverage
 
-e2e: build ## Playwright with the unpacked extension in Chromium
+e2e: build-e2e ## Playwright with the unpacked extension in Chromium
 	pnpm e2e $(ARGS)
 
-e2e-ui: build ## Playwright UI mode
+e2e-ui: build-e2e ## Playwright UI mode
 	pnpm e2e --ui
 
-e2e-container: build ## Playwright inside the official image (hosts without Playwright system deps)
+e2e-container: build-e2e ## Playwright inside the official image (hosts without Playwright system deps)
 	$(CONTAINER) run --rm --ipc=host -v "$(CURDIR):/work:Z" -w /work -e CI \
 		mcr.microsoft.com/playwright:v$(PLAYWRIGHT_VERSION)-noble node node_modules/@playwright/test/cli.js test $(ARGS)
 

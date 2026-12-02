@@ -1,17 +1,40 @@
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 
-import { type BrowserContext, chromium, test as base } from '@playwright/test'
+import {
+  type BrowserContext,
+  chromium,
+  expect,
+  test as base,
+  type Worker
+} from '@playwright/test'
+import type { browser } from 'wxt/browser'
 
-/** Unpacked Chromium build produced by `pnpm build`. */
+/**
+ * Unpacked Chromium build produced by `pnpm build:e2e`: the production build plus host access to
+ * the local fixture site (ADR 0021) and an open shadow root for the in-page layer.
+ */
 export const EXTENSION_PATH = resolve(
   import.meta.dirname,
-  '../../.output/chrome-mv3'
+  '../../.output/chrome-mv3-e2e'
 )
+
+/**
+ * Global of the extension service worker, for `background.evaluate` callbacks: they run in the
+ * worker, where the extension API is `chrome`.
+ */
+export interface WorkerGlobal {
+  chrome: typeof browser
+}
+
+/** Address of the fixture site served by e2e/support/serve-site.mjs. */
+export const SITE = 'http://127.0.0.1:4310'
 
 interface ExtensionFixtures {
   context: BrowserContext
   extensionId: string
+  /** Background service worker, once the content script is registered for the fixture site. */
+  background: Worker
 }
 
 /**
@@ -22,7 +45,7 @@ export const test = base.extend<ExtensionFixtures>({
   // eslint-disable-next-line no-empty-pattern -- Playwright requires the destructuring.
   context: async ({}, use) => {
     if (!existsSync(EXTENSION_PATH))
-      throw new Error(`${EXTENSION_PATH} not found, run "pnpm build" first`)
+      throw new Error(`${EXTENSION_PATH} not found, run "pnpm build:e2e" first`)
     const context = await chromium.launchPersistentContext('', {
       channel: 'chromium',
       locale: 'en-US',
@@ -34,12 +57,28 @@ export const test = base.extend<ExtensionFixtures>({
     await use(context)
     await context.close()
   },
-  extensionId: async ({ context }, use) => {
+  background: async ({ context }, use) => {
     const worker =
       context.serviceWorkers()[0] ??
       (await context.waitForEvent('serviceworker'))
-    await use(new URL(worker.url()).host)
+    // The background registers the content script on install (ADR 0021); wait for it.
+    await expect
+      .poll(() =>
+        worker.evaluate(
+          async () =>
+            (
+              await (
+                globalThis as unknown as WorkerGlobal
+              ).chrome.scripting.getRegisteredContentScripts()
+            ).length
+        )
+      )
+      .toBe(1)
+    await use(worker)
+  },
+  extensionId: async ({ background }, use) => {
+    await use(new URL(background.url()).host)
   }
 })
 
-export { expect } from '@playwright/test'
+export { expect }
