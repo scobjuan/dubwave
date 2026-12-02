@@ -40,12 +40,14 @@ jobs:
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
         run: printf '%s\n' "$PR_TITLE" | pnpm exec commitlint
+      # The body of a Dependabot pull request quotes upstream release notes, so only its
+      # title is checked (ADR 0022).
       - name: Pull request text
         if: github.event_name == 'pull_request'
         env:
           PR_TEXT: |
             ${{ github.event.pull_request.title }}
-            ${{ github.event.pull_request.body }}
+            ${{ github.event.pull_request.user.login != 'dependabot[bot]' && github.event.pull_request.body || '' }}
         run: node scripts/agents-check.mjs --text-env PR_TEXT
 
   extension:

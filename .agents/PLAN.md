@@ -138,7 +138,7 @@ Reuse from ticketboost (copy and adapt, do not rewrite):
   `eslint.config.mjs` (strict type-checked, jsdoc, simple-import-sort, named exports only; add
   `eslint-plugin-vue`), `.stylelintrc.json`, `commitlint.config.mjs`, `.husky/*`,
   `release-please-config.json` (release-type `node`, version from `package.json`), PR and issue
-  templates, `mkdocs.yml`. No `dependabot.yml` until the owner decides on bot pull requests (ADR 0020).
+  templates, `mkdocs.yml`. `dependabot.yml` with the bot exception of ADR 0022.
 - MEMORY.md and KNOWLEDGE.md structure and caps (250 / 300 lines); KNOWLEDGE replaces
   "GLPI gotchas" with "Browser and site gotchas".
 
