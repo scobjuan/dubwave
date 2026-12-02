@@ -10,3 +10,7 @@ Add-ons with its first version (0.1.0).
    "Load unpacked" and select `.output/chrome-mv3`.
 3. Firefox: open `about:debugging#/runtime/this-firefox`, choose "Load Temporary Add-on"
    and select `.output/firefox-mv3/manifest.json`.
+
+Dubwave asks for no website access at install. Grant it from the popup ("Allow on this
+site" or "Allow on all sites") or from Settings; without it, the popup and the shortcut still
+work on the current tab.

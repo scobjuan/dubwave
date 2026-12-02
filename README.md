@@ -7,7 +7,7 @@ translates them on your device and reads them aloud with a synthetic voice in sy
 the video, lowering the original audio while it speaks. No account, no server, no
 tracking.
 
-> Status: early development (Phase 0 of the roadmap). Not yet published in the stores.
+> Status: early development (Phase 2 of the roadmap: subtitles layer, no translation yet). Not yet published in the stores.
 
 ## Highlights
 

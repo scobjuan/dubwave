@@ -1,8 +1,39 @@
 # Subtitles
 
-Dubwave reads the subtitles the video already provides, translates them on your device
-and shows them in its own layer over the player, in fullscreen too. You can show only the
-translation or both lines (original above, translation below), and change size, colors,
-background and position.
+Dubwave reads the subtitles the video already provides and shows them in its own layer over
+the player, in fullscreen too. The native subtitles of the player are hidden while Dubwave is
+on and come back when you turn it off. Translation arrives in a later version: until then the
+layer shows the original lines.
 
-This page is completed in Phase 2 and Phase 3 of the roadmap.
+## Turning it on
+
+- **Button on the video.** A round Dubwave button appears in the top right corner of each
+  video. Click it to turn subtitles on or off. In fullscreen it hides after a few seconds
+  without moving the mouse.
+- **Popup.** Click the Dubwave icon in the toolbar and use the switch at the top.
+- **Keyboard shortcut.** Press ++alt+shift+d++ (you can change it in the browser shortcut
+  settings, linked from the settings page).
+- **Always on.** Turn on "Always on for this site" in the popup, or add the site in Settings,
+  and Dubwave starts by itself when a video plays there.
+
+## Where Dubwave can run
+
+Dubwave asks for access to websites only when you decide:
+
+- **All sites**, with one click in the popup or in Settings: the button appears on every
+  video.
+- **One site at a time**, with "Allow on this site" in the popup.
+- **Without any access**, the popup and the shortcut still work on the current tab for that
+  visit.
+
+You can remove the access in Settings or in your browser at any time.
+
+## Display settings
+
+In Settings you can choose to show only the translation or both lines (original above,
+translation below), the text size, color, background opacity and position (bottom or top),
+and hide the button on videos. Screen reader users can have each line announced.
+
+Supported now: HTML5 videos with subtitle tracks, including players inside shadow DOM and
+embedded frames. Site-specific players (YouTube, Vimeo, Coursera, Udemy and others) arrive
+with their adapters.
