@@ -1,28 +1,43 @@
 ---
 id: 0021
-title: Content script on every site, permissions kept minimal
-status: proposed
-date: 2026-11-30
+title: Site access granted by the user, with one-click access to all sites
+status: accepted
+date: 2026-12-02
 ---
 
-# 0021. Content script on every site, permissions kept minimal
+# 0021. Site access granted by the user, with one-click access to all sites
 
 ## Context
 
-The floating button must appear on any page with a video, which requires a content script on all
-sites (`<all_urls>`). Broad host access lengthens store review and alarms some users.
+The floating button must appear on pages with a video, which needs a content script on those
+sites. Declaring it on `<all_urls>` in the manifest shows the "read and change all your data on
+all websites" warning at install and lengthens store review. The owner chose a hybrid model on
+2026-12-02.
 
 ## Decision
 
-Proposed for Phase 2: register the content script on `<all_urls>` in all frames, with a lightweight
-detector that does nothing until a video appears, and justify it in the store listings. Alternative
-to evaluate in the same phase: optional host permissions granted per site from the popup.
+- The manifest requests `storage`, `scripting` and `activeTab`, and declares
+  `optional_host_permissions: ['<all_urls>']`. No host permission is granted at install, so the
+  install prompt shows no site access warning.
+- The user grants access either to all sites with one click (onboarding and settings) or to one
+  site at a time from the popup. Revoking is possible from settings or the browser.
+- The content script is not in the manifest (WXT `registration: 'runtime'`, empty `matches`).
+  The background registers it with `scripting.registerContentScripts` for exactly the granted
+  origins, in all frames, and re-syncs on install, startup and `permissions.onAdded/onRemoved`.
+- Without site access, the popup and the shortcut still work on the current tab through
+  `activeTab`: they inject the content script into that tab only for that visit.
+- The content script stays idle until a video appears, exposes its state only to the extension
+  (isolated world) and never runs on pages the user did not grant or activate.
+- E2E builds (`--mode e2e`) add a host permission for the local fixture server only.
 
 ## Alternatives considered
 
-Optional per-site permissions only (no automatic button); `activeTab` only (works only after a click
-and not in iframes).
+- Content script on `<all_urls>` from install: simplest, but the broad warning and slower review.
+- Per-site access only: most private, but no automatic button on new sites.
+- `activeTab` only: works only after a click and not in cross-origin iframes.
 
 ## Consequences
 
-Decided at the start of Phase 2; the privacy page and store texts follow the decision.
+The privacy pages and store texts describe the access model. Cross-origin iframes (embedded
+players) are covered only when their origin is granted, which "all sites" does. Onboarding
+(Phase 7) offers the one-click grant; until then it lives in settings.

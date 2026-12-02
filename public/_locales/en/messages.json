@@ -7,20 +7,296 @@
     "message": "Translated subtitles and live dubbing for web videos, processed on your device.",
     "description": "Short description shown in the browser and the stores."
   },
-  "popupStatusSetup": {
-    "message": "Dubwave is being set up. Subtitles and dubbing arrive in the next versions.",
-    "description": "Popup text while the extension has no features yet."
+  "commandToggle": {
+    "message": "Turn Dubwave on or off on this tab",
+    "description": "Description of the keyboard shortcut in the browser shortcut settings."
+  },
+  "buttonLabel": {
+    "message": "Dubwave subtitles",
+    "description": "Accessible name of the floating button shown over videos."
   },
   "openSettings": {
     "message": "Settings",
-    "description": "Button that opens the settings page."
+    "description": "Link that opens the settings page."
+  },
+  "popupTabSwitch": {
+    "message": "Dubwave on this tab",
+    "description": "Accessible name of the main switch in the popup."
+  },
+  "popupStatusOn": {
+    "message": "Subtitles on",
+    "description": "Popup status title when Dubwave is on in the tab."
+  },
+  "popupStatusOff": {
+    "message": "Off on this tab",
+    "description": "Popup status title when Dubwave is off in the tab."
+  },
+  "popupVideos": {
+    "message": "Videos on this tab: $COUNT$",
+    "description": "Popup status detail with the number of videos found.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "popupNoVideo": {
+    "message": "No video found on this tab yet.",
+    "description": "Popup status detail when the page has no video."
+  },
+  "popupNotInjected": {
+    "message": "Dubwave cannot run on this page.",
+    "description": "Popup status detail when the content script could not run."
+  },
+  "popupUnsupported": {
+    "message": "Dubwave works on web pages with video.",
+    "description": "Popup text on browser pages where extensions cannot run."
+  },
+  "popupAccessTitle": {
+    "message": "Start Dubwave by itself on $HOST$",
+    "description": "Title of the popup card that asks for site access.",
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "videos.example.com"
+      }
+    }
+  },
+  "popupAccessText": {
+    "message": "Right now Dubwave only runs here when you open this popup or press the shortcut.",
+    "description": "Text of the popup card that asks for site access."
+  },
+  "popupAllowSite": {
+    "message": "Allow on this site",
+    "description": "Button that grants access to the current site."
+  },
+  "popupAllowAll": {
+    "message": "Allow on all sites",
+    "description": "Button that grants access to every site."
+  },
+  "popupAlwaysOn": {
+    "message": "Always on for this site",
+    "description": "Switch that makes Dubwave start by itself on the current site."
+  },
+  "popupAlwaysOnHint": {
+    "message": "Starts by itself when a video plays",
+    "description": "Hint under the always-on switch."
+  },
+  "popupPrivacy": {
+    "message": "On this device",
+    "description": "Popup footer note: everything runs locally."
   },
   "optionsTitle": {
     "message": "Dubwave settings",
-    "description": "Heading of the settings page."
+    "description": "Heading and title of the settings page."
   },
-  "optionsIntro": {
-    "message": "Language, subtitle and voice settings will appear here.",
-    "description": "Introduction of the settings page while it has no settings yet."
+  "optionsNav": {
+    "message": "Settings sections",
+    "description": "Accessible name of the settings navigation."
+  },
+  "sectionSubtitles": {
+    "message": "Subtitles",
+    "description": "Settings section heading."
+  },
+  "subtitlesShow": {
+    "message": "Show",
+    "description": "Label of the subtitle mode choice."
+  },
+  "showTranslation": {
+    "message": "Translation only",
+    "description": "Subtitle mode: only the translated line."
+  },
+  "showBoth": {
+    "message": "Both lines",
+    "description": "Subtitle mode: original and translated lines."
+  },
+  "subtitlesSize": {
+    "message": "Text size",
+    "description": "Label of the subtitle size choice."
+  },
+  "sizeSmall": {
+    "message": "Small",
+    "description": "Subtitle size option."
+  },
+  "sizeMedium": {
+    "message": "Medium",
+    "description": "Subtitle size option."
+  },
+  "sizeLarge": {
+    "message": "Large",
+    "description": "Subtitle size option."
+  },
+  "subtitlesColor": {
+    "message": "Text color",
+    "description": "Label of the subtitle color select."
+  },
+  "colorWhite": {
+    "message": "White",
+    "description": "Subtitle color option."
+  },
+  "colorYellow": {
+    "message": "Yellow",
+    "description": "Subtitle color option."
+  },
+  "colorCyan": {
+    "message": "Cyan",
+    "description": "Subtitle color option."
+  },
+  "subtitlesBackground": {
+    "message": "Background",
+    "description": "Label of the subtitle background opacity slider."
+  },
+  "subtitlesPosition": {
+    "message": "Position",
+    "description": "Label of the subtitle position select."
+  },
+  "positionBottom": {
+    "message": "Bottom",
+    "description": "Subtitle position option."
+  },
+  "positionTop": {
+    "message": "Top",
+    "description": "Subtitle position option."
+  },
+  "floatingButton": {
+    "message": "Show the Dubwave button on videos",
+    "description": "Switch that shows or hides the floating button."
+  },
+  "previewLabel": {
+    "message": "Subtitle preview",
+    "description": "Accessible name of the subtitle preview."
+  },
+  "previewOriginal": {
+    "message": "Original line, in the language of the video.",
+    "description": "Sample original line in the subtitle preview."
+  },
+  "previewTranslation": {
+    "message": "Translated line, in your language.",
+    "description": "Sample translated line in the subtitle preview."
+  },
+  "sectionSites": {
+    "message": "Sites",
+    "description": "Settings section heading."
+  },
+  "sitesAll": {
+    "message": "Dubwave can start by itself on every site.",
+    "description": "Site access status when all sites are allowed."
+  },
+  "sitesSome": {
+    "message": "Dubwave starts by itself only on the sites you allow. Elsewhere, use the popup or the shortcut.",
+    "description": "Site access status when only some sites are allowed."
+  },
+  "allowAllSites": {
+    "message": "Allow on all sites",
+    "description": "Button that grants access to every site."
+  },
+  "removeAllSites": {
+    "message": "Remove access to all sites",
+    "description": "Button that revokes access to every site."
+  },
+  "sitesAllowed": {
+    "message": "Allowed sites",
+    "description": "Heading of the list of single allowed sites."
+  },
+  "sitesAlwaysOn": {
+    "message": "Always on",
+    "description": "Heading of the list of sites where Dubwave starts by itself."
+  },
+  "sitesAlwaysOnHint": {
+    "message": "Dubwave turns on by itself on these sites when a video plays.",
+    "description": "Hint of the always-on list."
+  },
+  "sitesEmpty": {
+    "message": "No sites yet.",
+    "description": "Shown when a site list is empty."
+  },
+  "removeSite": {
+    "message": "Remove $HOST$",
+    "description": "Accessible name of the button that removes a site.",
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "videos.example.com"
+      }
+    }
+  },
+  "remove": {
+    "message": "Remove",
+    "description": "Button that removes a site."
+  },
+  "addSiteLabel": {
+    "message": "Site to add",
+    "description": "Label of the always-on site input."
+  },
+  "addSite": {
+    "message": "Add site",
+    "description": "Button that adds a site to the always-on list."
+  },
+  "addSiteInvalid": {
+    "message": "Enter a site such as videos.example.com.",
+    "description": "Error shown when the typed site is not valid."
+  },
+  "sectionAppearance": {
+    "message": "Appearance and accessibility",
+    "description": "Settings section heading."
+  },
+  "theme": {
+    "message": "Theme",
+    "description": "Label of the theme choice."
+  },
+  "themeDark": {
+    "message": "Dark",
+    "description": "Theme option."
+  },
+  "themeLight": {
+    "message": "Light",
+    "description": "Theme option."
+  },
+  "themeSystem": {
+    "message": "System",
+    "description": "Theme option that follows the operating system."
+  },
+  "announce": {
+    "message": "Read subtitles to screen readers",
+    "description": "Switch that announces subtitle lines through a live region."
+  },
+  "announceHint": {
+    "message": "Announces each line politely",
+    "description": "Hint under the screen reader switch."
+  },
+  "shortcutLabel": {
+    "message": "Turn Dubwave on or off",
+    "description": "Label of the keyboard shortcut row."
+  },
+  "shortcutNone": {
+    "message": "Not set",
+    "description": "Shown when the keyboard shortcut has no keys."
+  },
+  "shortcutChange": {
+    "message": "Change shortcut",
+    "description": "Button that opens the browser shortcut settings."
+  },
+  "sectionAbout": {
+    "message": "Privacy and about",
+    "description": "Settings section heading."
+  },
+  "aboutText": {
+    "message": "Everything runs on this device. No accounts, no servers, no telemetry.",
+    "description": "Privacy summary in the settings page."
+  },
+  "privacyLink": {
+    "message": "Privacy policy",
+    "description": "Link to the privacy policy."
+  },
+  "version": {
+    "message": "Version $VERSION$",
+    "description": "Extension version in the settings page.",
+    "placeholders": {
+      "version": {
+        "content": "$1",
+        "example": "0.1.0"
+      }
+    }
   }
 }

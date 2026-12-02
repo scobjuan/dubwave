@@ -1,0 +1,122 @@
+import { cleanCueText, type Cue, joinActiveCues } from '@/shared/cue'
+
+/** What a subtitle source reports: the text to show now and the language of the track. */
+export interface SubtitleUpdate {
+  text: string
+  lang: string | null
+}
+
+const SUBTITLE_KINDS = new Set(['subtitles', 'captions'])
+
+const isSubtitleTrack = (track: TextTrack): boolean =>
+  SUBTITLE_KINDS.has(track.kind)
+
+/**
+ * Converts the active cues of a text track to the normalized cue model.
+ * @param track - text track
+ * @returns active cues with plain text
+ */
+export function activeCues(track: TextTrack): Cue[] {
+  const list = track.activeCues
+  if (!list) return []
+  const cues: Cue[] = []
+  for (const item of list) {
+    const cue = item as TextTrackCue & { text?: string }
+    cues.push({
+      id: cue.id || `${String(cue.startTime)}-${String(cue.endTime)}`,
+      start: cue.startTime,
+      end: cue.endTime,
+      text: cleanCueText(cue.text ?? ''),
+      ...(track.language ? { lang: track.language } : {})
+    })
+  }
+  return cues
+}
+
+/**
+ * Generic adapter for HTML5 `<video>` elements with `<track>` or script-added text tracks
+ * (ADR 0009). It hides the native rendering of the chosen track (ADR 0008) and reports the active
+ * cue text; `stop()` restores the track modes the page had.
+ */
+export class TextTrackSource {
+  private track: TextTrack | null = null
+  private readonly savedModes = new Map<TextTrack, TextTrackMode>()
+  private readonly onCueChange = (): void => {
+    this.emit()
+  }
+  private readonly onTracksChange = (): void => {
+    this.choose()
+  }
+
+  /**
+   * @param video - video element
+   * @param onUpdate - called with the text to display (empty when nothing is said)
+   */
+  constructor(
+    private readonly video: HTMLVideoElement,
+    private readonly onUpdate: (update: SubtitleUpdate) => void
+  ) {}
+
+  /** True when the video has at least one subtitle or caption track. */
+  get available(): boolean {
+    return this.subtitleTracks().length > 0
+  }
+
+  /** Starts reading cues. */
+  start(): void {
+    const tracks = this.video.textTracks
+    tracks.addEventListener('addtrack', this.onTracksChange)
+    tracks.addEventListener('change', this.onTracksChange)
+    this.choose()
+  }
+
+  /** Stops reading cues and gives the page its track modes back. */
+  stop(): void {
+    const tracks = this.video.textTracks
+    tracks.removeEventListener('addtrack', this.onTracksChange)
+    tracks.removeEventListener('change', this.onTracksChange)
+    this.track?.removeEventListener('cuechange', this.onCueChange)
+    this.track = null
+    for (const [track, mode] of this.savedModes) track.mode = mode
+    this.savedModes.clear()
+  }
+
+  private subtitleTracks(): TextTrack[] {
+    return [...this.video.textTracks].filter(isSubtitleTrack)
+  }
+
+  /**
+   * Picks the track the viewer chose (a newly "showing" one) or keeps the current one; falls back
+   * to the first subtitle track. The chosen track is set to "hidden": cues still load and fire,
+   * but the browser does not draw them.
+   */
+  private choose(): void {
+    const tracks = this.subtitleTracks()
+    const shown = tracks.find((track) => track.mode === 'showing')
+    const next = shown ?? this.track ?? tracks[0] ?? null
+    if (next !== this.track) {
+      this.track?.removeEventListener('cuechange', this.onCueChange)
+      this.track = next
+      next?.addEventListener('cuechange', this.onCueChange)
+    }
+    for (const track of tracks) {
+      if (!this.savedModes.has(track)) this.savedModes.set(track, track.mode)
+      const wanted: TextTrackMode =
+        track === next
+          ? 'hidden'
+          : track.mode === 'showing'
+            ? 'disabled'
+            : track.mode
+      if (track.mode !== wanted) track.mode = wanted
+    }
+    this.emit()
+  }
+
+  private emit(): void {
+    const track = this.track
+    this.onUpdate({
+      text: track ? joinActiveCues(activeCues(track)) : '',
+      lang: track && track.language !== '' ? track.language : null
+    })
+  }
+}

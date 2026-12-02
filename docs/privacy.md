@@ -1,12 +1,16 @@
 # Privacy policy
 
-Last updated: 2026-11-30
+Last updated: 2026-12-02
 
 Dubwave is built so that your data never leaves your device.
 
 - **What it reads.** On pages with a video, Dubwave reads the subtitles of the video and
   the state of the player (time, play and pause, volume) to show translated subtitles and
   to dub them.
+- **Where it works.** Only on the sites you allow: all sites with one click, or one site at a
+  time from the popup. Without that permission it only runs on the current tab when you use
+  the popup or the keyboard shortcut, and only for that visit. You can remove the access in
+  the settings page or in your browser at any time.
 - **Where it is processed.** Translation and speech run on your device, using the
   translator and voices of your browser and operating system or language models that
   Dubwave downloads once and stores locally.

@@ -24,6 +24,6 @@ One decision per file. Never edit an accepted ADR to change its decision: write 
 | [0018](0018-agent-agnostic-workflow.md)        | Agent-agnostic development workflow                                 | accepted |
 | [0019](0019-testing-and-coverage-gates.md)     | Testing stack and blocking coverage gates                           | accepted |
 | [0020](0020-trunk-based-release-please.md)     | Trunk-based flow, release-please, local-only repository for now     | accepted |
-| [0021](0021-content-script-scope.md)           | Content script on every site, permissions kept minimal              | proposed |
+| [0021](0021-content-script-scope.md)           | Site access granted by the user, with one-click access to all sites | accepted |
 | [0022](0022-dependabot-rule-exception.md)      | Dependabot pull requests are exempt from the authorship rules       | accepted |
 | [0023](0023-design-tokens-themes-and-fonts.md) | Design tokens, themes, bundled fonts and the two-voices mark        | accepted |

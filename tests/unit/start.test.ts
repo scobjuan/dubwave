@@ -1,0 +1,110 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { fakeBrowser } from 'wxt/testing/fake-browser'
+
+import { startDubwave, topHost } from '@/content/start'
+import * as settingsModule from '@/shared/settings'
+import { DEFAULT_SETTINGS, saveSettings } from '@/shared/settings'
+
+import { mockI18n } from './support/i18n'
+import { makeVideo } from './support/media'
+
+const fakeWindow = (href: string, top: unknown, ancestors?: string[]): Window =>
+  ({
+    top,
+    location: {
+      href,
+      ancestorOrigins: ancestors
+        ? Object.assign([...ancestors], {
+            contains: () => false,
+            item: () => null
+          })
+        : undefined
+    }
+  }) as unknown as Window
+
+describe('topHost', () => {
+  it('uses the top page when it is readable', () => {
+    const top = { location: { href: 'https://videos.example.com/watch' } }
+    expect(topHost(fakeWindow('https://player.example.net/embed', top))).toBe(
+      'videos.example.com'
+    )
+  })
+
+  it('falls back to the ancestor origins, then to the frame itself', () => {
+    const blocked = {
+      get location(): never {
+        throw new Error('cross-origin')
+      }
+    }
+    expect(
+      topHost(
+        fakeWindow('https://player.example.net/embed', blocked, [
+          'https://learn.example.org'
+        ])
+      )
+    ).toBe('learn.example.org')
+    expect(
+      topHost(fakeWindow('https://player.example.net/embed', blocked))
+    ).toBe('player.example.net')
+    expect(
+      topHost(fakeWindow('https://player.example.net/embed', null, []))
+    ).toBe('player.example.net')
+  })
+})
+
+describe('startDubwave', () => {
+  beforeEach(() => {
+    fakeBrowser.reset()
+    mockI18n('en')
+    globalThis.__dubwave = undefined
+  })
+
+  afterEach(() => {
+    globalThis.__dubwave = undefined
+    vi.restoreAllMocks()
+    document.body.replaceChildren()
+  })
+
+  it('starts once, exposes the frame API and follows settings', async () => {
+    document.body.append(makeVideo(document).video)
+    const controller = await startDubwave(window)
+    expect(controller).not.toBeNull()
+    expect(globalThis.__dubwave?.status()).toEqual({ videos: 1, active: false })
+    expect(await startDubwave(window)).toBeNull()
+
+    globalThis.__dubwave?.setActive('yes')
+    expect(globalThis.__dubwave?.status().active).toBe(false)
+    globalThis.__dubwave?.setActive(true)
+    expect(globalThis.__dubwave?.status().active).toBe(true)
+
+    const apply = vi.spyOn(controller!, 'applySettings')
+    await saveSettings({ ...DEFAULT_SETTINGS, theme: 'light' })
+    expect(apply).toHaveBeenCalledWith(
+      expect.objectContaining({ theme: 'light' })
+    )
+    apply.mockImplementation(() => {
+      throw new Error('boom')
+    })
+    await expect(saveSettings(DEFAULT_SETTINGS)).resolves.toBeDefined()
+    controller?.stop()
+  })
+
+  it('keeps a request that arrives while settings load', async () => {
+    const started = startDubwave(window)
+    expect(globalThis.__dubwave?.status()).toEqual({ videos: 0, active: false })
+    globalThis.__dubwave?.setActive(true)
+    expect(globalThis.__dubwave?.status().active).toBe(true)
+    globalThis.__dubwave?.setActive(7)
+    const controller = await started
+    expect(controller?.status().active).toBe(true)
+    controller?.stop()
+  })
+
+  it('never throws into the page and lets a later injection retry', async () => {
+    vi.spyOn(settingsModule, 'loadSettings').mockRejectedValue(
+      new Error('storage')
+    )
+    expect(await startDubwave(window)).toBeNull()
+    expect(globalThis.__dubwave).toBeUndefined()
+  })
+})

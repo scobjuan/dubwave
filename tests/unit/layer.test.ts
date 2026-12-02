@@ -1,0 +1,197 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { createMark, IDLE_MS, Layer } from '@/overlay/layer'
+import { DEFAULT_SETTINGS, type Settings } from '@/shared/settings'
+
+import { makeVideo } from './support/media'
+
+let shadows: ShadowRoot[] = []
+
+const shadowOf = (): ShadowRoot => {
+  const root = shadows.at(-1)
+  if (!root) throw new Error('no shadow root')
+  return root
+}
+
+const q = (selector: string): HTMLElement => {
+  const element = shadowOf().querySelector<HTMLElement>(selector)
+  if (!element) throw new Error(`missing ${selector}`)
+  return element
+}
+
+const withSubs = (
+  subtitles: Partial<Settings['subtitles']>,
+  rest: Partial<Settings> = {}
+): Settings => ({
+  ...DEFAULT_SETTINGS,
+  ...rest,
+  subtitles: { ...DEFAULT_SETTINGS.subtitles, ...subtitles }
+})
+
+describe('Layer', () => {
+  let layer: Layer | undefined
+  let fullscreen: Element | null = null
+
+  beforeEach(() => {
+    shadows = []
+    // eslint-disable-next-line @typescript-eslint/unbound-method -- called with the right `this` below
+    const attach = HTMLElement.prototype.attachShadow
+    vi.spyOn(HTMLElement.prototype, 'attachShadow').mockImplementation(
+      function (this: HTMLElement, init: ShadowRootInit) {
+        const root = attach.call(this, init)
+        shadows.push(root)
+        return root
+      }
+    )
+    fullscreen = null
+    Object.defineProperty(document, 'fullscreenElement', {
+      configurable: true,
+      get: () => fullscreen
+    })
+  })
+
+  afterEach(() => {
+    layer?.destroy()
+    layer = undefined
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+    document.body.replaceChildren()
+  })
+
+  const create = (
+    settings: Settings = DEFAULT_SETTINGS,
+    rect?: { width: number; height: number }
+  ) => {
+    const { video } = makeVideo(document, [], rect)
+    document.body.append(video)
+    const onToggle = vi.fn()
+    layer = new Layer({ video, settings, label: 'Dubwave subtitles', onToggle })
+    return { video, onToggle, layer }
+  }
+
+  it('adds a closed shadow host over the video with a labelled button', () => {
+    const { onToggle } = create()
+    const host = document.querySelector<HTMLElement>('[data-dubwave]')
+    expect(host).not.toBeNull()
+    expect(host?.shadowRoot).toBeNull()
+    expect(host?.style.position).toBe('fixed')
+    expect(host?.style.width).toBe('640px')
+    expect(host?.style.display).toBe('block')
+    const button = q('.dw-fab')
+    expect(button.getAttribute('aria-label')).toBe('Dubwave subtitles')
+    expect(button.getAttribute('aria-pressed')).toBe('false')
+    button.click()
+    expect(onToggle).toHaveBeenCalledOnce()
+    expect(q('style')).toBeInstanceOf(HTMLStyleElement)
+  })
+
+  it('shows subtitles only while active and both lines only when they differ', () => {
+    const { layer } = create()
+    layer.show({ text: 'Hello', original: 'Hello' })
+    expect(q('.dw-subs').hidden).toBe(true)
+
+    layer.setActive(true)
+    expect(q('.dw-fab').getAttribute('aria-pressed')).toBe('true')
+    layer.show({ text: 'Hola', original: 'Hello' })
+    expect(q('.dw-subs').hidden).toBe(false)
+    expect(q('.dw-subs__line').textContent).toBe('Hola')
+    expect(q('.dw-subs__original').textContent).toBe('Hello')
+
+    layer.show({ text: 'Same', original: 'Same' })
+    expect(q('.dw-subs__original').textContent).toBe('')
+
+    layer.applySettings(withSubs({ show: 'translation' }))
+    layer.show({ text: 'Hola', original: 'Hello' })
+    expect(q('.dw-subs__original').textContent).toBe('')
+
+    layer.show({ text: '', original: 'Hello' })
+    expect(q('.dw-subs').hidden).toBe(true)
+
+    layer.show({ text: '<img src=x onerror=alert(1)>', original: '' })
+    expect(q('.dw-subs__line').querySelector('img')).toBeNull()
+
+    layer.setActive(false)
+    expect(q('.dw-subs').hidden).toBe(true)
+  })
+
+  it('applies display settings and announces lines when asked', () => {
+    const { layer } = create()
+    layer.applySettings(
+      withSubs(
+        { position: 'top', color: 'yellow', background: 40, size: 'l' },
+        { theme: 'light', floatingButton: false, announce: true }
+      )
+    )
+    const host = document.querySelector<HTMLElement>('[data-dubwave]')
+    expect(host?.dataset.theme).toBe('light')
+    expect(q('.dw-subs').classList.contains('dw-subs--top')).toBe(true)
+    const root = q('.dw-layer')
+    expect(root.style.getPropertyValue('--dw-subs-color')).toBe('#ffe14d')
+    expect(root.style.getPropertyValue('--dw-subs-bg')).toBe(
+      'rgb(8 10 14 / 40%)'
+    )
+    expect(root.style.getPropertyValue('--dw-subs-size')).toBe('22px')
+    expect(q('.dw-fab').hidden).toBe(true)
+    const live = q('.dw-live')
+    expect(live.getAttribute('aria-live')).toBe('polite')
+    layer.setActive(true)
+    layer.show({ text: 'Line', original: '' })
+    expect(live.textContent).toBe('Line')
+  })
+
+  it('hides the layer over tiny players', () => {
+    create(DEFAULT_SETTINGS, { width: 120, height: 60 })
+    const host = document.querySelector<HTMLElement>('[data-dubwave]')
+    expect(host?.style.display).toBe('none')
+  })
+
+  it('follows the player into fullscreen and hides the idle button there', () => {
+    vi.useFakeTimers()
+    const { video } = create()
+    const container = document.createElement('div')
+    document.body.append(container)
+    container.append(video)
+
+    fullscreen = container
+    document.dispatchEvent(new Event('fullscreenchange'))
+    const host = document.querySelector<HTMLElement>('[data-dubwave]')
+    expect(host?.parentElement).toBe(container)
+
+    vi.advanceTimersByTime(IDLE_MS)
+    expect(q('.dw-layer').classList.contains('dw-layer--idle')).toBe(true)
+    document.dispatchEvent(new Event('pointermove'))
+    expect(q('.dw-layer').classList.contains('dw-layer--idle')).toBe(false)
+
+    fullscreen = video
+    document.dispatchEvent(new Event('fullscreenchange'))
+    expect(host?.parentElement).toBe(document.body)
+
+    fullscreen = null
+    document.dispatchEvent(new Event('fullscreenchange'))
+    vi.advanceTimersByTime(IDLE_MS)
+    expect(q('.dw-layer').classList.contains('dw-layer--idle')).toBe(false)
+  })
+
+  it('repositions on scroll and removes itself on destroy', async () => {
+    const { video, layer: created } = create()
+    video.getBoundingClientRect = () =>
+      ({ left: 0, top: 0, width: 800, height: 450 }) as DOMRect
+    window.dispatchEvent(new Event('scroll'))
+    window.dispatchEvent(new Event('resize'))
+    await new Promise((resolve) => requestAnimationFrame(resolve))
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    const host = document.querySelector<HTMLElement>('[data-dubwave]')
+    expect(host?.style.width).toBe('800px')
+    created.destroy()
+    layer = undefined
+    expect(document.querySelector('[data-dubwave]')).toBeNull()
+  })
+})
+
+describe('createMark', () => {
+  it('draws the two voices', () => {
+    const svg = createMark(document)
+    expect(svg.getAttribute('aria-hidden')).toBe('true')
+    expect(svg.children).toHaveLength(3)
+  })
+})

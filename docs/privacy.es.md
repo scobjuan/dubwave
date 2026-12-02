@@ -1,12 +1,16 @@
 # Política de privacidad
 
-Última actualización: 2026-11-30
+Última actualización: 2026-12-02
 
 Dubwave está construido para que tus datos nunca salgan de tu dispositivo.
 
 - **Qué lee.** En páginas con video, Dubwave lee los subtítulos del video y el estado del
   reproductor (tiempo, reproducción y pausa, volumen) para mostrar subtítulos traducidos y
   doblarlos.
+- **Dónde funciona.** Solo en los sitios que permitas: todos los sitios con un clic, o un
+  sitio a la vez desde el popup. Sin ese permiso solo funciona en la pestaña actual cuando
+  usas el popup o el atajo de teclado, y solo durante esa visita. Puedes retirar el acceso
+  en la página de configuración o en tu navegador cuando quieras.
 - **Dónde se procesa.** La traducción y la voz se ejecutan en tu dispositivo, con el
   traductor y las voces de tu navegador y de tu sistema operativo, o con modelos de idioma
   que Dubwave descarga una sola vez y guarda localmente.
