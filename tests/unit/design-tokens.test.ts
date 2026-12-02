@@ -106,6 +106,24 @@ describe('design tokens', () => {
     }
   )
 
+  it.each(themes)(
+    'keep accent text readable on the soft accent in the %s theme',
+    (_, tokens, scheme) => {
+      const surface = parseColor(
+        resolveToken(tokens, '--dw-color-surface', scheme)
+      )
+      const soft = blend(
+        parseColor(resolveToken(tokens, '--dw-color-accent-soft', scheme)),
+        surface
+      )
+      const ratio = contrastRatio(
+        parseColor(resolveToken(tokens, '--dw-color-accent-text', scheme)),
+        soft
+      )
+      expect(ratio).toBeGreaterThanOrEqual(4.5)
+    }
+  )
+
   it.each([
     ['default', base],
     ['high contrast', highContrast]

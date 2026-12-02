@@ -20,7 +20,7 @@
 
   /* Color: accent and status */
   --dw-color-accent: light-dark(#0a7d63, #2ee6b8);
-  --dw-color-accent-text: light-dark(#0a7d63, #2ee6b8);
+  --dw-color-accent-text: light-dark(#08705a, #2ee6b8);
   --dw-color-accent-soft: light-dark(
     rgb(10 125 99 / 12%),
     rgb(46 230 184 / 14%)
