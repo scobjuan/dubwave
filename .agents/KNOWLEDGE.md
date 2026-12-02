@@ -14,11 +14,25 @@ that become false. Format: `path` `signature` - purpose.
 - `shared/design/tokens.css` - design tokens `--dw-*` for `:root` and `:host`; colors are `light-dark()`, themes via `data-theme` (ADR 0023). Never hard-code a color in a component.
 - `ui/styles/base.css` - imported by every extension page `main.ts`: tokens, bundled fonts (Latin subsets), page colors, focus ring.
 - `ui/components/DwMark.vue` `<DwMark :size>` - the two-voices mark, themed through tokens, `aria-hidden`.
+- `shared/settings.ts` `parseSettings`, `loadSettings`, `saveSettings`, `watchSettings(cb)`, `isAlwaysOn`, `withAlwaysOn`, `DEFAULT_SETTINGS` - the only way to read or write settings (`storage.sync`, validated, unknown fields dropped).
+- `shared/sites.ts` `hostOf(url)`, `isValidHost`, `parseSiteInput`, `siteOrigin(host)`, `ALL_SITES` - hosts and permission patterns.
+- `shared/cue.ts` `Cue`, `cleanCueText(raw)`, `joinActiveCues(cues)` - normalized cue model; cue text is untrusted, render with `textContent`.
+- `shared/frame-api.ts` `FrameApi` (`globalThis.__dubwave` in the isolated world), `parseFrameStatus`, `aggregateStatus` - per-frame state for the popup and background.
+- `shared/tab-control.ts` `readTabStatus`, `ensureInjected`, `setTabActive`, `toggleTab`, `CONTENT_SCRIPT_FILE` - drive a tab through `scripting.executeScript` (all frames, top frame fallback).
+- `detect/video-finder.ts` `VideoFinder(doc, onChange)` - videos in the page and open shadow roots, batched rescans on mutations.
+- `adapters/text-track-source.ts` `TextTrackSource(video, onUpdate)`, `activeCues(track)` - generic HTML5 adapter; hides the native track and restores modes on stop.
+- `overlay/layer.ts` `Layer`, `createMark(doc)` - shadow-root layer per video (subtitles, floating button, fullscreen, idle hide).
+- `content/controller.ts` `Controller` and `content/start.ts` `startDubwave(win)`, `topHost(win)` - per-frame engine and its safe start.
+- `background/registration.ts` `syncContentScripts()`, `grantedOrigins()` and `background/commands.ts` `handleCommand`, `TOGGLE_COMMAND`.
+- `ui/composables/use-settings.ts` `useSettings(doc)` - reactive settings for Vue pages, applies the theme; `ui/site-access.ts` permission helpers; `ui/components/DwSwitch.vue`, `DwSegmented.vue` - accessible switch and radio group.
 
 ### Tests and e2e
 
 - `tests/unit/support/i18n.ts` `mockI18n(locale = 'en')` - mocks `browser.i18n` with the real catalogs (restore with `vi.restoreAllMocks()`).
 - `tests/unit/support/contrast.ts` `parseColor`, `blend`, `contrastRatio` - WCAG contrast math; `tests/unit/design-tokens.test.ts` uses it to check every theme.
+- `tests/unit/support/media.ts` `FakeTrack`, `FakeTrackList`, `makeVideo(doc, tracks, rect)`, `cue(text)` - media doubles (happy-dom has no text tracks).
+- `e2e/support/extension.ts` also exports `background` (service worker, after the content script is registered), `SITE` and `WorkerGlobal` (type `chrome` inside `background.evaluate`).
+- `e2e/site/` fixture pages and `e2e/support/serve-site.mjs` (port 4310, byte ranges).
 - `e2e/support/extension.ts` `test` (fixtures `context`, `extensionId`), `expect`, `EXTENSION_PATH` - persistent Chromium with the unpacked build.
 
 ### Scripts and tools
@@ -34,6 +48,9 @@ that become false. Format: `path` `signature` - purpose.
 
 - Entrypoints in `src/entrypoints/` only wire modules together and are excluded from unit coverage; logic lives in modules under `src/` with unit tests.
 - Extension pages: `index.html` + `main.ts` (`localizePage`, `createApp(...).mount('#app')`) + a root component in `src/ui/<page>/`.
+- Content script lifecycle: not in the manifest (`registration: 'runtime'`, empty `matches`, else WXT adds host permissions); the background registers it for granted origins; the popup and shortcut inject it with `activeTab`. `startDubwave` installs `__dubwave` synchronously so double injection is a no-op.
+- Permission requests (`permissions.request`) must be the first await in a click handler (user gesture).
+- Test-only build differences go through `--mode e2e` (`import.meta.env.MODE === 'e2e'`, `manifest: ({ mode }) => ...`), output `.output/chrome-mv3-e2e`.
 - WXT manifest keys from HTML: the popup `<title>` becomes `action.default_title` (it is `__MSG_extName__`); `<meta name="manifest.open_in_tab">` on the options page.
 - WXT picks up `public/icon/<size>.png` as manifest `icons` automatically (no config).
 - Theme a subtree with `style="color-scheme: light"`: `light-dark()` inside unregistered custom properties resolves where the variable is used.
@@ -46,6 +63,10 @@ that become false. Format: `path` `signature` - purpose.
 - web-ext lint warns `UNSAFE_VAR_ASSIGNMENT` on the Vue runtime chunk; expected, not our code.
 - Chromium injects a system font on the `body` of extension pages; set `font-family` on `body`, not only on `html`.
 - A component rule like `display: grid` beats the `hidden` attribute; add `[hidden] { display: none }` for that class.
+- Content scripts and `scripting.executeScript` of the same extension share the isolated world: a global set by the content script is readable from an injected `func`.
+- Closed shadow roots are invisible to Playwright; the e2e build opens the layer's root.
+- Media seeking needs a server with HTTP byte ranges; without them `currentTime` snaps back to 0.
+- Known limits: a shadow root attached later to an element already in the page, with no other DOM change, is not rescanned; when the `<video>` element itself is fullscreen nothing else can be drawn over it.
 
 ## Testing learnings
 
@@ -58,5 +79,9 @@ that become false. Format: `path` `signature` - purpose.
 - TypeScript stays on 6.0.x: typescript-eslint 8.74 supports `<6.1`.
 - pnpm adds `minimumReleaseAgeExclude` entries to `pnpm-workspace.yaml` for packages younger than the release age gate; keep them.
 - Vite resolves bare package paths inside CSS `url()` (for example `@fontsource-variable/inter/files/...woff2`), so single font subsets can be bundled without the package CSS.
+- Vitest does not process CSS: `?inline` imports are empty strings in unit tests.
+- No-semicolon style: a class field followed by `[Symbol.iterator]()` parses as an index; put the computed method first.
+- `fakeBrowser` has `permissions`, `scripting` and `commands` stubs: spy on them (`vi.spyOn(fakeBrowser.scripting, 'executeScript')`); typed results may need `as never`.
+- The attribution guard rejects tool-signature phrases (the "generated" plus "with" pair, for example) anywhere in the tree, even in docs about fixtures; reword them.
 - Quick visual checks: `node --input-type=module -e "..."` from the repository root can import `@playwright/test` and screenshot extension pages or `docs/design/*.html`.
 - Documentation and workflow lint run in containers (`make docs`, `make workflows`): mkdocs and actionlint are not installed on the host.

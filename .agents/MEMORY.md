@@ -1,6 +1,6 @@
 # Project memory (max 250 lines, prune every session)
 
-Updated: 2026-12-02 | Version: 0.0.0 (unreleased) | Phase: 1 done, waiting for the owner
+Updated: 2026-12-02 | Version: 0.0.0 (unreleased) | Phase: 2 done, waiting for the owner
 
 Live state for the next session. Keep it short and current; git keeps the history.
 Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.md`.
@@ -16,6 +16,11 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 - Phase 1 (design) done on 2026-12-02, approved by the owner: tokens with dark, light, system,
   high-contrast, forced-colors and reduced-motion variants (AA checked by a unit test), Inter and
   Space Grotesk bundled, two-voices mark and icons, mockups in `docs/design/` passing axe, ADR 0023.
+- Phase 2 (core engine) done on 2026-12-02: site access per ADR 0021 (hybrid, accepted), video
+  detection, generic text track adapter, shadow-root layer with floating button and fullscreen,
+  validated settings, popup and settings pages, Alt+Shift+D, 108 unit tests (100% lines), 8 e2e
+  specs on the local fixture site (axe included). The layer shows the original line (no
+  translation yet).
 
 ## In progress (max 10)
 
@@ -23,17 +28,19 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 
 ## Next steps (max 20)
 
-1. Report Phase 1 to the owner and ask, in Spanish, for the go-ahead for Phase 2 (core engine).
-2. Phase 2 starts by deciding ADR 0021 (content script scope) with the owner. Build the in-page
-   layer, popup, settings and onboarding from `docs/design/` and the tokens; theme setting
-   (dark default, light, system) per ADR 0023; inputs use `--dw-color-control-border`.
-3. Optional: Firefox `action.theme_icons` if the dark icon is hard to see on dark toolbars.
-4. Spikes recorded as ADRs: Translator API reachability (Phase 3), Bergamot model source and
-   license (Phase 3), Firefox e2e with Playwright (any phase), YouTube volume reset (Phase 4/5).
+1. Report Phase 2 to the owner and ask, in Spanish, for a manual check in Chrome and Firefox
+   (load `.output/*-mv3`, plain HTML5 video sites) and the go-ahead for Phase 3 (translation).
+2. Phase 3 starts with the spikes: Translator API reachability (offscreen document vs content
+   script), Bergamot model source and license; each ends in an ADR.
+3. Unverified on Firefox: permission prompt from the popup (the popup may close), `persistAcrossSessions`,
+   `commands.openShortcutSettings`. Check during the manual run or the Firefox e2e spike.
+4. Onboarding (Phase 7) offers "Allow on all sites" (ADR 0021); until then it lives in settings.
+5. Optional: Firefox `action.theme_icons` if the dark icon is hard to see on dark toolbars.
+6. Spikes still open: Firefox e2e with Playwright, YouTube volume reset (Phase 4/5).
 
 ## Blockers and waiting on owner (max 10)
 
-- Go-ahead for Phase 2.
+- Go-ahead for Phase 3 and a manual check of Phase 2 in Chrome and Firefox.
 
 ## Open questions (max 10)
 
@@ -52,8 +59,9 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
   answering the Dependabot and Phase 1 questions. Next: "Next steps" 1.
 - 2026-12-02 Owner chose the Dependabot exception (ADR 0022) and did Phase 1 on a design canvas:
   the owner picked the two-voices icon (option B) and approved the design; it was then brought into
-  the repository (tokens, fonts, icons, mockups, ADR 0023). Stopped at: Phase 1 done, waiting for
-  the go-ahead for Phase 2. Next: "Next steps" 1.
+  the repository (tokens, fonts, icons, mockups, ADR 0023). Then Phase 2: the owner chose the
+  hybrid site access model (ADR 0021); core engine, popup, settings, e2e fixture site. Stopped
+  at: Phase 2 done, waiting for the owner. Next: "Next steps" 1.
 
 ## ADR index
 
