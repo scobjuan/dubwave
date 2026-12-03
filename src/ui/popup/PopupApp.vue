@@ -1,13 +1,17 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
-import { browser } from 'wxt/browser'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { type Browser, browser } from 'wxt/browser'
 
 import { TOGGLE_COMMAND } from '@/background/commands'
-import type { TabStatus } from '@/shared/frame-api'
+import { isFrameChanged, type TabStatus } from '@/shared/frame-api'
 import { t } from '@/shared/i18n'
 import { isAlwaysOn, withAlwaysOn } from '@/shared/settings'
 import { hostOf } from '@/shared/sites'
-import { ensureInjected, setTabActive } from '@/shared/tab-control'
+import {
+  ensureInjected,
+  readTabStatus,
+  setTabActive
+} from '@/shared/tab-control'
 import DwMark from '@/ui/components/DwMark.vue'
 import DwSwitch from '@/ui/components/DwSwitch.vue'
 import { useSettings } from '@/ui/composables/use-settings'
@@ -36,7 +40,24 @@ const statusDetail = computed(() => {
   return t('popupVideos', String(status.value.videos))
 })
 
+// Follow changes made while the popup is open (floating button, shortcut, always-on rule).
+const onMessage = (
+  message: unknown,
+  sender: Browser.runtime.MessageSender
+): void => {
+  if (!isFrameChanged(message) || tabId.value === null) return
+  if (sender.tab?.id !== tabId.value) return
+  void readTabStatus(tabId.value).then((next) => {
+    status.value = next
+  })
+}
+
+onUnmounted(() => {
+  browser.runtime.onMessage.removeListener(onMessage)
+})
+
 onMounted(async () => {
+  browser.runtime.onMessage.addListener(onMessage)
   const [tab] = await browser.tabs.query({ active: true, currentWindow: true })
   host.value = hostOf(tab?.url)
   const commands = await browser.commands.getAll()

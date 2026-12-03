@@ -1,4 +1,7 @@
+import { browser } from 'wxt/browser'
+
 import { Controller } from '@/content/controller'
+import { FRAME_CHANGED } from '@/shared/frame-api'
 import { t } from '@/shared/i18n'
 import { loadSettings, watchSettings } from '@/shared/settings'
 import { hostOf } from '@/shared/sites'
@@ -52,7 +55,13 @@ export async function startDubwave(win: Window): Promise<Controller | null> {
       doc: win.document,
       settings,
       host: topHost(win),
-      buttonLabel: t('buttonLabel')
+      buttonLabel: t('buttonLabel'),
+      // Lets an open popup follow changes made with the button, the shortcut or settings.
+      onChange: () => {
+        browser.runtime
+          .sendMessage({ type: FRAME_CHANGED })
+          .catch(() => undefined)
+      }
     })
     watchSettings((next) => {
       try {

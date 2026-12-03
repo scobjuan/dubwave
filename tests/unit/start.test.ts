@@ -89,6 +89,16 @@ describe('startDubwave', () => {
     controller?.stop()
   })
 
+  it('tells open popups when the frame state changes', async () => {
+    const send = vi
+      .spyOn(fakeBrowser.runtime, 'sendMessage')
+      .mockRejectedValue(new Error('no popup'))
+    const controller = await startDubwave(window)
+    globalThis.__dubwave?.setActive(true)
+    expect(send).toHaveBeenCalledWith({ type: 'dubwave:frame-changed' })
+    controller?.stop()
+  })
+
   it('keeps a request that arrives while settings load', async () => {
     const started = startDubwave(window)
     expect(globalThis.__dubwave?.status()).toEqual({ videos: 0, active: false })

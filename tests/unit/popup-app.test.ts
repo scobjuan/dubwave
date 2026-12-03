@@ -11,6 +11,16 @@ import { mockI18n } from './support/i18n'
 
 const tab = (url: string | undefined) => [{ id: 9, url }] as never
 
+/** Fires `runtime.onMessage` as if the content script of a tab had sent the message. */
+const notify = async (message: unknown, tabId: number): Promise<void> => {
+  const results: unknown = fakeBrowser.runtime.onMessage.trigger(
+    message,
+    { tab: { id: tabId } } as never,
+    () => undefined
+  )
+  await Promise.all([results].flat())
+}
+
 describe('PopupApp', () => {
   let access: boolean
 
@@ -62,6 +72,25 @@ describe('PopupApp', () => {
     await flushPromises()
     expect(tabControl.setTabActive).toHaveBeenCalledWith(9, true)
     expect(wrapper.text()).toContain('Subtitles on')
+  })
+
+  it('follows changes made in its tab while it is open', async () => {
+    const read = vi
+      .spyOn(tabControl, 'readTabStatus')
+      .mockResolvedValue({ injected: true, videos: 2, active: true })
+    const wrapper = await open()
+    expect(wrapper.text()).toContain('Off on this tab')
+    await notify({ type: 'dubwave:frame-changed' }, 4)
+    await notify({ type: 'other' }, 9)
+    await flushPromises()
+    expect(read).not.toHaveBeenCalled()
+    await notify({ type: 'dubwave:frame-changed' }, 9)
+    await flushPromises()
+    expect(read).toHaveBeenCalledWith(9)
+    expect(wrapper.text()).toContain('Subtitles on')
+    wrapper.unmount()
+    await notify({ type: 'dubwave:frame-changed' }, 9)
+    expect(read).toHaveBeenCalledOnce()
   })
 
   it('offers site access until it is granted', async () => {

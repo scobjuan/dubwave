@@ -117,6 +117,25 @@ describe('Controller', () => {
     expect(ctrl.status().active).toBe(true)
   })
 
+  it('reports state changes, not repeated requests', async () => {
+    const onChange = vi.fn()
+    controller = new Controller({
+      doc: document,
+      settings: DEFAULT_SETTINGS,
+      host: null,
+      buttonLabel: 'Dubwave subtitles',
+      onChange
+    })
+    controller.start()
+    expect(onChange).not.toHaveBeenCalled()
+    controller.setActive(true)
+    controller.setActive(true)
+    expect(onChange).toHaveBeenCalledOnce()
+    document.body.append(makeVideo(document).video)
+    await settle()
+    expect(onChange).toHaveBeenCalledTimes(2)
+  })
+
   it('removes every layer on stop', () => {
     document.body.append(makeVideo(document).video)
     const ctrl = create()

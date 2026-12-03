@@ -12,6 +12,8 @@ export interface ControllerOptions {
   host: string | null
   /** Accessible name of the floating button. */
   buttonLabel: string
+  /** Called after the frame state (videos or on/off) changes. */
+  onChange?: () => void
 }
 
 /** One video with its layer and subtitle source. */
@@ -85,8 +87,10 @@ export class Controller {
    * @param active - new state
    */
   setActive(active: boolean): void {
+    const changed = active !== this.active
     this.active = active
     for (const session of this.sessions.values()) session.setActive(active)
+    if (changed) this.options.onChange?.()
   }
 
   /** Flips the state of this frame. */
@@ -135,5 +139,6 @@ export class Controller {
       this.sessions.set(video, session)
       session.setActive(this.active)
     }
+    this.options.onChange?.()
   }
 }

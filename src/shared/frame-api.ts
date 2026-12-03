@@ -19,6 +19,20 @@ export interface FrameApi {
   setActive: (active: unknown) => void
 }
 
+/** Message a frame sends when its state changes, so an open popup can refresh. */
+export const FRAME_CHANGED = 'dubwave:frame-changed'
+
+/**
+ * Validates a runtime message as a frame change notice (trust boundary).
+ * @param raw - untrusted message
+ * @returns true for `{ type: FRAME_CHANGED }` with no other fields
+ */
+export function isFrameChanged(raw: unknown): boolean {
+  if (typeof raw !== 'object' || raw === null) return false
+  const keys = Object.keys(raw)
+  return keys.length === 1 && (raw as { type?: unknown }).type === FRAME_CHANGED
+}
+
 declare global {
   var __dubwave: FrameApi | undefined
 }

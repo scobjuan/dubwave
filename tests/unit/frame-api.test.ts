@@ -1,8 +1,21 @@
 import { describe, expect, it } from 'vitest'
 
-import { aggregateStatus, parseFrameStatus } from '@/shared/frame-api'
+import {
+  aggregateStatus,
+  FRAME_CHANGED,
+  isFrameChanged,
+  parseFrameStatus
+} from '@/shared/frame-api'
 
 describe('frame API', () => {
+  it('recognizes only the exact frame change notice', () => {
+    expect(isFrameChanged({ type: FRAME_CHANGED })).toBe(true)
+    expect(isFrameChanged({ type: FRAME_CHANGED, extra: 1 })).toBe(false)
+    expect(isFrameChanged({ type: 'other' })).toBe(false)
+    expect(isFrameChanged(FRAME_CHANGED)).toBe(false)
+    expect(isFrameChanged(null)).toBe(false)
+  })
+
   it('accepts only well-formed frame states', () => {
     expect(parseFrameStatus({ videos: 2, active: true })).toEqual({
       videos: 2,
