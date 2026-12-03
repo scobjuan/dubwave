@@ -25,7 +25,8 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
   "corrupt" (use a temporary add-on), responsive settings with a menu button, live popup, start
   during fullscreen, and video-element fullscreen now in the top layer with the Dubwave style
   (ADR 0025; native track only as fallback), confirmed by the owner on 2026-12-03. Owner runs
-  Arch Linux Chromium 157.
+  Arch Linux Chromium 157. Firefox manual run passed on 2026-12-03: site permission from the
+  popup, "Change shortcut" link, fullscreen (plain, player, video element) and Alt+Shift+U.
 
 ## In progress (max 10)
 
@@ -36,11 +37,9 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 1. Ask the owner, in Spanish, for the go-ahead for Phase 3 (translation).
 2. Phase 3 starts with the spikes: Translator API reachability (offscreen document vs content
    script), Bergamot model source and license; each ends in an ADR.
-3. Unverified on Firefox: permission prompt from the popup (the popup may close),
-   `commands.openShortcutSettings`. Check during the manual run or the Firefox e2e spike.
-4. Onboarding (Phase 7) offers "Allow on all sites" (ADR 0021); until then it lives in settings.
-5. Optional: Firefox `action.theme_icons` if the dark icon is hard to see on dark toolbars.
-6. Spikes still open: Firefox e2e with Playwright, YouTube volume reset (Phase 4/5).
+3. Onboarding (Phase 7) offers "Allow on all sites" (ADR 0021); until then it lives in settings.
+4. Optional: Firefox `action.theme_icons` if the dark icon is hard to see on dark toolbars.
+5. Spikes still open: Firefox e2e with Playwright, YouTube volume reset (Phase 4/5).
 
 ## Blockers and waiting on owner (max 10)
 
@@ -73,7 +72,8 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 - 2026-12-03 Owner re-tested fullscreen: lines showed in video-element fullscreen but without the
   Dubwave style. Spike proved a popover shown after fullscreen draws above the video (Chromium 157,
   Firefox 159); implemented (ADR 0025), e2e now checks the top layer. make check and 15 e2e green.
-  Owner re-tested and confirmed it works. Next: "Next steps" 1.
+  Owner re-tested and confirmed it works, then passed a full Firefox manual run (permissions from
+  the popup, shortcut link, every fullscreen). Next: "Next steps" 1.
 
 ## ADR index
 
