@@ -431,20 +431,16 @@ const changeShortcut = async (): Promise<void> => {
 <style scoped>
 .dw-options {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: var(--dw-space-8);
+  flex-direction: column;
+  gap: var(--dw-space-6);
   max-width: 74rem;
   margin: 0 auto;
-  padding: var(--dw-space-8) var(--dw-space-4) var(--dw-space-12);
+  padding: var(--dw-space-6) var(--dw-space-4) var(--dw-space-12);
 }
 
 .dw-options__nav {
-  position: sticky;
-  top: var(--dw-space-8);
   display: grid;
-  flex: 1 1 13rem;
-  gap: var(--dw-space-4);
+  gap: var(--dw-space-3);
 }
 
 .dw-options__brand {
@@ -456,9 +452,11 @@ const changeShortcut = async (): Promise<void> => {
   font-weight: var(--dw-font-weight-bold);
 }
 
+/* Narrow windows: the sections are a wrapping row of links above the content. */
 .dw-options__nav-list {
-  display: grid;
-  gap: 2px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--dw-space-1);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -482,9 +480,31 @@ const changeShortcut = async (): Promise<void> => {
 
 .dw-options__main {
   display: grid;
-  flex: 999 1 35rem;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--dw-space-6);
   min-width: 0;
+}
+
+/* Wide windows: a sticky side navigation next to the content. */
+@media (width >= 64rem) {
+  .dw-options {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: var(--dw-space-8);
+    padding-top: var(--dw-space-8);
+  }
+
+  .dw-options__nav {
+    position: sticky;
+    top: var(--dw-space-8);
+    flex: 0 0 14rem;
+  }
+
+  .dw-options__nav-list {
+    display: grid;
+    gap: 2px;
+  }
 }
 
 .dw-options__title {
@@ -497,7 +517,7 @@ const changeShortcut = async (): Promise<void> => {
 }
 
 .dw-card {
-  padding: var(--dw-space-6);
+  padding: clamp(var(--dw-space-4), 4vw, var(--dw-space-6));
   border: 1px solid var(--dw-color-border);
   border-radius: var(--dw-radius-lg);
   background: var(--dw-color-surface);
@@ -519,7 +539,7 @@ const changeShortcut = async (): Promise<void> => {
 
 .dw-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
   gap: var(--dw-space-6);
 }
 
@@ -679,12 +699,15 @@ const changeShortcut = async (): Promise<void> => {
 
 .dw-add {
   display: flex;
-  flex: 1;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
   gap: var(--dw-space-2);
+  min-width: 0;
 }
 
 .dw-add .dw-input {
-  flex: 1;
+  flex: 1 1 10rem;
+  width: 100%;
   min-width: 0;
 }
 

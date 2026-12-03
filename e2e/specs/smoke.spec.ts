@@ -51,3 +51,22 @@ test('the popup and the settings page pass axe in both themes', async ({
     }
   }
 })
+
+test('the settings page fits narrow windows without covering its content', async ({
+  page,
+  extensionId
+}) => {
+  for (const width of [320, 375, 768]) {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto(`chrome-extension://${extensionId}/options.html`)
+    await page.getByRole('heading', { name: 'Dubwave settings' }).waitFor()
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth
+    )
+    expect(overflow, `horizontal overflow at ${width}px`).toBe(0)
+    await expect(page.getByRole('navigation')).toHaveCSS('position', 'static')
+  }
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto(`chrome-extension://${extensionId}/options.html`)
+  await expect(page.getByRole('navigation')).toHaveCSS('position', 'sticky')
+})
