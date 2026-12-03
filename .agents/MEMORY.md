@@ -1,6 +1,6 @@
 # Project memory (max 250 lines, prune every session)
 
-Updated: 2026-12-02 | Version: 0.0.0 (unreleased) | Phase: 2 done, waiting for the owner
+Updated: 2026-12-03 | Version: 0.0.0 (unreleased) | Phase: 2 done, waiting for the owner
 
 Live state for the next session. Keep it short and current; git keeps the history.
 Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.md`.
@@ -19,14 +19,12 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 - Phase 2 (core engine) done on 2026-12-02: site access per ADR 0021 (hybrid), video detection,
   text track adapter, shadow-root layer with floating button, fullscreen (layer in player
   fullscreen, native track fallback in video-element fullscreen), settings, popup and settings
-  pages (responsive), Alt+Shift+U (ADR 0024, Dark Reader uses Alt+Shift+D), 112 unit tests,
-  12 e2e specs (timing sample with sound, both fullscreens, axe). No translation yet.
-- Owner's manual checks (2026-12-02): Firefox works and timing is right. Fixed: shortcut clash
-  (Alt+Shift+U), Firefox "corrupt" (unsigned permanent install; use temporary add-on), settings
-  page responsive with a menu button on narrow windows, popup now follows the button and the
-  shortcut while open, fullscreen (player and video element). Native fullscreen failed when
-  Dubwave started after the video was already fullscreen (shortcut injection); fixed and covered
-  by e2e. Owner runs Arch Linux Chromium 157 (also checked with that binary).
+  pages (responsive), Alt+Shift+U (ADR 0024, Dark Reader uses Alt+Shift+D), 121 unit tests,
+  15 e2e specs (timing sample with sound, both fullscreens, axe). No translation yet.
+- Owner's manual checks (2026-12-02, 12-03) led to fixes: shortcut clash (Alt+Shift+U), Firefox
+  "corrupt" (use a temporary add-on), responsive settings with a menu button, live popup, start
+  during fullscreen, and video-element fullscreen now in the top layer with the Dubwave style
+  (ADR 0025; native track only as fallback). Owner runs Arch Linux Chromium 157.
 
 ## In progress (max 10)
 
@@ -34,9 +32,10 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 
 ## Next steps (max 20)
 
-1. Owner re-tests native fullscreen in Chromium (activating before and during fullscreen); if
-   it still fails, ask for a screen recording. Then ask, in Spanish, for the go-ahead for
-   Phase 3 (translation).
+1. Owner re-tests video-element fullscreen in Chromium (reload the extension; tests A and B on
+   the plain video and on "Fullscreen video element"): lines must have the Dubwave style and the
+   button. Ideally also Firefox (`make run-firefox`). Then ask, in Spanish, for the go-ahead
+   for Phase 3 (translation).
 2. Phase 3 starts with the spikes: Translator API reachability (offscreen document vs content
    script), Bergamot model source and license; each ends in an ADR.
 3. Unverified on Firefox: permission prompt from the popup (the popup may close),
@@ -47,7 +46,7 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 
 ## Blockers and waiting on owner (max 10)
 
-- Owner re-test of native fullscreen in Chromium, then the go-ahead for Phase 3.
+- Owner re-test of video-element fullscreen (top layer), then the go-ahead for Phase 3.
 
 ## Open questions (max 10)
 
@@ -72,6 +71,11 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
   menu button, live popup, fullscreen fallback and its start-during-fullscreen bug, timing sample
   with sound, Firefox install docs). Stopped at: owner ended the day before re-testing native
   fullscreen in Chromium; make check and 15 e2e green. Next: "Next steps" 1.
+
+- 2026-12-03 Owner re-tested fullscreen: lines showed in video-element fullscreen but without the
+  Dubwave style. Spike proved a popover shown after fullscreen draws above the video (Chromium 157,
+  Firefox 159); implemented (ADR 0025), e2e now checks the top layer. make check and 15 e2e green.
+  Stopped at: waiting for the owner's re-test. Next: "Next steps" 1.
 
 ## ADR index
 
