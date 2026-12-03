@@ -1,7 +1,7 @@
 ---
 id: 0010
 title: Floating button, per-site rules, popup and shortcut
-status: accepted
+status: superseded-by 0024
 date: 2026-11-30
 ---
 

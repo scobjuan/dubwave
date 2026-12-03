@@ -35,7 +35,7 @@ Commits stay local; nothing is pushed.
 | Subtitles                | Own overlay in Shadow DOM, native captions hidden; translated-only or dual mode; size, colors, background, position configurable; works in fullscreen                      |
 | MVP sites                | Generic HTML5 (`<video>` + TextTrack/`<track>`), YouTube, Vimeo, Coursera, Udemy, Netflix, Prime Video, Disney+                                                            |
 | Paid-site testing        | Recorded fixtures (subtitle payloads + minimal DOM) in CI; manual checklist with the owner's accounts before each release                                                  |
-| Activation               | Floating button over detected players + per-site "always on" rule + popup + keyboard shortcut (Alt+Shift+D, remappable)                                                    |
+| Activation               | Floating button over detected players + per-site "always on" rule + popup + keyboard shortcut (Alt+Shift+U since ADR 0024, remappable)                                     |
 | Languages                | Source auto-detected (declared track language, then on-device detector); target defaults to browser language. UI in English and Spanish. Architecture ready for more pairs |
 | Design                   | Design phase first: tokens, light/dark, logo and icon, static HTML mockups in `docs/design/`, owner approval before UI code                                                |
 | Stack                    | WXT (Vite, MV3, cross-browser builds), TypeScript strict, Vue 3 for popup/options/onboarding, framework-free TS for the in-page layer                                      |

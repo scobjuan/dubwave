@@ -22,7 +22,7 @@ describe('PopupApp', () => {
       tab('https://videos.example.com/watch')
     )
     vi.spyOn(fakeBrowser.commands, 'getAll').mockResolvedValue([
-      { name: 'toggle-dubwave', shortcut: 'Alt+Shift+D' }
+      { name: 'toggle-dubwave', shortcut: 'Alt+Shift+U' }
     ] as never)
     vi.spyOn(tabControl, 'ensureInjected').mockResolvedValue({
       injected: true,
@@ -57,7 +57,7 @@ describe('PopupApp', () => {
     expect(wrapper.get('h1').text()).toBe('Dubwave')
     expect(wrapper.text()).toContain('Off on this tab')
     expect(wrapper.text()).toContain('Videos on this tab: 2')
-    expect(wrapper.get('kbd').text()).toBe('Alt+Shift+D')
+    expect(wrapper.get('kbd').text()).toBe('Alt+Shift+U')
     await wrapper.get('[aria-label="Dubwave on this tab"]').trigger('click')
     await flushPromises()
     expect(tabControl.setTabActive).toHaveBeenCalledWith(9, true)

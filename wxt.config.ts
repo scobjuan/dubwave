@@ -20,7 +20,7 @@ export default defineConfig({
     host_permissions: mode === 'e2e' ? [E2E_ORIGIN] : [],
     commands: {
       'toggle-dubwave': {
-        suggested_key: { default: 'Alt+Shift+D' },
+        suggested_key: { default: 'Alt+Shift+U' },
         description: '__MSG_commandToggle__'
       }
     },
