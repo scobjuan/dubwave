@@ -16,11 +16,14 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 - Phase 1 (design) done on 2026-12-02, approved by the owner: tokens with dark, light, system,
   high-contrast, forced-colors and reduced-motion variants (AA checked by a unit test), Inter and
   Space Grotesk bundled, two-voices mark and icons, mockups in `docs/design/` passing axe, ADR 0023.
-- Phase 2 (core engine) done on 2026-12-02: site access per ADR 0021 (hybrid, accepted), video
-  detection, generic text track adapter, shadow-root layer with floating button and fullscreen,
-  validated settings, popup and settings pages, Alt+Shift+D, 108 unit tests (100% lines), 8 e2e
-  specs on the local fixture site (axe included). The layer shows the original line (no
-  translation yet).
+- Phase 2 (core engine) done on 2026-12-02: site access per ADR 0021 (hybrid), video detection,
+  text track adapter, shadow-root layer with floating button, fullscreen (layer in player
+  fullscreen, native track fallback in video-element fullscreen), settings, popup and settings
+  pages (responsive), Alt+Shift+U (ADR 0024, Dark Reader uses Alt+Shift+D), 112 unit tests,
+  12 e2e specs (timing sample with sound, both fullscreens, axe). No translation yet.
+- Owner's first manual check (2026-12-02) found 5 issues, all fixed: no audio to judge timing,
+  no subtitles in fullscreen, shortcut clash, Firefox "corrupt" (unsigned permanent install),
+  settings page not responsive.
 
 ## In progress (max 10)
 
@@ -28,8 +31,8 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 
 ## Next steps (max 20)
 
-1. Report Phase 2 to the owner and ask, in Spanish, for a manual check in Chrome and Firefox
-   (load `.output/*-mv3`, plain HTML5 video sites) and the go-ahead for Phase 3 (translation).
+1. Owner re-tests the fixes (`make fixtures`, `make run-firefox`, player.html); then ask, in
+   Spanish, for the go-ahead for Phase 3 (translation).
 2. Phase 3 starts with the spikes: Translator API reachability (offscreen document vs content
    script), Bergamot model source and license; each ends in an ADR.
 3. Unverified on Firefox: permission prompt from the popup (the popup may close), `persistAcrossSessions`,

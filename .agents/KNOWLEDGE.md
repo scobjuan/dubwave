@@ -22,6 +22,7 @@ that become false. Format: `path` `signature` - purpose.
 - `detect/video-finder.ts` `VideoFinder(doc, onChange)` - videos in the page and open shadow roots, batched rescans on mutations.
 - `adapters/text-track-source.ts` `TextTrackSource(video, onUpdate)`, `activeCues(track)` - generic HTML5 adapter; hides the native track and restores modes on stop.
 - `overlay/layer.ts` `Layer`, `createMark(doc)` - shadow-root layer per video (subtitles, floating button, fullscreen, idle hide).
+- `overlay/native-fallback.ts` `NativeFallback(video)` - Dubwave's own native text track, used only while the `<video>` element itself is fullscreen; `shared/own-tracks.ts` `markOwnTrack`, `isOwnTrack` - sources must skip Dubwave's tracks.
 - `content/controller.ts` `Controller` and `content/start.ts` `startDubwave(win)`, `topHost(win)` - per-frame engine and its safe start.
 - `background/registration.ts` `syncContentScripts()`, `grantedOrigins()` and `background/commands.ts` `handleCommand`, `TOGGLE_COMMAND`.
 - `ui/composables/use-settings.ts` `useSettings(doc)` - reactive settings for Vue pages, applies the theme; `ui/site-access.ts` permission helpers; `ui/components/DwSwitch.vue`, `DwSegmented.vue` - accessible switch and radio group.
@@ -32,7 +33,8 @@ that become false. Format: `path` `signature` - purpose.
 - `tests/unit/support/contrast.ts` `parseColor`, `blend`, `contrastRatio` - WCAG contrast math; `tests/unit/design-tokens.test.ts` uses it to check every theme.
 - `tests/unit/support/media.ts` `FakeTrack`, `FakeTrackList`, `makeVideo(doc, tracks, rect)`, `cue(text)` - media doubles (happy-dom has no text tracks).
 - `e2e/support/extension.ts` also exports `background` (service worker, after the content script is registered), `SITE` and `WorkerGlobal` (type `chrome` inside `background.evaluate`).
-- `e2e/site/` fixture pages and `e2e/support/serve-site.mjs` (port 4310, byte ranges).
+- `e2e/site/` fixture pages and `e2e/support/serve-site.mjs` (port 4310, byte ranges; `make fixtures`). `player.html` + `sync.webm`/`sync.vtt`: timing sample with a beep and the line number burned in at each cue start, and buttons for player and video-element fullscreen.
+- `make run-firefox` - Firefox with the production build as a temporary add-on (web-ext run).
 - `e2e/support/extension.ts` `test` (fixtures `context`, `extensionId`), `expect`, `EXTENSION_PATH` - persistent Chromium with the unpacked build.
 
 ### Scripts and tools
@@ -66,7 +68,10 @@ that become false. Format: `path` `signature` - purpose.
 - Content scripts and `scripting.executeScript` of the same extension share the isolated world: a global set by the content script is readable from an injected `func`.
 - Closed shadow roots are invisible to Playwright; the e2e build opens the layer's root.
 - Media seeking needs a server with HTTP byte ranges; without them `currentTime` snaps back to 0.
-- Known limits: a shadow root attached later to an element already in the page, with no other DOM change, is not rescanned; when the `<video>` element itself is fullscreen nothing else can be drawn over it.
+- Known limit: a shadow root attached later to an element already in the page, with no other DOM change, is not rescanned.
+- Native video controls make the `<video>` element itself fullscreen; nothing can be drawn over it, so the layer switches to a native track (`NativeFallback`). Container fullscreen (most sites) keeps the layer.
+- Firefox release installs only Mozilla-signed add-ons permanently: "Install Add-on From File" with the zip says it "appears to be corrupt"; use a temporary add-on (`about:debugging` or `make run-firefox`). WXT zips have `1980-00-00` entry dates; Firefox accepts them.
+- Responsive Vue pages: a `display: grid` column without `grid-template-columns: minmax(0, 1fr)` grows to its content; sticky side navigation only above a breakpoint, or it covers the content when stacked; flex forms need `min-width: 0`. Check `scrollWidth` at 320 px (e2e does).
 
 ## Testing learnings
 
