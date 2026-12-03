@@ -98,3 +98,22 @@ test('a fullscreen video element shows the lines through its own native track', 
     'Four: seek back and forth to check the timing.'
   )
 })
+
+test('the native fullscreen of the plain player shows the lines', async ({
+  page
+}) => {
+  await page.goto(`${SITE}/index.html`)
+  await page.getByRole('button', { name: 'Dubwave subtitles' }).click()
+  await seek(page, 7)
+  // Double click is the native fullscreen of Chromium's built-in video controls.
+  await page.locator('video').dblclick({ position: { x: 320, y: 120 } })
+  await expect
+    .poll(() => page.evaluate(() => document.fullscreenElement?.tagName))
+    .toBe('VIDEO')
+  await expect
+    .poll(() => ownTrack(page))
+    .toEqual({
+      mode: 'showing',
+      text: 'Three: this text and the number change together.'
+    })
+})

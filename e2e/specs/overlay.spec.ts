@@ -35,15 +35,15 @@ test('the floating button turns subtitles on and off over a plain video', async 
   await expect.poll(() => trackMode(page)).toBe('hidden')
   await seekToFirstCue(page)
   await expect(page.locator('.dw-subs__line')).toHaveText(
-    'First line of the sample.'
+    'One: a beep marks the start of every line.'
   )
 
   await page.evaluate(() => {
     const video = document.querySelector('video')
-    if (video) video.currentTime = 2.5
+    if (video) video.currentTime = 4
   })
   await expect(page.locator('.dw-subs__line')).toHaveText(
-    'Second line, in italics.'
+    'Two: the big number in the video is the line number.'
   )
 
   await button.click()
@@ -58,7 +58,7 @@ test('the page with the layer on passes axe', async ({ page, background }) => {
   await page.getByRole('button', { name: 'Dubwave subtitles' }).click()
   await seekToFirstCue(page)
   await expect(page.locator('.dw-subs__line')).toHaveText(
-    'First line of the sample.'
+    'One: a beep marks the start of every line.'
   )
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
@@ -87,7 +87,7 @@ test('videos inside shadow roots and embedded frames get the layer', async ({
   if (!child) throw new Error('embedded frame not found')
   await seekToFirstCue(child)
   await expect(frame.locator('.dw-subs__line')).toHaveText(
-    'First line of the sample.'
+    'One: a beep marks the start of every line.'
   )
 })
 
@@ -109,7 +109,7 @@ test('an always-on site starts by itself and follows display settings', async ({
   ).toHaveAttribute('aria-pressed', 'true')
   await seekToFirstCue(page)
   await expect(page.locator('.dw-subs__line')).toHaveText(
-    'First line of the sample.'
+    'One: a beep marks the start of every line.'
   )
   await expect(page.locator('.dw-subs')).toHaveClass(/dw-subs--top/)
   await expect(page.locator('.dw-subs__line')).toHaveCSS(
