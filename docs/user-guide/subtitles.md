@@ -9,9 +9,8 @@ layer shows the original lines.
 
 - **Button on the video.** A round Dubwave button appears in the top right corner of each
   video. Click it to turn subtitles on or off. In fullscreen it hides after a few seconds
-  without moving the mouse. When a player puts the video itself in fullscreen (instead of
-  the whole player), browsers draw nothing over it: Dubwave then shows its lines through the
-  browser's own captions, with the browser's caption style.
+  without moving the mouse. This also works when a player puts the video itself in
+  fullscreen (for example with the browser's own video controls).
 - **Popup.** Click the Dubwave icon in the toolbar and use the switch at the top.
 - **Keyboard shortcut.** Press ++alt+shift+u++ (you can change it in the browser shortcut
   settings, linked from the settings page).

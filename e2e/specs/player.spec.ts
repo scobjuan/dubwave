@@ -26,6 +26,14 @@ const ownTrack = (page: Page) =>
     return { mode: track?.mode, text: cue?.text }
   })
 
+/** Whether the Dubwave layer is in the top layer, where it is drawn above a fullscreen video. */
+const inTopLayer = (page: Page) =>
+  page.evaluate(
+    () =>
+      document.querySelector('[data-dubwave]')?.matches(':popover-open') ??
+      false
+  )
+
 test.beforeEach(async ({ page, background }) => {
   expect(background).toBeDefined()
   await page.goto(`${SITE}/player.html`)
@@ -68,7 +76,7 @@ test('subtitles stay visible when the player goes fullscreen', async ({
   ).toBe('player')
 })
 
-test('a fullscreen video element shows the lines through its own native track', async ({
+test('a fullscreen video element keeps the Dubwave layer above it', async ({
   page
 }) => {
   await seek(page, 4)
@@ -76,25 +84,22 @@ test('a fullscreen video element shows the lines through its own native track', 
   await expect
     .poll(() => page.evaluate(() => document.fullscreenElement?.id))
     .toBe('video')
-  await expect
-    .poll(() => ownTrack(page))
-    .toEqual({
-      mode: 'showing',
-      text: 'Two: the big number in the video is the line number.'
-    })
+  await expect.poll(() => inTopLayer(page)).toBe(true)
+  const line = page.locator('.dw-subs__line')
+  await expect(line).toHaveText(
+    'Two: the big number in the video is the line number.'
+  )
+  await expect(line).toBeVisible()
   await seek(page, 10)
-  await expect
-    .poll(() => ownTrack(page))
-    .toEqual({
-      mode: 'showing',
-      text: 'Four: seek back and forth to check the timing.'
-    })
+  await expect(line).toHaveText(
+    'Four: seek back and forth to check the timing.'
+  )
+  // The browser's own captions stay off: the layer draws the lines with the Dubwave style.
+  expect((await ownTrack(page)).mode).not.toBe('showing')
 
   await page.evaluate(() => document.exitFullscreen())
-  await expect
-    .poll(() => ownTrack(page))
-    .toEqual({ mode: 'disabled', text: undefined })
-  await expect(page.locator('.dw-subs__line')).toHaveText(
+  await expect.poll(() => inTopLayer(page)).toBe(false)
+  await expect(line).toHaveText(
     'Four: seek back and forth to check the timing.'
   )
 })
@@ -110,12 +115,10 @@ test('the native fullscreen of the plain player shows the lines', async ({
   await expect
     .poll(() => page.evaluate(() => document.fullscreenElement?.tagName))
     .toBe('VIDEO')
-  await expect
-    .poll(() => ownTrack(page))
-    .toEqual({
-      mode: 'showing',
-      text: 'Three: this text and the number change together.'
-    })
+  await expect.poll(() => inTopLayer(page)).toBe(true)
+  await expect(page.locator('.dw-subs__line')).toHaveText(
+    'Three: this text and the number change together.'
+  )
 })
 
 test('turning Dubwave on during native fullscreen shows the lines', async ({
@@ -149,10 +152,8 @@ test('turning Dubwave on during native fullscreen shows the lines', async ({
       }
     })
   })
-  await expect
-    .poll(() => ownTrack(page))
-    .toEqual({
-      mode: 'showing',
-      text: 'Three: this text and the number change together.'
-    })
+  await expect.poll(() => inTopLayer(page)).toBe(true)
+  await expect(page.locator('.dw-subs__line')).toHaveText(
+    'Three: this text and the number change together.'
+  )
 })

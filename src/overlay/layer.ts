@@ -73,7 +73,8 @@ export interface LayerOptions {
 
 /**
  * The in-page layer of one video: a closed shadow root positioned over the player with the
- * subtitle box and the floating button. Follows the player into fullscreen. All text is set with
+ * subtitle box and the floating button. Follows the player into fullscreen, also when the
+ * `<video>` element itself is fullscreen (top layer, ADR 0025). All text is set with
  * `textContent` (subtitles are untrusted input).
  */
 export class Layer {
@@ -90,6 +91,7 @@ export class Layer {
   private readonly native: NativeFallback
   private settings: Settings
   private active = false
+  private topLayer = false
   private frame = 0
   private idleTimer: ReturnType<typeof setTimeout> | undefined
 
@@ -270,13 +272,16 @@ export class Layer {
     view?.removeEventListener('resize', this.onViewportChange)
     this.doc.removeEventListener('fullscreenchange', this.onFullscreenChange)
     this.doc.removeEventListener('pointermove', this.onPointerMove)
+    this.setTopLayer(false)
     this.native.destroy()
     this.host.remove()
   }
 
   /**
    * Puts the host where it can be seen: inside the fullscreen element when it contains the
-   * player (the top layer hides everything else), otherwise at the end of the page.
+   * player (the top layer hides everything else), otherwise at the end of the page. When the
+   * `<video>` element itself is fullscreen, the host joins the top layer above it (ADR 0025).
+   * Checked on every placement, so a layer created during fullscreen is placed right too.
    */
   private place(): void {
     const fullscreen = this.doc.fullscreenElement
@@ -286,10 +291,42 @@ export class Layer {
         ? fullscreen
         : ((this.doc.body as HTMLElement | null) ?? this.doc.documentElement)
     if (this.host.parentNode !== parent) parent.append(this.host)
-    // Nothing can be drawn over a fullscreen <video> element: use a native track instead. Checked
-    // on every placement, so a layer created while the video is already fullscreen also uses it.
-    this.native.setEnabled(fullscreen === video)
+    const videoFullscreen = fullscreen === video
+    const raised = this.setTopLayer(videoFullscreen)
+    // Without the top layer, the browser's own captions are the only way to draw over the video.
+    this.native.setEnabled(videoFullscreen && !raised)
     this.update()
+  }
+
+  /**
+   * Shows or hides the host as a manual popover. Shown after the video entered fullscreen, it
+   * stacks above it in the top layer; it is shown again on every call so it stays the topmost.
+   * @param on - whether the host should be in the top layer
+   * @returns whether the host is in the top layer
+   */
+  private setTopLayer(on: boolean): boolean {
+    const host = this.host
+    if (this.topLayer) {
+      this.topLayer = false
+      try {
+        host.hidePopover()
+      } catch {
+        // Already closed by the page or the browser.
+      }
+    }
+    if (!on) {
+      host.removeAttribute('popover')
+      return false
+    }
+    try {
+      host.setAttribute('popover', 'manual')
+      host.showPopover()
+      this.topLayer = true
+    } catch {
+      // No popover support: the caller falls back to the native track.
+      host.removeAttribute('popover')
+    }
+    return this.topLayer
   }
 
   /** Shows the button again and, in fullscreen, hides it after a pause (ADR 0010). */

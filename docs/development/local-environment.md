@@ -23,5 +23,5 @@ Run `pnpm exec playwright install chromium` once before the first e2e run.
    and an embedded frame.
 2. Load the build (see Installation), open the fixture site, allow the site from the popup and
    use the button on the video, the popup switch or the shortcut.
-3. On the custom player, try both fullscreen buttons: the player fullscreen keeps the Dubwave
-   layer; a fullscreen `<video>` element shows the lines through Dubwave's own native track.
+3. On the custom player, try both fullscreen buttons: both keep the Dubwave layer with its
+   styles and the floating button (a fullscreen `<video>` element gets it through the top layer).

@@ -210,6 +210,92 @@ describe('Layer', () => {
     vi.unstubAllGlobals()
   })
 
+  describe('in the top layer', () => {
+    let open: Set<Element>
+    let show: ReturnType<typeof vi.fn>
+    let hide: ReturnType<typeof vi.fn>
+
+    beforeEach(() => {
+      open = new Set()
+      show = vi.fn(function (this: HTMLElement) {
+        if (this.getAttribute('popover') === null)
+          throw new Error('not a popover')
+        open.add(this)
+      })
+      hide = vi.fn(function (this: HTMLElement) {
+        open.delete(this)
+      })
+      Object.assign(HTMLElement.prototype, {
+        showPopover: show,
+        hidePopover: hide
+      })
+    })
+
+    afterEach(() => {
+      const proto = HTMLElement.prototype as Partial<HTMLElement>
+      delete proto.showPopover
+      delete proto.hidePopover
+      vi.unstubAllGlobals()
+    })
+
+    const hostOf = () => document.querySelector<HTMLElement>('[data-dubwave]')!
+
+    it('draws the layer above a fullscreen video element instead of a native track', () => {
+      vi.stubGlobal('VTTCue', FakeVttCue)
+      const { video, layer: created } = create()
+      created.setActive(true)
+      created.show({ text: 'Hola', original: 'Hola' })
+      expect(hostOf().hasAttribute('popover')).toBe(false)
+
+      fullscreen = video
+      document.dispatchEvent(new Event('fullscreenchange'))
+      expect(hostOf().getAttribute('popover')).toBe('manual')
+      expect(open.has(hostOf())).toBe(true)
+      expect(
+        (video.textTracks as unknown as FakeTrackList).tracks
+      ).toHaveLength(0)
+      expect(q('.dw-subs__line').textContent).toBe('Hola')
+
+      // Shown again on every change, so it stays above whatever entered the top layer last.
+      document.dispatchEvent(new Event('fullscreenchange'))
+      expect(hide).toHaveBeenCalledTimes(1)
+      expect(show).toHaveBeenCalledTimes(2)
+
+      fullscreen = null
+      document.dispatchEvent(new Event('fullscreenchange'))
+      expect(open.has(hostOf())).toBe(false)
+      expect(hostOf().hasAttribute('popover')).toBe(false)
+    })
+
+    it('joins the top layer when it starts while the video is already fullscreen', () => {
+      const { video } = makeVideo(document)
+      document.body.append(video)
+      fullscreen = video
+      layer = new Layer({
+        video,
+        settings: DEFAULT_SETTINGS,
+        label: 'Dubwave subtitles',
+        onToggle: vi.fn()
+      })
+      expect(open.has(hostOf())).toBe(true)
+      layer.destroy()
+      layer = undefined
+      expect(open.size).toBe(0)
+    })
+
+    it('tolerates a popover the page or the browser already closed', () => {
+      const { video } = create()
+      fullscreen = video
+      document.dispatchEvent(new Event('fullscreenchange'))
+      hide.mockImplementation(() => {
+        throw new Error('already closed')
+      })
+      fullscreen = null
+      document.dispatchEvent(new Event('fullscreenchange'))
+      expect(hostOf().hasAttribute('popover')).toBe(false)
+    })
+  })
+
   it('repositions on scroll and removes itself on destroy', async () => {
     const { video, layer: created } = create()
     video.getBoundingClientRect = () =>
