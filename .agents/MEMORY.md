@@ -47,7 +47,7 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 
 ## Blockers and waiting on owner (max 10)
 
-- Go-ahead for Phase 3 and a manual check of Phase 2 in Chrome and Firefox.
+- Owner re-test of native fullscreen in Chromium, then the go-ahead for Phase 3.
 
 ## Open questions (max 10)
 
@@ -67,8 +67,11 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 - 2026-12-02 Owner chose the Dependabot exception (ADR 0022) and did Phase 1 on a design canvas:
   the owner picked the two-voices icon (option B) and approved the design; it was then brought into
   the repository (tokens, fonts, icons, mockups, ADR 0023). Then Phase 2: the owner chose the
-  hybrid site access model (ADR 0021); core engine, popup, settings, e2e fixture site. Stopped
-  at: Phase 2 done, waiting for the owner. Next: "Next steps" 1.
+  hybrid site access model (ADR 0021); core engine, popup, settings, e2e fixture site. Two manual
+  checks by the owner led to fixes (shortcut Alt+Shift+U per ADR 0024, responsive settings with a
+  menu button, live popup, fullscreen fallback and its start-during-fullscreen bug, timing sample
+  with sound, Firefox install docs). Stopped at: owner ended the day before re-testing native
+  fullscreen in Chromium; make check and 15 e2e green. Next: "Next steps" 1.
 
 ## ADR index
 
