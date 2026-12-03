@@ -24,8 +24,9 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 - Owner's manual checks (2026-12-02): Firefox works and timing is right. Fixed: shortcut clash
   (Alt+Shift+U), Firefox "corrupt" (unsigned permanent install; use temporary add-on), settings
   page responsive with a menu button on narrow windows, popup now follows the button and the
-  shortcut while open, fullscreen (player and video element). Native-button fullscreen in Chrome
-  could not be reproduced as broken; the plain fixture now uses the 20 s timing sample.
+  shortcut while open, fullscreen (player and video element). Native fullscreen failed when
+  Dubwave started after the video was already fullscreen (shortcut injection); fixed and covered
+  by e2e. Owner runs Arch Linux Chromium 157 (also checked with that binary).
 
 ## In progress (max 10)
 
@@ -33,9 +34,9 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 
 ## Next steps (max 20)
 
-1. Owner re-tests native-button fullscreen in Chrome on the plain fixture (now 20 s with sound)
-   and the popup reactivity; if fullscreen still fails, ask for Chrome version and a screen
-   recording. Then ask, in Spanish, for the go-ahead for Phase 3 (translation).
+1. Owner re-tests native fullscreen in Chromium (activating before and during fullscreen); if
+   it still fails, ask for a screen recording. Then ask, in Spanish, for the go-ahead for
+   Phase 3 (translation).
 2. Phase 3 starts with the spikes: Translator API reachability (offscreen document vs content
    script), Bergamot model source and license; each ends in an ADR.
 3. Unverified on Firefox: permission prompt from the popup (the popup may close),

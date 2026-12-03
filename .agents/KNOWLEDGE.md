@@ -71,7 +71,8 @@ that become false. Format: `path` `signature` - purpose.
 - Closed shadow roots are invisible to Playwright; the e2e build opens the layer's root.
 - Media seeking needs a server with HTTP byte ranges; without them `currentTime` snaps back to 0.
 - Known limit: a shadow root attached later to an element already in the page, with no other DOM change, is not rescanned.
-- Native video controls make the `<video>` element itself fullscreen; nothing can be drawn over it, so the layer switches to a native track (`NativeFallback`). Container fullscreen (most sites) keeps the layer. Playwright `dblclick` on a `<video controls>` enters that native fullscreen.
+- Native video controls make the `<video>` element itself fullscreen; nothing can be drawn over it, so the layer switches to a native track (`NativeFallback`). Container fullscreen (most sites) keeps the layer. Playwright `dblclick` on a `<video controls>` enters that native fullscreen. State that depends on fullscreen must be checked when a component starts, not only on `fullscreenchange` (Dubwave can be injected mid-fullscreen).
+- Reproduce owner bugs with the owner's browser binary: Playwright takes `executablePath: '/usr/bin/chromium'`.
 - Manual checks need fixtures with long, continuous cues and sound: a 4 s clip made a working fullscreen look broken.
 - Firefox release installs only Mozilla-signed add-ons permanently: "Install Add-on From File" with the zip says it "appears to be corrupt"; use a temporary add-on (`about:debugging` or `make run-firefox`). WXT zips have `1980-00-00` entry dates; Firefox accepts them.
 - Responsive Vue pages: a `display: grid` column without `grid-template-columns: minmax(0, 1fr)` grows to its content; sticky side navigation only above a breakpoint, or it covers the content when stacked; flex forms need `min-width: 0`. Check `scrollWidth` at 320 px (e2e does).
