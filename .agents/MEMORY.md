@@ -17,16 +17,16 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
   high-contrast, forced-colors and reduced-motion variants (AA checked by a unit test), Inter and
   Space Grotesk bundled, two-voices mark and icons, mockups in `docs/design/` passing axe, ADR 0023.
 - Phase 2 (core engine) done on 2026-12-02: site access per ADR 0021 (hybrid), video detection,
-  text track adapter, shadow-root layer with floating button, fullscreen (layer in player
-  fullscreen, native track fallback in video-element fullscreen), settings, popup and settings
-  pages (responsive), Alt+Shift+U (ADR 0024, Dark Reader uses Alt+Shift+D), 121 unit tests,
-  15 e2e specs (timing sample with sound, both fullscreens, axe). No translation yet.
+  text track adapter, shadow-root layer with floating button, fullscreen (all kinds), settings,
+  popup and settings pages (responsive), Alt+Shift+U (ADR 0024, Dark Reader uses Alt+Shift+D),
+  123 unit tests, 15 e2e specs (timing sample with sound, fullscreens, axe). No translation yet.
 - Owner's manual checks (2026-12-02, 12-03) led to fixes: shortcut clash (Alt+Shift+U), Firefox
   "corrupt" (use a temporary add-on), responsive settings with a menu button, live popup, start
   during fullscreen, and video-element fullscreen now in the top layer with the Dubwave style
   (ADR 0025; native track only as fallback), confirmed by the owner on 2026-12-03. Owner runs
   Arch Linux Chromium 157. Firefox manual run passed on 2026-12-03: site permission from the
   popup, "Change shortcut" link, fullscreen (plain, player, video element) and Alt+Shift+U.
+- Firefox toolbar icon per theme (ADR 0026): light icon in `public/icon-light/` on dark toolbars.
 
 ## In progress (max 10)
 
@@ -34,16 +34,16 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 
 ## Next steps (max 20)
 
-1. Ask the owner, in Spanish, for the go-ahead for Phase 3 (translation).
+1. Owner checks the Firefox toolbar icon with a dark and a light theme (`make run-firefox`,
+   about:addons > Themes). Then ask, in Spanish, for the go-ahead for Phase 3 (translation).
 2. Phase 3 starts with the spikes: Translator API reachability (offscreen document vs content
    script), Bergamot model source and license; each ends in an ADR.
 3. Onboarding (Phase 7) offers "Allow on all sites" (ADR 0021); until then it lives in settings.
-4. Optional: Firefox `action.theme_icons` if the dark icon is hard to see on dark toolbars.
-5. Spikes still open: Firefox e2e with Playwright, YouTube volume reset (Phase 4/5).
+4. Spikes still open: Firefox e2e with Playwright, YouTube volume reset (Phase 4/5).
 
 ## Blockers and waiting on owner (max 10)
 
-- Go-ahead for Phase 3.
+- Owner check of the Firefox theme icons, then the go-ahead for Phase 3.
 
 ## Open questions (max 10)
 
@@ -73,7 +73,8 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
   Dubwave style. Spike proved a popover shown after fullscreen draws above the video (Chromium 157,
   Firefox 159); implemented (ADR 0025), e2e now checks the top layer. make check and 15 e2e green.
   Owner re-tested and confirmed it works, then passed a full Firefox manual run (permissions from
-  the popup, shortcut link, every fullscreen). Next: "Next steps" 1.
+  the popup, shortcut link, every fullscreen). Owner asked for an icon per toolbar theme before
+  Phase 3: light icon for dark Firefox toolbars (ADR 0026). Next: "Next steps" 1.
 
 ## ADR index
 

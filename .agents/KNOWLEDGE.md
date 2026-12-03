@@ -43,7 +43,7 @@ that become false. Format: `path` `signature` - purpose.
 - `scripts/lib/agents-check-lib.mjs` `findEmojis`, `findAttribution`, `checkCappedFile`, `findLocaleMismatches(en, other)`, `checkFrontmatter`, `stripCommitComments`, `sha256`, `FORBIDDEN_TOKEN_HASHES` - pure checks, tested in `scripts/tests/`.
 - `scripts/agents-link.mjs` - local, excluded symlink to AGENTS.md under another filename.
 - `scripts/size-check.mjs` - gzip budgets of `.output/chrome-mv3` (content scripts 60 KB, background 40 KB).
-- `scripts/render-icons.mjs` (`pnpm icons`) - renders `public/icon/*.png` from `docs/design/icon/*.svg` with Playwright Chromium.
+- `scripts/render-icons.mjs` (`pnpm icons`) - renders `public/icon/*.png` (dark) and `public/icon-light/*.png` (light, Firefox dark toolbars) from `docs/design/icon/*.svg` with Playwright Chromium.
 - `docs/design/` - approved mockups; `tokens.css` there is a symlink to the real tokens, `mockups.css` has mockup-only components.
 
 ## Patterns
@@ -57,10 +57,12 @@ that become false. Format: `path` `signature` - purpose.
 - Test-only build differences go through `--mode e2e` (`import.meta.env.MODE === 'e2e'`, `manifest: ({ mode }) => ...`), output `.output/chrome-mv3-e2e`.
 - WXT manifest keys from HTML: the popup `<title>` becomes `action.default_title` (it is `__MSG_extName__`); `<meta name="manifest.open_in_tab">` on the options page.
 - WXT picks up `public/icon/<size>.png` as manifest `icons` automatically (no config).
+- Browser-specific files: the `build:publicAssets` hook in `wxt.config.ts` drops `icon-light/` from the Chromium package; `manifest: ({ browser }) => ...` adds Firefox-only keys.
 - Theme a subtree with `style="color-scheme: light"`: `light-dark()` inside unregistered custom properties resolves where the variable is used.
 
 ## Browser and site gotchas
 
+- Firefox `theme_icons` names the icon color, not the toolbar: `light` is shown on dark toolbars (checked in Firefox's `ExtensionParent.sys.mjs`).
 - WXT builds Firefox as MV2 by default; `manifestVersion: 3` in `wxt.config.ts` forces MV3 for both targets.
 - The manifest `author` key is deprecated in Chromium (typed as deprecated, lint fails); it is not used.
 - Firefox `data_collection_permissions` is understood from Firefox 140; web-ext lint warns about Firefox for Android (out of scope, ADR 0017).
