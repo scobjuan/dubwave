@@ -191,6 +191,25 @@ describe('Layer', () => {
     vi.unstubAllGlobals()
   })
 
+  it('uses the native track when it starts while the video is already fullscreen', () => {
+    vi.stubGlobal('VTTCue', FakeVttCue)
+    const { video } = makeVideo(document)
+    document.body.append(video)
+    fullscreen = video
+    layer = new Layer({
+      video,
+      settings: DEFAULT_SETTINGS,
+      label: 'Dubwave subtitles',
+      onToggle: vi.fn()
+    })
+    layer.setActive(true)
+    layer.show({ text: 'Hola', original: 'Hola' })
+    const track = (video.textTracks as unknown as FakeTrackList).tracks[0]!
+    expect(track.mode).toBe('showing')
+    expect(track.cues?.map((cue) => cue.text)).toEqual(['Hola'])
+    vi.unstubAllGlobals()
+  })
+
   it('repositions on scroll and removes itself on destroy', async () => {
     const { video, layer: created } = create()
     video.getBoundingClientRect = () =>

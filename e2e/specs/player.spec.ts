@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 
-import { expect, SITE, test } from '../support/extension'
+import { expect, SITE, test, type WorkerGlobal } from '../support/extension'
 
 /** Jumps to a time of the timing sample once the video can seek. */
 async function seek(page: Page, time: number): Promise<void> {
@@ -110,6 +110,45 @@ test('the native fullscreen of the plain player shows the lines', async ({
   await expect
     .poll(() => page.evaluate(() => document.fullscreenElement?.tagName))
     .toBe('VIDEO')
+  await expect
+    .poll(() => ownTrack(page))
+    .toEqual({
+      mode: 'showing',
+      text: 'Three: this text and the number change together.'
+    })
+})
+
+test('turning Dubwave on during native fullscreen shows the lines', async ({
+  page,
+  background
+}) => {
+  // Like the shortcut on a site without access: the script arrives while the video is fullscreen.
+  await background.evaluate(() =>
+    (
+      globalThis as unknown as WorkerGlobal
+    ).chrome.scripting.unregisterContentScripts()
+  )
+  await page.goto(`${SITE}/index.html`)
+  await seek(page, 7)
+  await page.locator('video').dblclick({ position: { x: 320, y: 120 } })
+  await expect
+    .poll(() => page.evaluate(() => document.fullscreenElement?.tagName))
+    .toBe('VIDEO')
+  await background.evaluate(async () => {
+    const { chrome } = globalThis as unknown as WorkerGlobal
+    const [tab] = await chrome.tabs.query({ url: 'http://127.0.0.1/*' })
+    if (tab?.id === undefined) throw new Error('fixture tab not found')
+    await chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      files: ['/content-scripts/content.js']
+    })
+    await chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      func: () => {
+        globalThis.__dubwave?.setActive(true)
+      }
+    })
+  })
   await expect
     .poll(() => ownTrack(page))
     .toEqual({

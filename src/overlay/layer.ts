@@ -106,8 +106,6 @@ export class Layer {
   private readonly onFullscreenChange = (): void => {
     this.place()
     this.wake()
-    // Nothing can be drawn over a fullscreen <video> element: use a native track instead.
-    this.native.setEnabled(this.doc.fullscreenElement === this.options.video)
   }
 
   private readonly onPointerMove = (): void => {
@@ -288,6 +286,9 @@ export class Layer {
         ? fullscreen
         : ((this.doc.body as HTMLElement | null) ?? this.doc.documentElement)
     if (this.host.parentNode !== parent) parent.append(this.host)
+    // Nothing can be drawn over a fullscreen <video> element: use a native track instead. Checked
+    // on every placement, so a layer created while the video is already fullscreen also uses it.
+    this.native.setEnabled(fullscreen === video)
     this.update()
   }
 
