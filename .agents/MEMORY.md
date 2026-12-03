@@ -24,7 +24,8 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 - Owner's manual checks (2026-12-02, 12-03) led to fixes: shortcut clash (Alt+Shift+U), Firefox
   "corrupt" (use a temporary add-on), responsive settings with a menu button, live popup, start
   during fullscreen, and video-element fullscreen now in the top layer with the Dubwave style
-  (ADR 0025; native track only as fallback). Owner runs Arch Linux Chromium 157.
+  (ADR 0025; native track only as fallback), confirmed by the owner on 2026-12-03. Owner runs
+  Arch Linux Chromium 157.
 
 ## In progress (max 10)
 
@@ -32,10 +33,7 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 
 ## Next steps (max 20)
 
-1. Owner re-tests video-element fullscreen in Chromium (reload the extension; tests A and B on
-   the plain video and on "Fullscreen video element"): lines must have the Dubwave style and the
-   button. Ideally also Firefox (`make run-firefox`). Then ask, in Spanish, for the go-ahead
-   for Phase 3 (translation).
+1. Ask the owner, in Spanish, for the go-ahead for Phase 3 (translation).
 2. Phase 3 starts with the spikes: Translator API reachability (offscreen document vs content
    script), Bergamot model source and license; each ends in an ADR.
 3. Unverified on Firefox: permission prompt from the popup (the popup may close),
@@ -46,7 +44,7 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 
 ## Blockers and waiting on owner (max 10)
 
-- Owner re-test of video-element fullscreen (top layer), then the go-ahead for Phase 3.
+- Go-ahead for Phase 3.
 
 ## Open questions (max 10)
 
@@ -75,7 +73,7 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 - 2026-12-03 Owner re-tested fullscreen: lines showed in video-element fullscreen but without the
   Dubwave style. Spike proved a popover shown after fullscreen draws above the video (Chromium 157,
   Firefox 159); implemented (ADR 0025), e2e now checks the top layer. make check and 15 e2e green.
-  Stopped at: waiting for the owner's re-test. Next: "Next steps" 1.
+  Owner re-tested and confirmed it works. Next: "Next steps" 1.
 
 ## ADR index
 
