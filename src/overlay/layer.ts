@@ -2,6 +2,7 @@ import tokensCss from '@/shared/design/tokens.css?inline'
 import type { Settings } from '@/shared/settings'
 
 import layerCss from './layer.css?inline'
+import { NativeFallback } from './native-fallback'
 
 /** Text to draw: the main line and, in dual mode, the original line above it. */
 export interface LayerText {
@@ -86,6 +87,7 @@ export class Layer {
   private readonly button: HTMLButtonElement
   private readonly resizeObserver: ResizeObserver | null
   private readonly interval: ReturnType<typeof setInterval>
+  private readonly native: NativeFallback
   private settings: Settings
   private active = false
   private frame = 0
@@ -104,6 +106,8 @@ export class Layer {
   private readonly onFullscreenChange = (): void => {
     this.place()
     this.wake()
+    // Nothing can be drawn over a fullscreen <video> element: use a native track instead.
+    this.native.setEnabled(this.doc.fullscreenElement === this.options.video)
   }
 
   private readonly onPointerMove = (): void => {
@@ -117,6 +121,7 @@ export class Layer {
     const { video } = options
     this.doc = video.ownerDocument
     this.settings = options.settings
+    this.native = new NativeFallback(video)
     const doc = this.doc
 
     this.host = doc.createElement('div')
@@ -224,6 +229,7 @@ export class Layer {
     this.line.textContent = text
     this.original.textContent = text ? original : ''
     this.subs.hidden = text === ''
+    this.native.show(text && original ? `${original}\n${text}` : text)
     if (this.settings.announce && text && this.live.textContent !== text)
       this.live.textContent = text
   }
@@ -266,6 +272,7 @@ export class Layer {
     view?.removeEventListener('resize', this.onViewportChange)
     this.doc.removeEventListener('fullscreenchange', this.onFullscreenChange)
     this.doc.removeEventListener('pointermove', this.onPointerMove)
+    this.native.destroy()
     this.host.remove()
   }
 

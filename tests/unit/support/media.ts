@@ -10,6 +10,7 @@ export interface FakeCue {
 export class FakeTrack extends EventTarget {
   mode: TextTrackMode
   activeCues: FakeCue[] | null = []
+  cues: FakeCue[] | null = []
 
   constructor(
     readonly kind: string,
@@ -28,6 +29,24 @@ export class FakeTrack extends EventTarget {
     this.activeCues = cues
     this.dispatchEvent(new Event('cuechange'))
   }
+
+  addCue(cue: FakeCue): void {
+    this.cues?.push(cue)
+  }
+
+  removeCue(cue: FakeCue): void {
+    this.cues = this.cues?.filter((item) => item !== cue) ?? null
+  }
+}
+
+/** `VTTCue` double for `window.VTTCue` (happy-dom has none). */
+export class FakeVttCue implements FakeCue {
+  id = ''
+  constructor(
+    readonly startTime: number,
+    readonly endTime: number,
+    readonly text: string
+  ) {}
 }
 
 /** Text track list double, iterable like the real one. */
@@ -66,6 +85,14 @@ export function makeVideo(
   const list = new FakeTrackList()
   list.tracks.push(...tracks)
   Object.defineProperty(video, 'textTracks', { value: list })
+  Object.defineProperty(video, 'addTextTrack', {
+    value: (kind: string, label: string) => {
+      const track = new FakeTrack(kind)
+      Object.assign(track, { label })
+      list.add(track)
+      return track
+    }
+  })
   video.getBoundingClientRect = () => ({
     left: 10,
     top: 20,

@@ -1,4 +1,5 @@
 import { cleanCueText, type Cue, joinActiveCues } from '@/shared/cue'
+import { isOwnTrack } from '@/shared/own-tracks'
 
 /** What a subtitle source reports: the text to show now and the language of the track. */
 export interface SubtitleUpdate {
@@ -9,7 +10,7 @@ export interface SubtitleUpdate {
 const SUBTITLE_KINDS = new Set(['subtitles', 'captions'])
 
 const isSubtitleTrack = (track: TextTrack): boolean =>
-  SUBTITLE_KINDS.has(track.kind)
+  SUBTITLE_KINDS.has(track.kind) && !isOwnTrack(track)
 
 /**
  * Converts the active cues of a text track to the normalized cue model.

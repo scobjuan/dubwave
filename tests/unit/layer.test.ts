@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMark, IDLE_MS, Layer } from '@/overlay/layer'
 import { DEFAULT_SETTINGS, type Settings } from '@/shared/settings'
 
-import { makeVideo } from './support/media'
+import type { FakeTrackList } from './support/media'
+import { FakeVttCue, makeVideo } from './support/media'
 
 let shadows: ShadowRoot[] = []
 
@@ -170,6 +171,24 @@ describe('Layer', () => {
     document.dispatchEvent(new Event('fullscreenchange'))
     vi.advanceTimersByTime(IDLE_MS)
     expect(q('.dw-layer').classList.contains('dw-layer--idle')).toBe(false)
+  })
+
+  it('uses a native track when the video element itself is fullscreen', () => {
+    vi.stubGlobal('VTTCue', FakeVttCue)
+    const { video, layer: created } = create()
+    created.setActive(true)
+    created.show({ text: 'Hola', original: 'Hello' })
+    fullscreen = video
+    document.dispatchEvent(new Event('fullscreenchange'))
+    const track = (video.textTracks as unknown as FakeTrackList).tracks[0]!
+    expect(track.mode).toBe('showing')
+    expect(track.cues?.map((cue) => cue.text)).toEqual(['Hello\nHola'])
+    created.show({ text: 'Solo', original: 'Solo' })
+    expect(track.cues?.map((cue) => cue.text)).toEqual(['Solo'])
+    fullscreen = null
+    document.dispatchEvent(new Event('fullscreenchange'))
+    expect(track.mode).toBe('disabled')
+    vi.unstubAllGlobals()
   })
 
   it('repositions on scroll and removes itself on destroy', async () => {
