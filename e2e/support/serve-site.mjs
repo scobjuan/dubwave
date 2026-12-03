@@ -9,6 +9,7 @@ const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.vtt': 'text/vtt; charset=utf-8',
   '.webm': 'video/webm',
+  '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8'
 }
 

@@ -1,0 +1,100 @@
+import type { Page } from '@playwright/test'
+
+import { expect, SITE, test } from '../support/extension'
+
+/** Jumps to a time of the timing sample once the video can seek. */
+async function seek(page: Page, time: number): Promise<void> {
+  await page.waitForFunction(() => {
+    const video = document.querySelector('video')
+    return video !== null && video.readyState >= 1
+  })
+  await page.evaluate((value) => {
+    const video = document.querySelector('video')
+    if (video) video.currentTime = value
+  }, time)
+}
+
+/** Text of the cue Dubwave put in its own native track, read from the page. */
+const ownTrack = (page: Page) =>
+  page.evaluate(() => {
+    const video = document.querySelector('video')
+    const track = [...(video?.textTracks ?? [])].find(
+      (item) => item.label === 'Dubwave'
+    )
+    const cue = track?.activeCues?.[0] as
+      (TextTrackCue & { text?: string }) | undefined
+    return { mode: track?.mode, text: cue?.text }
+  })
+
+test.beforeEach(async ({ page, background }) => {
+  expect(background).toBeDefined()
+  await page.goto(`${SITE}/player.html`)
+  await page.getByRole('button', { name: 'Dubwave subtitles' }).click()
+})
+
+test('lines follow the timing sample, also after seeking back', async ({
+  page
+}) => {
+  const line = page.locator('.dw-subs__line')
+  await seek(page, 7)
+  await expect(line).toHaveText(
+    'Three: this text and the number change together.'
+  )
+  await seek(page, 3.2)
+  await expect(page.locator('.dw-subs')).toBeHidden()
+  await seek(page, 13)
+  await expect(line).toHaveText('Five: try fullscreen from both buttons below.')
+  await seek(page, 1)
+  await expect(line).toHaveText('One: a beep marks the start of every line.')
+})
+
+test('subtitles stay visible when the player goes fullscreen', async ({
+  page
+}) => {
+  await page.getByRole('button', { name: 'Fullscreen player' }).click()
+  await expect
+    .poll(() => page.evaluate(() => document.fullscreenElement?.id))
+    .toBe('player')
+  await seek(page, 7)
+  const line = page.locator('.dw-subs__line')
+  await expect(line).toHaveText(
+    'Three: this text and the number change together.'
+  )
+  await expect(line).toBeVisible()
+  expect(
+    await page.evaluate(
+      () => document.querySelector('[data-dubwave]')?.parentElement?.id
+    )
+  ).toBe('player')
+})
+
+test('a fullscreen video element shows the lines through its own native track', async ({
+  page
+}) => {
+  await seek(page, 4)
+  await page.getByRole('button', { name: 'Fullscreen video element' }).click()
+  await expect
+    .poll(() => page.evaluate(() => document.fullscreenElement?.id))
+    .toBe('video')
+  await expect
+    .poll(() => ownTrack(page))
+    .toEqual({
+      mode: 'showing',
+      text: 'Two: the big number in the video is the line number.'
+    })
+  await seek(page, 10)
+  await expect
+    .poll(() => ownTrack(page))
+    .toEqual({
+      mode: 'showing',
+      text: 'Four: seek back and forth to check the timing.'
+    })
+
+  await page.evaluate(() => document.exitFullscreen())
+  await expect
+    .poll(() => ownTrack(page))
+    .toEqual({ mode: 'disabled', text: undefined })
+  await expect(page.locator('.dw-subs__line')).toHaveText(
+    'Four: seek back and forth to check the timing.'
+  )
+})

@@ -3,7 +3,7 @@
 CONTAINER ?= podman
 PLAYWRIGHT_VERSION ?= $(shell node -p "require('@playwright/test/package.json').version" 2>/dev/null)
 
-.PHONY: help install dev dev-firefox build build-e2e zip lint lint-ext typecheck test e2e e2e-ui e2e-container \
+.PHONY: help install dev dev-firefox run-firefox fixtures build build-e2e zip lint lint-ext typecheck test e2e e2e-ui e2e-container \
 	size agents-check docs docs-serve workflows check clean
 
 help: ## List targets
@@ -17,6 +17,12 @@ dev: ## Development build with reload in Chromium
 
 dev-firefox: ## Development build with reload in Firefox
 	pnpm dev:firefox
+
+run-firefox: build ## Firefox with the production build loaded as a temporary add-on
+	pnpm exec web-ext run --source-dir .output/firefox-mv3
+
+fixtures: ## Serve the e2e fixture site on http://127.0.0.1:4310 for manual tests
+	node e2e/support/serve-site.mjs
 
 build: ## Production builds for Chromium and Firefox (.output/)
 	pnpm build
