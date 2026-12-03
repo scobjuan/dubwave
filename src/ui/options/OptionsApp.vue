@@ -27,6 +27,13 @@ const allowed = ref<string[]>([])
 const shortcut = ref('')
 const newSite = ref('')
 const siteError = ref('')
+const menuOpen = ref(false)
+const menuButton = ref<HTMLButtonElement | null>(null)
+
+const closeMenu = (focusButton = false): void => {
+  menuOpen.value = false
+  if (focusButton) menuButton.value?.focus()
+}
 const version = browser.runtime.getManifest().version
 
 const refreshAccess = async (): Promise<void> => {
@@ -133,16 +140,50 @@ const changeShortcut = async (): Promise<void> => {
 
 <template>
   <div class="dw-options">
-    <nav class="dw-options__nav" :aria-label="t('optionsNav')">
-      <span class="dw-options__brand">
-        <DwMark :size="32" />
-        <span>{{ t('extName') }}</span>
-      </span>
-      <ul class="dw-options__nav-list">
+    <nav
+      class="dw-options__nav"
+      :aria-label="t('optionsNav')"
+      @keydown.escape="closeMenu(true)"
+    >
+      <div class="dw-options__nav-bar">
+        <span class="dw-options__brand">
+          <DwMark :size="32" />
+          <span>{{ t('extName') }}</span>
+        </span>
+        <button
+          ref="menuButton"
+          type="button"
+          class="dw-options__menu-button"
+          :aria-label="t('optionsMenu')"
+          :aria-expanded="menuOpen"
+          aria-controls="dw-nav-list"
+          @click="menuOpen = !menuOpen"
+        >
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path v-if="menuOpen" d="M6 6l12 12M18 6 6 18" />
+            <path v-else d="M4 7h16M4 12h16M4 17h16" />
+          </svg>
+        </button>
+      </div>
+      <ul
+        id="dw-nav-list"
+        class="dw-options__nav-list"
+        :class="{ 'dw-options__nav-list--open': menuOpen }"
+      >
         <li v-for="section in sections" :key="section.id">
-          <a class="dw-options__nav-link" :href="`#${section.id}`">{{
-            section.label
-          }}</a>
+          <a
+            class="dw-options__nav-link"
+            :href="`#${section.id}`"
+            @click="closeMenu()"
+          >
+            {{ section.label }}
+          </a>
         </li>
       </ul>
     </nav>
@@ -452,14 +493,48 @@ const changeShortcut = async (): Promise<void> => {
   font-weight: var(--dw-font-weight-bold);
 }
 
-/* Narrow windows: the sections are a wrapping row of links above the content. */
-.dw-options__nav-list {
+.dw-options__nav-bar {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--dw-space-1);
-  margin: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dw-space-3);
+}
+
+.dw-options__menu-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--dw-size-target);
+  height: var(--dw-size-target);
   padding: 0;
+  border: 1px solid var(--dw-color-control-border);
+  border-radius: var(--dw-radius-md);
+  background: transparent;
+  color: var(--dw-color-text);
+  cursor: pointer;
+}
+
+.dw-options__menu-button svg {
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-width: 2;
+}
+
+/* Narrow windows: the sections open from the menu button as a list above the content. */
+.dw-options__nav-list {
+  display: none;
+  gap: 2px;
+  margin: 0;
+  padding: var(--dw-space-2);
+  border: 1px solid var(--dw-color-border);
+  border-radius: var(--dw-radius-lg);
+  background: var(--dw-color-surface);
   list-style: none;
+}
+
+.dw-options__nav-list--open {
+  display: grid;
 }
 
 .dw-options__nav-link {
@@ -501,9 +576,15 @@ const changeShortcut = async (): Promise<void> => {
     flex: 0 0 14rem;
   }
 
+  .dw-options__menu-button {
+    display: none;
+  }
+
   .dw-options__nav-list {
     display: grid;
-    gap: 2px;
+    padding: 0;
+    border: 0;
+    background: none;
   }
 }
 

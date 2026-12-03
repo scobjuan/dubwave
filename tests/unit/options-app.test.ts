@@ -165,6 +165,26 @@ describe('OptionsApp', () => {
       .openShortcutSettings
   })
 
+  it('opens and closes the sections menu', async () => {
+    const wrapper = mount(OptionsApp, { attachTo: document.body })
+    await flushPromises()
+    const menu = wrapper.get('[aria-controls="dw-nav-list"]')
+    expect(menu.attributes('aria-label')).toBe('Sections menu')
+    expect(menu.attributes('aria-expanded')).toBe('false')
+    await menu.trigger('click')
+    expect(menu.attributes('aria-expanded')).toBe('true')
+    expect(wrapper.get('#dw-nav-list').classes()).toContain(
+      'dw-options__nav-list--open'
+    )
+    await wrapper.findAll('.dw-options__nav-link')[1]?.trigger('click')
+    expect(menu.attributes('aria-expanded')).toBe('false')
+    await menu.trigger('click')
+    await wrapper.get('nav').trigger('keydown', { key: 'Escape' })
+    expect(menu.attributes('aria-expanded')).toBe('false')
+    expect(document.activeElement).toBe(menu.element)
+    wrapper.unmount()
+  })
+
   it('reflects settings saved elsewhere', async () => {
     const wrapper = await open()
     await saveSettings({

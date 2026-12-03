@@ -95,6 +95,10 @@
     "message": "Secciones de la configuración",
     "description": "Accessible name of the settings navigation."
   },
+  "optionsMenu": {
+    "message": "Menú de secciones",
+    "description": "Accessible name of the button that opens the settings sections on narrow windows."
+  },
   "sectionSubtitles": {
     "message": "Subtítulos",
     "description": "Settings section heading."

@@ -70,3 +70,28 @@ test('the settings page fits narrow windows without covering its content', async
   await page.goto(`chrome-extension://${extensionId}/options.html`)
   await expect(page.getByRole('navigation')).toHaveCSS('position', 'sticky')
 })
+
+test('narrow settings put the sections behind a menu button', async ({
+  page,
+  extensionId
+}) => {
+  await page.setViewportSize({ width: 375, height: 800 })
+  await page.goto(`chrome-extension://${extensionId}/options.html`)
+  const menu = page.getByRole('button', { name: 'Sections menu' })
+  const link = page.getByRole('link', { name: 'Sites' })
+  await expect(menu).toHaveAttribute('aria-expanded', 'false')
+  await expect(link).toBeHidden()
+  await menu.click()
+  await expect(menu).toHaveAttribute('aria-expanded', 'true')
+  await link.click()
+  await expect(link).toBeHidden()
+  await expect(page).toHaveURL(/#sites$/)
+  await menu.click()
+  await page.keyboard.press('Escape')
+  await expect(link).toBeHidden()
+  await expect(menu).toBeFocused()
+
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await expect(menu).toBeHidden()
+  await expect(link).toBeVisible()
+})
