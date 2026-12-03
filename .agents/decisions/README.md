@@ -29,3 +29,4 @@ One decision per file. Never edit an accepted ADR to change its decision: write 
 | [0023](0023-design-tokens-themes-and-fonts.md)         | Design tokens, themes, bundled fonts and the two-voices mark         | accepted           |
 | [0024](0024-activation-model-shortcut.md)              | Floating button, per-site rules, popup and the Alt+Shift+U shortcut  | accepted           |
 | [0025](0025-top-layer-for-video-element-fullscreen.md) | Draw the layer in the top layer when the video element is fullscreen | accepted           |
+| [0026](0026-firefox-theme-icons.md)                    | Theme-specific toolbar icons in Firefox                              | accepted           |

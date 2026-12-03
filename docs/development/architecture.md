@@ -22,7 +22,8 @@ are recorded in `.agents/decisions/`.
   and reduced motion are honored automatically.
 - The extension pages import `src/ui/styles/base.css`, which bundles the Inter and Space
   Grotesk fonts (Latin subsets). The in-page layer uses the system font stack.
-- Icons are rendered from `docs/design/icon/*.svg` with `pnpm icons`.
+- Icons are rendered from `docs/design/icon/*.svg` with `pnpm icons`: a dark icon for every browser
+  and a light one that Firefox shows on dark toolbars (`action.theme_icons`, ADR 0026).
 - Approved mockups live in `docs/design/` (see its README).
 
 ## Pipeline
