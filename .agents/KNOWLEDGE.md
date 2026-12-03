@@ -17,7 +17,7 @@ that become false. Format: `path` `signature` - purpose.
 - `shared/settings.ts` `parseSettings`, `loadSettings`, `saveSettings`, `watchSettings(cb)`, `isAlwaysOn`, `withAlwaysOn`, `DEFAULT_SETTINGS` - the only way to read or write settings (`storage.sync`, validated, unknown fields dropped).
 - `shared/sites.ts` `hostOf(url)`, `isValidHost`, `parseSiteInput`, `siteOrigin(host)`, `ALL_SITES` - hosts and permission patterns.
 - `shared/cue.ts` `Cue`, `cleanCueText(raw)`, `joinActiveCues(cues)` - normalized cue model; cue text is untrusted, render with `textContent`.
-- `shared/frame-api.ts` `FrameApi` (`globalThis.__dubwave` in the isolated world), `parseFrameStatus`, `aggregateStatus` - per-frame state for the popup and background.
+- `shared/frame-api.ts` `FrameApi` (`globalThis.__dubwave` in the isolated world), `parseFrameStatus`, `aggregateStatus` - per-frame state for the popup and background; `FRAME_CHANGED`, `isFrameChanged` - notice a frame sends (`runtime.sendMessage`) on every state change so an open popup re-reads the tab.
 - `shared/tab-control.ts` `readTabStatus`, `ensureInjected`, `setTabActive`, `toggleTab`, `CONTENT_SCRIPT_FILE` - drive a tab through `scripting.executeScript` (all frames, top frame fallback).
 - `detect/video-finder.ts` `VideoFinder(doc, onChange)` - videos in the page and open shadow roots, batched rescans on mutations.
 - `adapters/text-track-source.ts` `TextTrackSource(video, onUpdate)`, `activeCues(track)` - generic HTML5 adapter; hides the native track and restores modes on stop.
@@ -52,6 +52,8 @@ that become false. Format: `path` `signature` - purpose.
 - Extension pages: `index.html` + `main.ts` (`localizePage`, `createApp(...).mount('#app')`) + a root component in `src/ui/<page>/`.
 - Content script lifecycle: not in the manifest (`registration: 'runtime'`, empty `matches`, else WXT adds host permissions); the background registers it for granted origins; the popup and shortcut inject it with `activeTab`. `startDubwave` installs `__dubwave` synchronously so double injection is a no-op.
 - Permission requests (`permissions.request`) must be the first await in a click handler (user gesture).
+- Extension pages that show tab state must listen for `FRAME_CHANGED` (filter by `sender.tab.id`): state also changes from the floating button and the shortcut.
+- Settings page navigation: menu button (`aria-expanded`, Escape closes and refocuses) below 64rem, sticky sidebar above.
 - Test-only build differences go through `--mode e2e` (`import.meta.env.MODE === 'e2e'`, `manifest: ({ mode }) => ...`), output `.output/chrome-mv3-e2e`.
 - WXT manifest keys from HTML: the popup `<title>` becomes `action.default_title` (it is `__MSG_extName__`); `<meta name="manifest.open_in_tab">` on the options page.
 - WXT picks up `public/icon/<size>.png` as manifest `icons` automatically (no config).
@@ -69,7 +71,8 @@ that become false. Format: `path` `signature` - purpose.
 - Closed shadow roots are invisible to Playwright; the e2e build opens the layer's root.
 - Media seeking needs a server with HTTP byte ranges; without them `currentTime` snaps back to 0.
 - Known limit: a shadow root attached later to an element already in the page, with no other DOM change, is not rescanned.
-- Native video controls make the `<video>` element itself fullscreen; nothing can be drawn over it, so the layer switches to a native track (`NativeFallback`). Container fullscreen (most sites) keeps the layer.
+- Native video controls make the `<video>` element itself fullscreen; nothing can be drawn over it, so the layer switches to a native track (`NativeFallback`). Container fullscreen (most sites) keeps the layer. Playwright `dblclick` on a `<video controls>` enters that native fullscreen.
+- Manual checks need fixtures with long, continuous cues and sound: a 4 s clip made a working fullscreen look broken.
 - Firefox release installs only Mozilla-signed add-ons permanently: "Install Add-on From File" with the zip says it "appears to be corrupt"; use a temporary add-on (`about:debugging` or `make run-firefox`). WXT zips have `1980-00-00` entry dates; Firefox accepts them.
 - Responsive Vue pages: a `display: grid` column without `grid-template-columns: minmax(0, 1fr)` grows to its content; sticky side navigation only above a breakpoint, or it covers the content when stacked; flex forms need `min-width: 0`. Check `scrollWidth` at 320 px (e2e does).
 

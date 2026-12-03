@@ -21,9 +21,11 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
   fullscreen, native track fallback in video-element fullscreen), settings, popup and settings
   pages (responsive), Alt+Shift+U (ADR 0024, Dark Reader uses Alt+Shift+D), 112 unit tests,
   12 e2e specs (timing sample with sound, both fullscreens, axe). No translation yet.
-- Owner's first manual check (2026-12-02) found 5 issues, all fixed: no audio to judge timing,
-  no subtitles in fullscreen, shortcut clash, Firefox "corrupt" (unsigned permanent install),
-  settings page not responsive.
+- Owner's manual checks (2026-12-02): Firefox works and timing is right. Fixed: shortcut clash
+  (Alt+Shift+U), Firefox "corrupt" (unsigned permanent install; use temporary add-on), settings
+  page responsive with a menu button on narrow windows, popup now follows the button and the
+  shortcut while open, fullscreen (player and video element). Native-button fullscreen in Chrome
+  could not be reproduced as broken; the plain fixture now uses the 20 s timing sample.
 
 ## In progress (max 10)
 
@@ -31,11 +33,12 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 
 ## Next steps (max 20)
 
-1. Owner re-tests the fixes (`make fixtures`, `make run-firefox`, player.html); then ask, in
-   Spanish, for the go-ahead for Phase 3 (translation).
+1. Owner re-tests native-button fullscreen in Chrome on the plain fixture (now 20 s with sound)
+   and the popup reactivity; if fullscreen still fails, ask for Chrome version and a screen
+   recording. Then ask, in Spanish, for the go-ahead for Phase 3 (translation).
 2. Phase 3 starts with the spikes: Translator API reachability (offscreen document vs content
    script), Bergamot model source and license; each ends in an ADR.
-3. Unverified on Firefox: permission prompt from the popup (the popup may close), `persistAcrossSessions`,
+3. Unverified on Firefox: permission prompt from the popup (the popup may close),
    `commands.openShortcutSettings`. Check during the manual run or the Firefox e2e spike.
 4. Onboarding (Phase 7) offers "Allow on all sites" (ADR 0021); until then it lives in settings.
 5. Optional: Firefox `action.theme_icons` if the dark icon is hard to see on dark toolbars.
