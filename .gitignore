@@ -5,7 +5,7 @@ node_modules/
 .output/
 .wxt/
 dist/
-site/
+/site/
 coverage/
 stats.html
 

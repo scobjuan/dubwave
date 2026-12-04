@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Plain video fixture</title>
+    <style>
+      nav a {
+        display: inline-block;
+        min-height: 24px;
+        padding: 6px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Plain video fixture</h1>
+      <nav aria-label="Fixture pages">
+        <ul>
+          <li><a href="player.html">Custom player with sound (timing and fullscreen)</a></li>
+          <li><a href="shadow.html">Player inside a shadow root</a></li>
+          <li><a href="frame.html">Embedded player in a frame</a></li>
+        </ul>
+      </nav>
+      <video id="video" src="sync.webm" width="640" height="360" controls preload="auto">
+        <track kind="subtitles" srclang="en" label="English" src="sync.vtt" default />
+      </video>
+      <p>
+        Timing sample with sound: a beep and the big line number mark each subtitle line. Use the
+        native fullscreen button of the player to check the fullscreen captions.
+      </p>
+    </main>
+  </body>
+</html>

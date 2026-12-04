@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Custom player fixture</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        margin: 1rem;
+      }
+
+      .player {
+        position: relative;
+        width: min(100%, 640px);
+        background: #000;
+      }
+
+      .player video {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+
+      .player:fullscreen video {
+        width: 100%;
+        height: 100%;
+      }
+
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-top: 0.5rem;
+      }
+
+      button {
+        min-height: 44px;
+        padding: 0 1rem;
+        font: inherit;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Custom player fixture</h1>
+      <p>
+        Timing sample: a beep and the big line number in the picture mark the start of every
+        subtitle line.
+      </p>
+      <div class="player" id="player">
+        <video id="video" src="sync.webm" width="640" height="360" preload="auto">
+          <track kind="subtitles" srclang="en" label="English" src="sync.vtt" default />
+        </video>
+      </div>
+      <div class="controls">
+        <button type="button" id="play">Play or pause</button>
+        <button type="button" id="back">Back 3 seconds</button>
+        <button type="button" id="forward">Forward 3 seconds</button>
+        <button type="button" id="player-fullscreen">Fullscreen player</button>
+        <button type="button" id="video-fullscreen">Fullscreen video element</button>
+      </div>
+    </main>
+    <script>
+      const video = document.getElementById('video')
+      const player = document.getElementById('player')
+      document.getElementById('play').addEventListener('click', () => {
+        if (video.paused) video.play()
+        else video.pause()
+      })
+      document.getElementById('back').addEventListener('click', () => {
+        video.currentTime = Math.max(0, video.currentTime - 3)
+      })
+      document.getElementById('forward').addEventListener('click', () => {
+        video.currentTime = Math.min(video.duration, video.currentTime + 3)
+      })
+      document.getElementById('player-fullscreen').addEventListener('click', () => {
+        player.requestFullscreen()
+      })
+      document.getElementById('video-fullscreen').addEventListener('click', () => {
+        video.requestFullscreen()
+      })
+    </script>
+  </body>
+</html>

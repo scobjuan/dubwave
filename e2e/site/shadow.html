@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Shadow DOM video fixture</title>
+  </head>
+  <body>
+    <main>
+      <h1>Shadow DOM video fixture</h1>
+      <div id="player"></div>
+    </main>
+    <script>
+      // A player element that builds its video inside an open shadow root after load, like the
+      // web components of many single-page apps.
+      setTimeout(() => {
+        const host = document.createElement('div')
+        const root = host.attachShadow({ mode: 'open' })
+        const video = document.createElement('video')
+        video.src = 'sample.webm'
+        video.width = 640
+        video.height = 360
+        video.muted = true
+        const track = document.createElement('track')
+        track.kind = 'subtitles'
+        track.srclang = 'en'
+        track.src = 'sample.vtt'
+        track.default = true
+        video.append(track)
+        root.append(video)
+        document.getElementById('player').append(host)
+      }, 300)
+    </script>
+  </body>
+</html>
