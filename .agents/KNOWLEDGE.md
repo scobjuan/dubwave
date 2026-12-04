@@ -27,7 +27,10 @@ that become false. Format: `path` `signature` - purpose.
 - `background/registration.ts` `syncContentScripts()`, `grantedOrigins()` and `background/commands.ts` `handleCommand`, `TOGGLE_COMMAND`.
 - `translate/engine.ts` `TranslationEngine`, `LanguagePair`, `Availability`; `translate/fake-engine.ts` `FakeEngine` (`[target] line`, e2e build only); `translate/host.ts` `TranslationHost(engines).handle(raw, type)`, `defaultEngines()`; `translate/host-listener.ts` `hostListener(host)` (offscreen side).
 - `translate/browser-engine.ts` `BrowserTranslatorEngine` (id `browser`, default engine of production builds), `downloadPair(pair, onProgress, options)` (call from a click handler, ADR 0027), `translatorApi()`, `toAvailability()`.
-- `translate/messages.ts` `TRANSLATE`, `HOST_TRANSLATE`, `parsePair`, `parseTranslateRequest`, `parseTranslateResponse`, `MAX_BATCH`, `MAX_TEXT` - the only way to ask for a translation; `background/translation.ts` `onTranslateMessage`, `routeTranslate`, `ensureOffscreen`, `hasOffscreen` (ADR 0027).
+- `translate/messages.ts` `TRANSLATE`, `HOST_TRANSLATE`, `AVAILABILITY`, `HOST_AVAILABILITY`, `parsePair`, `parseTranslateRequest`, `parseTranslateResponse`, `parseAvailabilityRequest`, `parseAvailabilityResponse`, `MAX_BATCH`, `MAX_TEXT` - the only way to ask for a translation or an availability; `background/translation.ts` `onTranslationMessage` (both types), `routeTranslate`, `routeAvailability`, `ensureOffscreen`, `hasOffscreen` (ADR 0027); `TranslationHost.availability(raw, type)` - best answer among engines.
+- `translate/client.ts` `askAvailability(pair)` - content-side question to the host, answer validated.
+- `shared/languages.ts` `TARGET_LANGUAGES`, `AUTO_TARGET`, `primaryLanguage(tag)`, `resolveTarget(setting, uiLanguage)`, `languageName(tag, displayLanguage)` - target setting and language names (`Intl.DisplayNames`).
+- `overlay/download-card.ts` `DownloadCard` (`layer.card`), `CardState`, `READY_MS` - model download card of the layer; `content/download-offer.ts` `DownloadOffer(card, deps)` - per-video offer: asks once per pair, "Not now" per pair until reload, download from the click handler.
 - `ui/composables/use-settings.ts` `useSettings(doc)` - reactive settings for Vue pages, applies the theme; `ui/site-access.ts` permission helpers; `ui/components/DwSwitch.vue`, `DwSegmented.vue` - accessible switch and radio group.
 
 ### Tests and e2e
@@ -36,6 +39,7 @@ that become false. Format: `path` `signature` - purpose.
 - `tests/unit/support/contrast.ts` `parseColor`, `blend`, `contrastRatio` - WCAG contrast math; `tests/unit/design-tokens.test.ts` uses it to check every theme.
 - `tests/unit/support/media.ts` `FakeTrack`, `FakeTrackList`, `makeVideo(doc, tracks, rect)`, `cue(text)` - media doubles (happy-dom has no text tracks).
 - `e2e/support/extension.ts` also exports `background` (service worker, after the content script is registered), `SITE` and `WorkerGlobal` (type `chrome` inside `background.evaluate`).
+- `e2e/site/spanish.html` + `sync.es.vtt` - Spanish track; the e2e `FakeEngine` reports Spanish pairs `downloadable`, so the download card shows. `e2e/specs/download-card.spec.ts` stubs `globalThis.Translator` in the isolated world with `executeScript`.
 - `e2e/site/` fixture pages and `e2e/support/serve-site.mjs` (port 4310, byte ranges; `make fixtures`). `player.html` + `sync.webm`/`sync.vtt`: timing sample with a beep and the line number burned in at each cue start, and buttons for player and video-element fullscreen.
 - `make run-firefox` - Firefox with the production build as a temporary add-on (web-ext run).
 - `e2e/support/extension.ts` `test` (fixtures `context`, `extensionId`), `expect`, `EXTENSION_PATH` - persistent Chromium with the unpacked build.
@@ -100,6 +104,8 @@ that become false. Format: `path` `signature` - purpose.
 - Vite resolves bare package paths inside CSS `url()` (for example `@fontsource-variable/inter/files/...woff2`), so single font subsets can be bundled without the package CSS.
 - Vitest does not process CSS: `?inline` imports are empty strings in unit tests.
 - No-semicolon style: a class field followed by `[Symbol.iterator]()` parses as an index; put the computed method first.
+- `fakeBrowser` has an `offscreen` stub, so `hasOffscreen()` is true in unit tests; delete it in `beforeEach` to test the Firefox path.
+- New `messages.json` keys need `wxt prepare` before `vue-tsc` knows them (`MessageKey` comes from generated types).
 - `fakeBrowser` has `permissions`, `scripting` and `commands` stubs: spy on them (`vi.spyOn(fakeBrowser.scripting, 'executeScript')`); typed results may need `as never`.
 - The attribution guard rejects tool-signature phrases (the "generated" plus "with" pair, for example) anywhere in the tree, even in docs about fixtures; reword them.
 - Quick visual checks: `node --input-type=module -e "..."` from the repository root can import `@playwright/test` and screenshot extension pages or `docs/design/*.html`.

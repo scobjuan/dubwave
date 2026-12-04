@@ -36,15 +36,16 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
   Built: `TranslationEngine`, fake engine (e2e build only), validated messages, translation host
   (offscreen document on Chromium, background page on Firefox), `offscreen` permission, browser
   Translator engine (production default) and `downloadPair` for click handlers; checked by hand
-  in Chromium 157. Not wired to any UI or to the subtitle layer yet.
+  in Chromium 157. Download card done: target setting (browser language by default), source
+  from the track, availability messages, card per mockup (no Cancel for browser downloads).
+  Translations not on screen yet: "Ready. Translating now." waits for the pipeline step.
 
 ## Next steps (max 20)
 
-1. Download card (agreed with the engine step): it needs a language pair, so ask the owner how
-   far to go first: target-language setting (ADR 0011, default browser language), source from
-   the track language, availability query message, the card in the layer (approved mockup).
-   Then Bergamot (ADR 0028), lookahead pipeline and cache, wiring to the layer.
-   Owner asked to stay strictly within the agreed task.
+1. Owner tries the download card by hand (a video with a Spanish track, browser in English),
+   then chooses the next Phase 3 step: lookahead pipeline and cache wired to the layer (makes
+   translations visible), Bergamot (ADR 0028), language detection, popup download card.
+   Owner asked to stay strictly within the agreed task: confirm before starting any of them.
 2. Onboarding (Phase 7) offers "Allow on all sites" (ADR 0021); until then it lives in settings.
 3. Spikes still open: Firefox e2e with Playwright, YouTube volume reset (Phase 4/5).
 
@@ -83,8 +84,8 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
   the popup, shortcut link, every fullscreen). Owner asked for an icon per toolbar theme before
   Phase 3: light icon for dark Firefox toolbars (ADR 0026). Phase 3 spikes: ADR 0027 accepted,
   ADR 0028 accepted after the owner-approved engine run. Translation host and engine interface
-  built (fake engine in e2e), then the browser Translator engine; make check and 17 e2e green.
-  Next: "Next steps" 1.
+  built (fake engine in e2e), then the browser Translator engine; then the full download card
+  (owner's option 1). make check and 20 e2e green. Next: "Next steps" 1.
 
 ## ADR index
 
