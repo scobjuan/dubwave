@@ -2,7 +2,12 @@ import { browser } from 'wxt/browser'
 
 import { defaultEngines, TranslationHost } from '@/translate/host'
 import {
+  AVAILABILITY,
+  type AvailabilityResponse,
+  HOST_AVAILABILITY,
   HOST_TRANSLATE,
+  parseAvailabilityRequest,
+  parseAvailabilityResponse,
   parseTranslateRequest,
   parseTranslateResponse,
   TRANSLATE,
@@ -20,6 +25,20 @@ export interface MessageSender {
 
 let creating: Promise<void> | undefined
 let local: TranslationHost | undefined
+
+/** Host in this background page (Firefox), created on first use. */
+const localHost = (): TranslationHost =>
+  (local ??= new TranslationHost(defaultEngines()))
+
+/**
+ * Sends a validated request to the offscreen document, opening it first.
+ * @param message - request with its host type
+ * @returns the raw answer, to validate
+ */
+async function askOffscreen(message: object): Promise<unknown> {
+  await ensureOffscreen()
+  return browser.runtime.sendMessage(message)
+}
 
 /**
  * Tells whether this browser has offscreen documents. Chromium does; Firefox runs the
@@ -58,12 +77,8 @@ export async function routeTranslate(raw: unknown): Promise<TranslateResponse> {
   const request = parseTranslateRequest(raw, TRANSLATE)
   if (!request) return { ok: false, error: 'invalid' }
   try {
-    if (!hasOffscreen()) {
-      local ??= new TranslationHost(defaultEngines())
-      return await local.handle(request, TRANSLATE)
-    }
-    await ensureOffscreen()
-    const answer: unknown = await browser.runtime.sendMessage({
+    if (!hasOffscreen()) return await localHost().handle(request, TRANSLATE)
+    const answer = await askOffscreen({
       type: HOST_TRANSLATE,
       pair: request.pair,
       texts: request.texts
@@ -75,25 +90,53 @@ export async function routeTranslate(raw: unknown): Promise<TranslateResponse> {
 }
 
 /**
- * `runtime.onMessage` listener of the background for translation requests. Only this
- * extension's own contexts may ask (content scripts and extension pages).
+ * Answers an availability question the same way as {@link routeTranslate}.
+ * @param raw - untrusted message
+ * @returns the best availability among the engines, or the reason it is unknown; never throws
+ */
+export async function routeAvailability(
+  raw: unknown
+): Promise<AvailabilityResponse> {
+  const request = parseAvailabilityRequest(raw, AVAILABILITY)
+  if (!request) return { ok: false, error: 'invalid' }
+  try {
+    if (!hasOffscreen())
+      return await localHost().availability(request, AVAILABILITY)
+    const answer = await askOffscreen({
+      type: HOST_AVAILABILITY,
+      pair: request.pair
+    })
+    return parseAvailabilityResponse(answer)
+  } catch {
+    return { ok: false, error: 'failed' }
+  }
+}
+
+/**
+ * `runtime.onMessage` listener of the background for translation requests and availability
+ * questions. Only this extension's own contexts may ask (content scripts and extension pages).
  * @param message - untrusted message
  * @param sender - who sent it
  * @param sendResponse - callback for the answer
  * @returns true when the answer will come asynchronously
  */
-export function onTranslateMessage(
+export function onTranslationMessage(
   message: unknown,
   sender: MessageSender,
-  sendResponse: (response: TranslateResponse) => void
+  sendResponse: (response: TranslateResponse | AvailabilityResponse) => void
 ): boolean {
-  if (
-    typeof message !== 'object' ||
-    message === null ||
-    (message as { type?: unknown }).type !== TRANSLATE ||
-    sender.id !== browser.runtime.id
-  )
-    return false
-  void routeTranslate(message).then(sendResponse)
-  return true
+  if (sender.id !== browser.runtime.id) return false
+  const type =
+    typeof message === 'object' && message !== null
+      ? (message as { type?: unknown }).type
+      : undefined
+  if (type === TRANSLATE) {
+    void routeTranslate(message).then(sendResponse)
+    return true
+  }
+  if (type === AVAILABILITY) {
+    void routeAvailability(message).then(sendResponse)
+    return true
+  }
+  return false
 }

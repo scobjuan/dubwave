@@ -1,10 +1,16 @@
-import type { LanguagePair } from './engine'
+import type { Availability, LanguagePair } from './engine'
 
 /** Request from a content script or an extension page to the background. */
 export const TRANSLATE = 'dubwave:translate'
 
 /** The same request, forwarded by the background to the offscreen document (Chromium). */
 export const HOST_TRANSLATE = 'dubwave:host-translate'
+
+/** Question from a content script or an extension page: can this pair be translated? */
+export const AVAILABILITY = 'dubwave:availability'
+
+/** The same question, forwarded by the background to the offscreen document (Chromium). */
+export const HOST_AVAILABILITY = 'dubwave:host-availability'
 
 /** Most lines in one request (a lookahead batch is far smaller). */
 export const MAX_BATCH = 64
@@ -18,6 +24,17 @@ export interface TranslateRequest {
   pair: LanguagePair
   texts: string[]
 }
+
+/** A validated availability question. */
+export interface AvailabilityRequest {
+  type: typeof AVAILABILITY | typeof HOST_AVAILABILITY
+  pair: LanguagePair
+}
+
+/** Answer to an {@link AvailabilityRequest}: the best availability among the engines. */
+export type AvailabilityResponse =
+  | { ok: true; availability: Availability }
+  | { ok: false; error: TranslateError }
 
 /** Why a translation did not happen. */
 export type TranslateError = 'invalid' | 'unavailable' | 'failed'
@@ -104,4 +121,45 @@ export function parseTranslateResponse(
   )
     return failed
   return { ok: true, engine, texts }
+}
+
+/**
+ * Validates a runtime message as an availability question of one type (trust boundary).
+ * @param raw - untrusted message
+ * @param type - expected message type
+ * @returns the question, or null when it is not one
+ */
+export function parseAvailabilityRequest(
+  raw: unknown,
+  type: AvailabilityRequest['type']
+): AvailabilityRequest | null {
+  if (!isPlain(raw) || raw.type !== type) return null
+  if (!hasOnlyKeys(raw, ['type', 'pair'])) return null
+  const pair = parsePair(raw.pair)
+  return pair ? { type, pair } : null
+}
+
+/**
+ * Validates an availability answer (trust boundary: it crosses contexts).
+ * @param raw - untrusted value
+ * @returns the answer; anything malformed becomes a `failed` error
+ */
+export function parseAvailabilityResponse(raw: unknown): AvailabilityResponse {
+  const failed: AvailabilityResponse = { ok: false, error: 'failed' }
+  if (!isPlain(raw)) return failed
+  if (raw.ok === false) {
+    const { error } = raw
+    return hasOnlyKeys(raw, ['ok', 'error']) &&
+      (error === 'invalid' || error === 'unavailable' || error === 'failed')
+      ? { ok: false, error }
+      : failed
+  }
+  const { availability } = raw
+  return raw.ok === true &&
+    hasOnlyKeys(raw, ['ok', 'availability']) &&
+    (availability === 'available' ||
+      availability === 'downloadable' ||
+      availability === 'unavailable')
+    ? { ok: true, availability }
+    : failed
 }

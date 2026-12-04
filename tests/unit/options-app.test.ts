@@ -87,6 +87,32 @@ describe('OptionsApp', () => {
     )
   })
 
+  it('offers the browser language first and saves the target language', async () => {
+    const wrapper = await open()
+    const select = wrapper.get('#translation select')
+    expect(select.findAll('option').map((option) => option.text())).toEqual([
+      'English (browser language)',
+      'Spanish'
+    ])
+    await select.setValue('es')
+    await flushPromises()
+    expect((await loadSettings()).targetLanguage).toBe('es')
+    await select.setValue('auto')
+    await flushPromises()
+    expect((await loadSettings()).targetLanguage).toBe('auto')
+  })
+
+  it('keeps a saved target that matches the browser language in the list', async () => {
+    await saveSettings({ ...DEFAULT_SETTINGS, targetLanguage: 'en' })
+    const wrapper = await open()
+    expect(
+      wrapper
+        .get('#translation select')
+        .findAll('option')
+        .map((o) => o.text())
+    ).toEqual(['English (browser language)', 'English', 'Spanish'])
+  })
+
   it('saves the theme and the screen reader option', async () => {
     const wrapper = await open()
     await button(wrapper, 'Light').trigger('click')

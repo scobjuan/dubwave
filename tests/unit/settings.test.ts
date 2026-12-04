@@ -30,6 +30,7 @@ describe('parseSettings', () => {
         background: 101,
         position: 'top'
       },
+      targetLanguage: 'es',
       floatingButton: 'yes',
       announce: true,
       alwaysOnSites: ['videos.example.com', 'BAD HOST', 7, 'videos.example.com']
@@ -43,6 +44,7 @@ describe('parseSettings', () => {
         background: 80,
         position: 'top'
       },
+      targetLanguage: 'es',
       floatingButton: true,
       announce: true,
       alwaysOnSites: ['videos.example.com']
@@ -57,6 +59,13 @@ describe('parseSettings', () => {
     const parsed = parseSettings({ extra: 1, alwaysOnSites: sites })
     expect(parsed).not.toHaveProperty('extra')
     expect(parsed.alwaysOnSites).toHaveLength(MAX_SITES)
+  })
+
+  it('accepts only the browser language or a supported target language', () => {
+    expect(parseSettings({}).targetLanguage).toBe('auto')
+    expect(parseSettings({ targetLanguage: 'en' }).targetLanguage).toBe('en')
+    for (const bad of ['fr', 'EN', '', 7, null])
+      expect(parseSettings({ targetLanguage: bad }).targetLanguage).toBe('auto')
   })
 
   it('rejects background values that are not whole percentages', () => {

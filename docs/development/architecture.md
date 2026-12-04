@@ -36,7 +36,16 @@ page. The `TranslationHost` (`src/translate/host.ts`) picks the first engine tha
 language pair available: the browser Translator API (`src/translate/browser-engine.ts`), then
 Bergamot in a later step. The browser engine never starts a model download; that needs a click
 and goes through `downloadPair`. The e2e build has only a fake engine that prefixes each line
-with the target language, so tests never download models.
+with the target language, so tests never download models; it reports Spanish pairs as
+`downloadable` so the e2e fixture `spanish.html` shows the download card.
+
+`dubwave:availability` asks the same host whether a pair is `available`, `downloadable` or
+`unavailable` (the best answer among the engines). Each video's `DownloadOffer`
+(`src/content/download-offer.ts`) builds the pair from the primary subtag of the track language
+and the target setting (`src/shared/languages.ts`: browser language by default), asks once per
+pair and drives the download card of the layer (`src/overlay/download-card.ts`, approved mockup
+`docs/design/model-download.html`). Download runs `downloadPair` inside the click handler,
+because the first browser download needs a user gesture in a window.
 
 ## Pipeline
 

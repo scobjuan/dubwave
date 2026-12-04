@@ -302,5 +302,99 @@
         "example": "0.1.0"
       }
     }
+  },
+  "sectionTranslation": {
+    "message": "Traducción",
+    "description": "Settings section heading."
+  },
+  "translateInto": {
+    "message": "Traducir al",
+    "description": "Label of the target language list in the Translation settings."
+  },
+  "targetBrowserLanguage": {
+    "message": "$LANGUAGE$ (idioma del navegador)",
+    "description": "Target language option that follows the browser language.",
+    "placeholders": {
+      "language": {
+        "content": "$1",
+        "example": "Español"
+      }
+    }
+  },
+  "dlAskTitle": {
+    "message": "$FROM$ → $TO$ necesita una descarga única",
+    "description": "Title of the download card on the player. FROM and TO are language names.",
+    "placeholders": {
+      "from": {
+        "content": "$1",
+        "example": "Inglés"
+      },
+      "to": {
+        "content": "$2",
+        "example": "Español"
+      }
+    }
+  },
+  "dlAskBrowser": {
+    "message": "Tu navegador lo descarga una vez y lo guarda para la próxima.",
+    "description": "Download card text when the browser translator needs its language files."
+  },
+  "dlDownload": {
+    "message": "Descargar",
+    "description": "Download card button that starts the download."
+  },
+  "dlNotNow": {
+    "message": "Ahora no",
+    "description": "Download card button that closes the card."
+  },
+  "dlDownloading": {
+    "message": "Descargando $FROM$ → $TO$",
+    "description": "Download card title while the download runs.",
+    "placeholders": {
+      "from": {
+        "content": "$1",
+        "example": "Inglés"
+      },
+      "to": {
+        "content": "$2",
+        "example": "Español"
+      }
+    }
+  },
+  "dlPercent": {
+    "message": "$PERCENT$ %",
+    "description": "Download progress shown under the bar.",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "62"
+      }
+    }
+  },
+  "dlProgressAnnounce": {
+    "message": "Descarga al $PERCENT$ %",
+    "description": "Screen reader announcement every 25% of a download.",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "50"
+      }
+    }
+  },
+  "dlReady": {
+    "message": "Listo. Traduciendo ahora.",
+    "description": "Download card text after a successful download."
+  },
+  "dlFailed": {
+    "message": "La descarga falló",
+    "description": "Download card title after a failed download."
+  },
+  "dlFailedHint": {
+    "message": "Revisa tu conexión. Los subtítulos se siguen mostrando en el idioma original.",
+    "description": "Download card text after a failed download."
+  },
+  "dlRetry": {
+    "message": "Reintentar",
+    "description": "Download card button that retries a failed download."
   }
 }

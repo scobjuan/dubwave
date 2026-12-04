@@ -1,11 +1,21 @@
 import { BrowserTranslatorEngine } from './browser-engine'
-import type { TranslationEngine } from './engine'
+import type { Availability, TranslationEngine } from './engine'
 import { FakeEngine } from './fake-engine'
 import {
+  type AvailabilityRequest,
+  type AvailabilityResponse,
+  parseAvailabilityRequest,
   parseTranslateRequest,
   type TranslateRequest,
   type TranslateResponse
 } from './messages'
+
+/** Best first: a pair that is ready beats one that needs a download. */
+const RANK: Record<Availability, number> = {
+  available: 2,
+  downloadable: 1,
+  unavailable: 0
+}
 
 /**
  * Engines of this build, in order of preference: the browser Translator API, then Bergamot in a
@@ -50,6 +60,31 @@ export class TranslationHost {
     } catch {
       return { ok: false, error: 'failed' }
     }
+  }
+
+  /**
+   * Validates and answers an availability question with the best availability among the
+   * engines, so the page knows whether to offer a download. Never throws.
+   * @param raw - untrusted message
+   * @param type - message type this context accepts
+   * @returns the availability or the reason it is unknown
+   */
+  async availability(
+    raw: unknown,
+    type: AvailabilityRequest['type']
+  ): Promise<AvailabilityResponse> {
+    const request = parseAvailabilityRequest(raw, type)
+    if (!request) return { ok: false, error: 'invalid' }
+    let best: Availability = 'unavailable'
+    for (const engine of this.engines) {
+      try {
+        const value = await engine.availability(request.pair)
+        if (RANK[value] > RANK[best]) best = value
+      } catch {
+        // An engine that cannot answer does not count.
+      }
+    }
+    return { ok: true, availability: best }
   }
 
   private async pick(

@@ -29,6 +29,18 @@ Dubwave asks for access to websites only when you decide:
 
 You can remove the access in Settings or in your browser at any time.
 
+## Translation language
+
+Dubwave translates into the language of your browser by default. To choose another one, open
+Settings and pick it in **Translate into**. The language of the subtitles comes from the
+video's subtitle track.
+
+The first time a language pair is needed, a card on the video asks before downloading it:
+your browser downloads the translation files once and keeps them for next time. Choose
+**Download** to start; the card shows the progress and closes by itself when the files are
+ready. **Not now** hides the card until you reload the page. If the download fails, the
+subtitles keep showing in the original language and **Try again** starts over.
+
 ## Display settings
 
 In Settings you can choose to show only the translation or both lines (original above,

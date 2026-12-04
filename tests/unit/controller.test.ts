@@ -1,13 +1,22 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { Controller } from '@/content/controller'
+import type { OfferDeps } from '@/content/download-offer'
 import { SCAN_DELAY_MS } from '@/detect/video-finder'
 import { DEFAULT_SETTINGS, type Settings } from '@/shared/settings'
 
+import { mockI18n } from './support/i18n'
 import { cue, FakeTrack, makeVideo } from './support/media'
 
 const settle = (): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, SCAN_DELAY_MS + 50))
+
+/** Download card dependencies that never offer anything. */
+const quiet: OfferDeps = {
+  ask: () => Promise.resolve({ ok: true, availability: 'available' }),
+  download: () => Promise.resolve(),
+  uiLanguage: 'en'
+}
 
 const hosts = (): HTMLElement[] => [
   ...document.querySelectorAll<HTMLElement>('[data-dubwave]')
@@ -31,7 +40,8 @@ describe('Controller', () => {
       doc: document,
       settings,
       host,
-      buttonLabel: 'Dubwave subtitles'
+      buttonLabel: 'Dubwave subtitles',
+      translation: quiet
     })
     return controller
   }
@@ -124,6 +134,7 @@ describe('Controller', () => {
       settings: DEFAULT_SETTINGS,
       host: null,
       buttonLabel: 'Dubwave subtitles',
+      translation: quiet,
       onChange
     })
     controller.start()
@@ -144,5 +155,60 @@ describe('Controller', () => {
     ctrl.stop()
     controller = undefined
     expect(hosts()).toHaveLength(0)
+  })
+
+  it('offers the download of the pair of the track and the target language', async () => {
+    mockI18n('en')
+    // eslint-disable-next-line @typescript-eslint/unbound-method -- called with the right `this` below
+    const attach = HTMLElement.prototype.attachShadow
+    const roots: ShadowRoot[] = []
+    vi.spyOn(HTMLElement.prototype, 'attachShadow').mockImplementation(
+      function (this: HTMLElement, init: ShadowRootInit) {
+        const root = attach.call(this, init)
+        roots.push(root)
+        return root
+      }
+    )
+    const ask = vi.fn<OfferDeps['ask']>(() =>
+      Promise.resolve({ ok: true, availability: 'downloadable' })
+    )
+    const download = vi.fn<OfferDeps['download']>(() => Promise.resolve())
+    document.body.append(
+      makeVideo(document, [new FakeTrack('subtitles', 'es-MX')]).video
+    )
+    controller = new Controller({
+      doc: document,
+      settings: DEFAULT_SETTINGS,
+      host: null,
+      buttonLabel: 'Dubwave subtitles',
+      translation: { ask, download, uiLanguage: 'en-US' }
+    })
+    controller.start()
+    expect(ask).not.toHaveBeenCalled()
+    controller.setActive(true)
+    await settle()
+    expect(ask).toHaveBeenCalledWith({ source: 'es', target: 'en' })
+    const card = roots[0]?.querySelector<HTMLElement>('.dw-dl')
+    expect(card?.hidden).toBe(false)
+    expect(card?.querySelector('.dw-dl__title')?.textContent).toBe(
+      'Spanish → English needs a one-time download'
+    )
+    card?.querySelector<HTMLButtonElement>('.dw-dl__button--primary')?.click()
+    expect(download).toHaveBeenCalledWith(
+      { source: 'es', target: 'en' },
+      expect.any(Function)
+    )
+    await settle()
+    expect(card?.querySelector('.dw-dl__title')?.textContent).toBe(
+      'Ready. Translating now.'
+    )
+
+    // A target that matches the track needs no translation and no card.
+    controller.applySettings({ ...DEFAULT_SETTINGS, targetLanguage: 'es' })
+    await settle()
+    expect(ask).toHaveBeenCalledTimes(1)
+    controller.setActive(false)
+    await settle()
+    expect(card?.hidden).toBe(true)
   })
 })

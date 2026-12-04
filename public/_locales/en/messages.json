@@ -302,5 +302,99 @@
         "example": "0.1.0"
       }
     }
+  },
+  "sectionTranslation": {
+    "message": "Translation",
+    "description": "Settings section heading."
+  },
+  "translateInto": {
+    "message": "Translate into",
+    "description": "Label of the target language list in the Translation settings."
+  },
+  "targetBrowserLanguage": {
+    "message": "$LANGUAGE$ (browser language)",
+    "description": "Target language option that follows the browser language.",
+    "placeholders": {
+      "language": {
+        "content": "$1",
+        "example": "Spanish"
+      }
+    }
+  },
+  "dlAskTitle": {
+    "message": "$FROM$ → $TO$ needs a one-time download",
+    "description": "Title of the download card on the player. FROM and TO are language names.",
+    "placeholders": {
+      "from": {
+        "content": "$1",
+        "example": "English"
+      },
+      "to": {
+        "content": "$2",
+        "example": "Spanish"
+      }
+    }
+  },
+  "dlAskBrowser": {
+    "message": "Your browser downloads it once and keeps it for next time.",
+    "description": "Download card text when the browser translator needs its language files."
+  },
+  "dlDownload": {
+    "message": "Download",
+    "description": "Download card button that starts the download."
+  },
+  "dlNotNow": {
+    "message": "Not now",
+    "description": "Download card button that closes the card."
+  },
+  "dlDownloading": {
+    "message": "Downloading $FROM$ → $TO$",
+    "description": "Download card title while the download runs.",
+    "placeholders": {
+      "from": {
+        "content": "$1",
+        "example": "English"
+      },
+      "to": {
+        "content": "$2",
+        "example": "Spanish"
+      }
+    }
+  },
+  "dlPercent": {
+    "message": "$PERCENT$%",
+    "description": "Download progress shown under the bar.",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "62"
+      }
+    }
+  },
+  "dlProgressAnnounce": {
+    "message": "Download $PERCENT$% complete",
+    "description": "Screen reader announcement every 25% of a download.",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "50"
+      }
+    }
+  },
+  "dlReady": {
+    "message": "Ready. Translating now.",
+    "description": "Download card text after a successful download."
+  },
+  "dlFailed": {
+    "message": "Download failed",
+    "description": "Download card title after a failed download."
+  },
+  "dlFailedHint": {
+    "message": "Check your connection. Subtitles still show in the original language.",
+    "description": "Download card text after a failed download."
+  },
+  "dlRetry": {
+    "message": "Try again",
+    "description": "Download card button that retries a failed download."
   }
 }

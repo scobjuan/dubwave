@@ -2,7 +2,7 @@ import { browser } from 'wxt/browser'
 
 import { handleCommand } from '@/background/commands'
 import { syncContentScripts } from '@/background/registration'
-import { onTranslateMessage } from '@/background/translation'
+import { onTranslationMessage } from '@/background/translation'
 
 // Keeps the content script registered for the sites the user granted (ADR 0021), handles the
 // keyboard shortcut (ADR 0010) and routes translation requests to the translation host
@@ -20,6 +20,6 @@ export default defineBackground({
     browser.commands.onCommand.addListener((command, tab) => {
       handleCommand(command, tab).catch(() => undefined)
     })
-    browser.runtime.onMessage.addListener(onTranslateMessage)
+    browser.runtime.onMessage.addListener(onTranslationMessage)
   }
 })

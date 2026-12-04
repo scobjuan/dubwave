@@ -1,6 +1,7 @@
 import tokensCss from '@/shared/design/tokens.css?inline'
 import type { Settings } from '@/shared/settings'
 
+import { type CardActions, DownloadCard } from './download-card'
 import layerCss from './layer.css?inline'
 import { NativeFallback } from './native-fallback'
 
@@ -69,6 +70,14 @@ export interface LayerOptions {
   /** Accessible name of the floating button. */
   label: string
   onToggle: () => void
+  /** Buttons of the model download card; without them the card does nothing. */
+  card?: CardActions
+}
+
+const NO_CARD_ACTIONS: CardActions = {
+  onDownload: () => undefined,
+  onDismiss: () => undefined,
+  onRetry: () => undefined
 }
 
 /**
@@ -79,6 +88,8 @@ export interface LayerOptions {
  */
 export class Layer {
   readonly host: HTMLDivElement
+  /** Model download card next to the floating button. */
+  readonly card: DownloadCard
   private readonly doc: Document
   private readonly root: HTMLDivElement
   private readonly subs: HTMLDivElement
@@ -163,7 +174,9 @@ export class Layer {
       options.onToggle()
     })
 
-    this.root.append(this.subs, this.live, this.button)
+    this.card = new DownloadCard(doc, options.card ?? NO_CARD_ACTIONS)
+
+    this.root.append(this.subs, this.live, this.button, this.card.element)
     shadow.append(style, this.root)
 
     this.resizeObserver =
@@ -273,6 +286,7 @@ export class Layer {
     this.doc.removeEventListener('fullscreenchange', this.onFullscreenChange)
     this.doc.removeEventListener('pointermove', this.onPointerMove)
     this.setTopLayer(false)
+    this.card.destroy()
     this.native.destroy()
     this.host.remove()
   }

@@ -5,7 +5,7 @@ import {
   ensureOffscreen,
   hasOffscreen,
   OFFSCREEN_PATH,
-  onTranslateMessage,
+  onTranslationMessage,
   routeTranslate
 } from '@/background/translation'
 import type { TranslationEngine } from '@/translate/engine'
@@ -113,6 +113,9 @@ describe('FakeEngine', () => {
     expect(await engine.availability({ source: 'es', target: 'es' })).toBe(
       'unavailable'
     )
+    expect(await engine.availability({ source: 'es', target: 'en' })).toBe(
+      'downloadable'
+    )
     expect(await engine.translate(pair, ['Hello', 'Bye'])).toEqual([
       '[es] Hello',
       '[es] Bye'
@@ -211,6 +214,11 @@ describe('offscreen host listener', () => {
 describe('background translation router', () => {
   const self = { id: fakeBrowser.runtime.id, tab: { id: 3 } }
 
+  // The fake browser has an offscreen stub; without it the background acts like Firefox.
+  beforeEach(() => {
+    delete (fakeBrowser as { offscreen?: unknown }).offscreen
+  })
+
   afterEach(() => {
     delete (fakeBrowser as { offscreen?: unknown }).offscreen
     vi.restoreAllMocks()
@@ -226,12 +234,12 @@ describe('background translation router', () => {
 
   it('accepts only translation requests from this extension', () => {
     const sendResponse = vi.fn()
-    expect(onTranslateMessage({ type: 'other' }, self, sendResponse)).toBe(
+    expect(onTranslationMessage({ type: 'other' }, self, sendResponse)).toBe(
       false
     )
-    expect(onTranslateMessage(null, self, sendResponse)).toBe(false)
+    expect(onTranslationMessage(null, self, sendResponse)).toBe(false)
     expect(
-      onTranslateMessage(request(), { id: 'someone-else' }, sendResponse)
+      onTranslationMessage(request(), { id: 'someone-else' }, sendResponse)
     ).toBe(false)
     expect(sendResponse).not.toHaveBeenCalled()
   })
@@ -244,7 +252,9 @@ describe('background translation router', () => {
     it('translates in the background page itself', async () => {
       expect(hasOffscreen()).toBe(false)
       const sendResponse = vi.fn()
-      expect(onTranslateMessage(request(['Hi']), self, sendResponse)).toBe(true)
+      expect(onTranslationMessage(request(['Hi']), self, sendResponse)).toBe(
+        true
+      )
       await flush()
       expect(sendResponse).toHaveBeenCalledWith({
         ok: true,

@@ -4,6 +4,13 @@ import { browser } from 'wxt/browser'
 
 import { TOGGLE_COMMAND } from '@/background/commands'
 import { t } from '@/shared/i18n'
+import {
+  AUTO_TARGET,
+  languageName,
+  primaryLanguage,
+  TARGET_LANGUAGES,
+  type TargetSetting
+} from '@/shared/languages'
 import type { Settings, SubtitleSettings, Theme } from '@/shared/settings'
 import { withAlwaysOn } from '@/shared/settings'
 import { parseSiteInput } from '@/shared/sites'
@@ -52,6 +59,7 @@ onMounted(async () => {
 
 const sections = computed(() => [
   { id: 'subtitles', label: t('sectionSubtitles') },
+  { id: 'translation', label: t('sectionTranslation') },
   { id: 'sites', label: t('sectionSites') },
   { id: 'appearance', label: t('sectionAppearance') },
   { id: 'about', label: t('sectionAbout') }
@@ -71,6 +79,28 @@ const themeOptions = computed(() => [
   { value: 'light' as const, label: t('themeLight') },
   { value: 'system' as const, label: t('themeSystem') }
 ])
+
+// "Translate into": the browser language first, then the other target languages (ADR 0011).
+const uiLanguage = browser.i18n.getUILanguage()
+const browserLanguage = primaryLanguage(uiLanguage)
+const targetOptions = computed(() => [
+  {
+    value: AUTO_TARGET,
+    label: t(
+      'targetBrowserLanguage',
+      languageName(browserLanguage ?? uiLanguage, uiLanguage)
+    )
+  },
+  ...TARGET_LANGUAGES.filter(
+    (tag) => tag !== browserLanguage || tag === settings.value?.targetLanguage
+  ).map((tag) => ({ value: tag, label: languageName(tag, uiLanguage) }))
+])
+
+const setTarget = (value: string): Promise<void> =>
+  update((current) => ({
+    ...current,
+    targetLanguage: value as TargetSetting
+  }))
 
 const previewColor = computed(
   () =>
@@ -311,6 +341,32 @@ const changeShortcut = async (): Promise<void> => {
               @update:model-value="setField('floatingButton', $event)"
             />
           </div>
+        </section>
+
+        <section
+          id="translation"
+          class="dw-card"
+          aria-labelledby="dw-translation-title"
+        >
+          <h2 id="dw-translation-title" class="dw-card__title">
+            {{ t('sectionTranslation') }}
+          </h2>
+          <label class="dw-field dw-field--narrow">
+            {{ t('translateInto') }}
+            <select
+              class="dw-select"
+              :value="settings.targetLanguage"
+              @change="setTarget(($event.target as HTMLSelectElement).value)"
+            >
+              <option
+                v-for="option in targetOptions"
+                :key="option.value"
+                :value="option.value"
+              >
+                {{ option.label }}
+              </option>
+            </select>
+          </label>
         </section>
 
         <section id="sites" class="dw-card" aria-labelledby="dw-sites-title">
@@ -639,6 +695,10 @@ const changeShortcut = async (): Promise<void> => {
   gap: var(--dw-space-1);
   font-size: var(--dw-font-size-label);
   font-weight: var(--dw-font-weight-medium);
+}
+
+.dw-field--narrow {
+  max-width: 20rem;
 }
 
 .dw-field__row {

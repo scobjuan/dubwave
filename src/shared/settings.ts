@@ -1,5 +1,10 @@
 import { browser } from 'wxt/browser'
 
+import {
+  AUTO_TARGET,
+  TARGET_LANGUAGES,
+  type TargetSetting
+} from '@/shared/languages'
 import { isValidHost } from '@/shared/sites'
 
 /** Interface theme (ADR 0023): dark by default. */
@@ -18,6 +23,8 @@ export interface SubtitleSettings {
 export interface Settings {
   theme: Theme
   subtitles: SubtitleSettings
+  /** Language to translate into: the browser language or a chosen one (ADR 0011). */
+  targetLanguage: TargetSetting
   floatingButton: boolean
   announce: boolean
   alwaysOnSites: string[]
@@ -39,6 +46,7 @@ export const DEFAULT_SETTINGS: Settings = {
     background: 80,
     position: 'bottom'
   },
+  targetLanguage: AUTO_TARGET,
   floatingButton: true,
   announce: false,
   alwaysOnSites: []
@@ -90,6 +98,11 @@ export function parseSettings(raw: unknown): Settings {
       background: percent(subs.background, defaults.background),
       position: pick(subs.position, ['bottom', 'top'], defaults.position)
     },
+    targetLanguage: pick<TargetSetting>(
+      input.targetLanguage,
+      [AUTO_TARGET, ...TARGET_LANGUAGES],
+      DEFAULT_SETTINGS.targetLanguage
+    ),
     floatingButton: flag(input.floatingButton, DEFAULT_SETTINGS.floatingButton),
     announce: flag(input.announce, DEFAULT_SETTINGS.announce),
     alwaysOnSites: [

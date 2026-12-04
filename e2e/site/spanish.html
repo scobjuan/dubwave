@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Spanish track fixture</title>
+  </head>
+  <body>
+    <main>
+      <h1>Spanish track fixture</h1>
+      <video id="video" src="sync.webm" width="640" height="360" controls preload="auto">
+        <track kind="subtitles" srclang="es" label="Español" src="sync.es.vtt" default />
+      </video>
+      <p>
+        The timing sample with Spanish subtitles. The e2e build treats Spanish to English as a
+        pair that needs a one-time download, to show the download card.
+      </p>
+    </main>
+  </body>
+</html>

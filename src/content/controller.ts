@@ -2,7 +2,10 @@ import { TextTrackSource } from '@/adapters/text-track-source'
 import { VideoFinder } from '@/detect/video-finder'
 import { Layer } from '@/overlay/layer'
 import type { FrameStatus } from '@/shared/frame-api'
+import { primaryLanguage, resolveTarget } from '@/shared/languages'
 import { isAlwaysOn, type Settings } from '@/shared/settings'
+
+import { DownloadOffer, type OfferDeps } from './download-offer'
 
 /** Options of the {@link Controller}. */
 export interface ControllerOptions {
@@ -12,26 +15,52 @@ export interface ControllerOptions {
   host: string | null
   /** Accessible name of the floating button. */
   buttonLabel: string
+  /** Availability question, model download and interface language (download card). */
+  translation: OfferDeps
   /** Called after the frame state (videos or on/off) changes. */
   onChange?: () => void
 }
 
-/** One video with its layer and subtitle source. */
+/** One video with its layer, subtitle source and download offer. */
 class VideoSession {
   readonly layer: Layer
   private readonly source: TextTrackSource
+  private readonly offer: DownloadOffer
   private reading = false
+  private lang: string | null = null
 
   constructor(
     video: HTMLVideoElement,
-    settings: Settings,
+    private settings: Settings,
     label: string,
-    onToggle: () => void
+    onToggle: () => void,
+    private readonly translation: OfferDeps
   ) {
-    this.layer = new Layer({ video, settings, label, onToggle })
-    this.source = new TextTrackSource(video, ({ text }) => {
-      // Phase 3 adds the translation; until then the source line is the main line.
+    this.layer = new Layer({
+      video,
+      settings,
+      label,
+      onToggle,
+      card: {
+        onDownload: () => {
+          this.offer.download()
+        },
+        onDismiss: () => {
+          this.offer.dismiss()
+        },
+        onRetry: () => {
+          this.offer.download()
+        }
+      }
+    })
+    this.offer = new DownloadOffer(this.layer.card, translation)
+    this.source = new TextTrackSource(video, ({ text, lang }) => {
+      // The translation is wired in a later step; until then the source line is the main line.
       this.layer.show({ text, original: text })
+      if (lang !== this.lang) {
+        this.lang = lang
+        this.refreshOffer()
+      }
     })
   }
 
@@ -40,6 +69,23 @@ class VideoSession {
     if (active && !this.reading) this.source.start()
     if (!active && this.reading) this.source.stop()
     this.reading = active
+    this.refreshOffer()
+  }
+
+  applySettings(settings: Settings): void {
+    this.settings = settings
+    this.layer.applySettings(settings)
+    this.refreshOffer()
+  }
+
+  /** Offers a download when the track language and the target language need one. */
+  private refreshOffer(): void {
+    const source = this.reading && this.lang ? primaryLanguage(this.lang) : null
+    const target = resolveTarget(
+      this.settings.targetLanguage,
+      this.translation.uiLanguage
+    )
+    void this.offer.update(source && target ? { source, target } : null)
   }
 
   destroy(): void {
@@ -114,7 +160,7 @@ export class Controller {
     const wasOn = isAlwaysOn(this.settings, this.options.host)
     this.settings = settings
     for (const session of this.sessions.values())
-      session.layer.applySettings(settings)
+      session.applySettings(settings)
     if (!wasOn && isAlwaysOn(settings, this.options.host)) this.setActive(true)
   }
 
@@ -134,7 +180,8 @@ export class Controller {
         this.options.buttonLabel,
         () => {
           this.toggle()
-        }
+        },
+        this.options.translation
       )
       this.sessions.set(video, session)
       session.setActive(this.active)

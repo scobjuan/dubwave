@@ -1,0 +1,134 @@
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  type Mock,
+  vi
+} from 'vitest'
+
+import {
+  type CardActions,
+  DownloadCard,
+  READY_MS
+} from '@/overlay/download-card'
+
+import { mockI18n } from './support/i18n'
+
+describe('DownloadCard', () => {
+  let actions: { [K in keyof CardActions]: Mock<() => void> }
+  let card: DownloadCard
+
+  const q = (selector: string): HTMLElement => {
+    const found = card.element.querySelector<HTMLElement>(selector)
+    if (!found) throw new Error(`missing ${selector}`)
+    return found
+  }
+  const buttons = () => [
+    ...card.element.querySelectorAll<HTMLButtonElement>('button')
+  ]
+  const visibleButtons = () =>
+    buttons()
+      .filter((button) => !button.hidden)
+      .map((button) => button.textContent)
+
+  beforeEach(() => {
+    mockI18n('en')
+    actions = {
+      onDownload: vi.fn<() => void>(),
+      onDismiss: vi.fn<() => void>(),
+      onRetry: vi.fn<() => void>()
+    }
+    card = new DownloadCard(document, actions)
+    document.body.append(card.element)
+  })
+
+  afterEach(() => {
+    card.destroy()
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+    document.body.replaceChildren()
+  })
+
+  it('starts hidden and asks before downloading', () => {
+    expect(card.element.hidden).toBe(true)
+    expect(card.element.getAttribute('role')).toBe('group')
+    card.show({ kind: 'ask', from: 'Spanish', to: 'English' })
+    expect(card.element.hidden).toBe(false)
+    expect(q('.dw-dl__title').textContent).toBe(
+      'Spanish → English needs a one-time download'
+    )
+    expect(q('.dw-dl__progress').hidden).toBe(true)
+    expect(visibleButtons()).toEqual(['Download', 'Not now'])
+    buttons()[0]?.click()
+    buttons()[1]?.click()
+    expect(actions.onDownload).toHaveBeenCalledOnce()
+    expect(actions.onDismiss).toHaveBeenCalledOnce()
+    expect(actions.onRetry).not.toHaveBeenCalled()
+  })
+
+  it('keeps its clicks away from the page', () => {
+    const onPage = vi.fn()
+    document.body.addEventListener('click', onPage)
+    card.show({ kind: 'ask', from: 'Spanish', to: 'English' })
+    buttons()[0]?.click()
+    expect(onPage).not.toHaveBeenCalled()
+  })
+
+  it('shows progress and announces it every 25%', () => {
+    const show = (fraction: number) => {
+      card.show({
+        kind: 'downloading',
+        from: 'Spanish',
+        to: 'English',
+        fraction
+      })
+    }
+    show(0.1)
+    expect(q('.dw-dl__title').textContent).toBe('Downloading Spanish → English')
+    expect(q('.dw-dl__progress').getAttribute('aria-valuenow')).toBe('10')
+    expect(q('.dw-dl__bar').style.width).toBe('10%')
+    expect(visibleButtons()).toEqual([])
+    expect(q('.dw-dl__live').textContent).toBe('')
+    show(0.3)
+    expect(q('.dw-dl__live').textContent).toBe('Download 25% complete')
+    show(0.4)
+    expect(q('.dw-dl__live').textContent).toBe('Download 25% complete')
+    show(1.5)
+    expect(q('.dw-dl__progress').getAttribute('aria-valuenow')).toBe('100')
+    expect(q('.dw-dl__live').textContent).toBe('Download 100% complete')
+    // The primary button does nothing while a download runs.
+    buttons()[0]?.click()
+    expect(actions.onDownload).not.toHaveBeenCalled()
+  })
+
+  it('says it is ready and closes by itself', () => {
+    vi.useFakeTimers()
+    card.show({ kind: 'ready' })
+    expect(q('.dw-dl__title').textContent).toBe('Ready. Translating now.')
+    expect(q('.dw-dl__live').textContent).toBe('Ready. Translating now.')
+    vi.advanceTimersByTime(READY_MS)
+    expect(card.current).toEqual({ kind: 'hidden' })
+    expect(card.element.hidden).toBe(true)
+  })
+
+  it('offers to try again after a failure', () => {
+    card.show({ kind: 'failed' })
+    expect(card.element.classList.contains('dw-dl--failed')).toBe(true)
+    expect(q('.dw-dl__title').textContent).toBe('Download failed')
+    expect(q('.dw-dl__text').textContent).toContain('Check your connection')
+    expect(visibleButtons()).toEqual(['Try again', 'Not now'])
+    buttons()[0]?.click()
+    expect(actions.onRetry).toHaveBeenCalledOnce()
+  })
+
+  it('is translated', () => {
+    mockI18n('es')
+    card.show({ kind: 'ask', from: 'Inglés', to: 'Español' })
+    expect(q('.dw-dl__title').textContent).toBe(
+      'Inglés → Español necesita una descarga única'
+    )
+    expect(visibleButtons()).toEqual(['Descargar', 'Ahora no'])
+  })
+})
