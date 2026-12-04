@@ -34,14 +34,16 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
   first download needs a click), ADR 0028 (Bergamot: Mozilla CDN, pinned SHA-256, zstd plus a
   bundled decoder, engine shipped in the extension; engine run verified with the owner's OK).
   Built: `TranslationEngine`, fake engine (e2e build only), validated messages, translation host
-  (offscreen document on Chromium, background page on Firefox), `offscreen` permission. No real
-  engine yet: production builds answer `unavailable`. Not wired to the subtitle layer yet.
+  (offscreen document on Chromium, background page on Firefox), `offscreen` permission, browser
+  Translator engine (production default) and `downloadPair` for click handlers; checked by hand
+  in Chromium 157. Not wired to any UI or to the subtitle layer yet.
 
 ## Next steps (max 20)
 
-1. Report the translation host to the owner and ask for the next step. Candidates, in plan
-   order: the browser Translator engine (with the download card click, ADR 0027), the Bergamot
-   engine and model manager (ADR 0028), the lookahead pipeline and cache, wiring to the layer.
+1. Download card (agreed with the engine step): it needs a language pair, so ask the owner how
+   far to go first: target-language setting (ADR 0011, default browser language), source from
+   the track language, availability query message, the card in the layer (approved mockup).
+   Then Bergamot (ADR 0028), lookahead pipeline and cache, wiring to the layer.
    Owner asked to stay strictly within the agreed task.
 2. Onboarding (Phase 7) offers "Allow on all sites" (ADR 0021); until then it lives in settings.
 3. Spikes still open: Firefox e2e with Playwright, YouTube volume reset (Phase 4/5).
@@ -81,7 +83,8 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
   the popup, shortcut link, every fullscreen). Owner asked for an icon per toolbar theme before
   Phase 3: light icon for dark Firefox toolbars (ADR 0026). Phase 3 spikes: ADR 0027 accepted,
   ADR 0028 accepted after the owner-approved engine run. Translation host and engine interface
-  built (fake engine in e2e); make check and 17 e2e green. Next: "Next steps" 1.
+  built (fake engine in e2e), then the browser Translator engine; make check and 17 e2e green.
+  Next: "Next steps" 1.
 
 ## ADR index
 
