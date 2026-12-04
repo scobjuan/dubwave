@@ -25,6 +25,8 @@ that become false. Format: `path` `signature` - purpose.
 - `overlay/native-fallback.ts` `NativeFallback(video)` - Dubwave's own native text track, used only while the `<video>` element itself is fullscreen and the top layer is unavailable (ADR 0025); `shared/own-tracks.ts` `markOwnTrack`, `isOwnTrack` - sources must skip Dubwave's tracks.
 - `content/controller.ts` `Controller` and `content/start.ts` `startDubwave(win)`, `topHost(win)` - per-frame engine and its safe start.
 - `background/registration.ts` `syncContentScripts()`, `grantedOrigins()` and `background/commands.ts` `handleCommand`, `TOGGLE_COMMAND`.
+- `translate/engine.ts` `TranslationEngine`, `LanguagePair`, `Availability`; `translate/fake-engine.ts` `FakeEngine` (`[target] line`, e2e build only); `translate/host.ts` `TranslationHost(engines).handle(raw, type)`, `defaultEngines()`; `translate/host-listener.ts` `hostListener(host)` (offscreen side).
+- `translate/messages.ts` `TRANSLATE`, `HOST_TRANSLATE`, `parsePair`, `parseTranslateRequest`, `parseTranslateResponse`, `MAX_BATCH`, `MAX_TEXT` - the only way to ask for a translation; `background/translation.ts` `onTranslateMessage`, `routeTranslate`, `ensureOffscreen`, `hasOffscreen` (ADR 0027).
 - `ui/composables/use-settings.ts` `useSettings(doc)` - reactive settings for Vue pages, applies the theme; `ui/site-access.ts` permission helpers; `ui/components/DwSwitch.vue`, `DwSegmented.vue` - accessible switch and radio group.
 
 ### Tests and e2e
@@ -74,6 +76,10 @@ that become false. Format: `path` `signature` - purpose.
 - Media seeking needs a server with HTTP byte ranges; without them `currentTime` snaps back to 0.
 - Known limit: a shadow root attached later to an element already in the page, with no other DOM change, is not rescanned.
 - Native video controls make the `<video>` element itself fullscreen; normal page content is drawn under it, but an element shown with `showPopover()` after it entered fullscreen goes above it in the top layer (closed shadow roots too; Chromium and Firefox). The layer does that (ADR 0025); hide and show again on each `fullscreenchange` to stay topmost. Container fullscreen (most sites) keeps the layer. Playwright `dblclick` on a `<video controls>` enters that native fullscreen. State that depends on fullscreen must be checked when a component starts, not only on `fullscreenchange` (Dubwave can be injected mid-fullscreen).
+- Translator API (ADR 0027): first download of a pair needs a click in a window (extension page or content script); right after browser start `create()` may throw `NotSupportedError` for a few seconds. Playwright disables component updates, so real models never download in e2e (drop `--disable-component-update` and `--disable-background-networking` from `ignoreDefaultArgs` to try by hand).
+- `i18n.detectLanguage` is wrong on one short line and reliable on five or more joined lines; `LanguageDetector` is unavailable in Chromium builds.
+- Neither Chromium nor Firefox supports `DecompressionStream('zstd')` (Bergamot models are zstd, ADR 0028).
+- Per-browser entrypoints: `<meta name="manifest.exclude" content="['firefox']" />` in an HTML entrypoint (used by the offscreen document).
 - Reproduce owner bugs with the owner's browser binary: Playwright takes `executablePath: '/usr/bin/chromium'`.
 - E2E that only checks a DOM or track state can pass while the owner sees something else: check what is drawn (`:popover-open`, visibility, a screenshot when in doubt).
 - Manual checks need fixtures with long, continuous cues and sound: a 4 s clip made a working fullscreen look broken.
