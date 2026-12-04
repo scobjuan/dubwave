@@ -26,24 +26,25 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
   (ADR 0025; native track only as fallback), confirmed by the owner on 2026-12-03. Owner runs
   Arch Linux Chromium 157. Firefox manual run passed on 2026-12-03: site permission from the
   popup, "Change shortcut" link, fullscreen (plain, player, video element) and Alt+Shift+U.
-- Firefox toolbar icon per theme (ADR 0026): light icon in `public/icon-light/` on dark toolbars.
+- Firefox toolbar icon per theme (ADR 0026), confirmed by the owner on 2026-12-03.
 
 ## In progress (max 10)
 
-- Nothing.
+- Phase 3 spikes. Done: ADR 0027 (Translator API: translation host in offscreen/background page,
+  first download needs a click). ADR 0028 (Bergamot) is proposed: source, license (MPL-2.0), sizes
+  and hashes confirmed; engine run with the models not verified (blocked: runs downloaded code).
 
 ## Next steps (max 20)
 
-1. Owner checks the Firefox toolbar icon with a dark and a light theme (`make run-firefox`,
-   about:addons > Themes). Then ask, in Spanish, for the go-ahead for Phase 3 (translation).
-2. Phase 3 starts with the spikes: Translator API reachability (offscreen document vs content
-   script), Bergamot model source and license; each ends in an ADR.
-3. Onboarding (Phase 7) offers "Allow on all sites" (ADR 0021); until then it lives in settings.
-4. Spikes still open: Firefox e2e with Playwright, YouTube volume reset (Phase 4/5).
+1. Owner decides on ADR 0028: approve the engine test run (Node, Mozilla's MPL-2.0 glue and WASM,
+   scratchpad only), download from Mozilla's CDN, zstd decoder. Then accept the ADR and start
+   the engine interface (`TranslationEngine`, fake engine for e2e) and the translation host.
+2. Onboarding (Phase 7) offers "Allow on all sites" (ADR 0021); until then it lives in settings.
+3. Spikes still open: Firefox e2e with Playwright, YouTube volume reset (Phase 4/5).
 
 ## Blockers and waiting on owner (max 10)
 
-- Owner check of the Firefox theme icons, then the go-ahead for Phase 3.
+- Owner decisions on ADR 0028 (engine test run, model source, compressed download).
 
 ## Open questions (max 10)
 
@@ -74,7 +75,8 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
   Firefox 159); implemented (ADR 0025), e2e now checks the top layer. make check and 15 e2e green.
   Owner re-tested and confirmed it works, then passed a full Firefox manual run (permissions from
   the popup, shortcut link, every fullscreen). Owner asked for an icon per toolbar theme before
-  Phase 3: light icon for dark Firefox toolbars (ADR 0026). Next: "Next steps" 1.
+  Phase 3: light icon for dark Firefox toolbars (ADR 0026). Phase 3 spikes: ADR 0027 accepted,
+  ADR 0028 proposed. Next: "Next steps" 1.
 
 ## ADR index
 
