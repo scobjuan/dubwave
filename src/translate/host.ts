@@ -1,3 +1,4 @@
+import { BrowserTranslatorEngine } from './browser-engine'
 import type { TranslationEngine } from './engine'
 import { FakeEngine } from './fake-engine'
 import {
@@ -7,12 +8,14 @@ import {
 } from './messages'
 
 /**
- * Engines of this build, in order of preference. The e2e build uses only the fake engine; the
- * browser Translator API and Bergamot engines join this list in later steps (ADR 0004).
+ * Engines of this build, in order of preference: the browser Translator API, then Bergamot in a
+ * later step (ADR 0004). The e2e build uses only the fake engine, so tests never download models.
  * @returns the engines
  */
 export function defaultEngines(): TranslationEngine[] {
-  return import.meta.env.MODE === 'e2e' ? [new FakeEngine()] : []
+  return import.meta.env.MODE === 'e2e'
+    ? [new FakeEngine()]
+    : [new BrowserTranslatorEngine()]
 }
 
 /**
