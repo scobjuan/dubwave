@@ -1,7 +1,7 @@
 ---
 id: 0028
 title: Bergamot model source, license, size and engine build
-status: proposed
+status: accepted
 date: 2026-12-03
 ---
 
@@ -28,10 +28,15 @@ ADR 0004 asked a spike to confirm the Bergamot model source, size and license. F
   `mozilla/translations` v0.6.0, revision `eea6e5a8`) and loads `bergamot-translator.wasm`
   (4.96 MB, `translations-wasm` collection) at run time. The store rules and ADR 0017 forbid
   remotely loaded code, so the WASM must ship inside the extension.
-- Not yet verified: that this engine build translates with these models outside Firefox. The
-  test run was stopped because it executes downloaded code; it needs the owner's approval.
+- Verified with the owner's approval: this engine build, run once in Node (scratchpad only, the
+  glue in a `vm` context without network, file or process access), translated with the en-es
+  v3.0 files and Firefox's worker options. Five subtitle lines came out right (for example "I
+  think we should leave before it gets dark." as "Creo que deberíamos irnos antes de que
+  anochezca."); engine start 94 ms, model load 277 ms, the five lines 1.3 s on one thread.
 
-## Decision (proposed)
+## Decision
+
+Approved by the owner on 2026-12-03.
 
 - Models are data downloaded on demand from Mozilla's CDN after a click (approved download card),
   from a pinned list in the extension (pair, file type, URL, size, SHA-256), verified before use

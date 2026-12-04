@@ -30,21 +30,21 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 
 ## In progress (max 10)
 
-- Phase 3 spikes. Done: ADR 0027 (Translator API: translation host in offscreen/background page,
-  first download needs a click). ADR 0028 (Bergamot) is proposed: source, license (MPL-2.0), sizes
-  and hashes confirmed; engine run with the models not verified (blocked: runs downloaded code).
+- Phase 3. Spikes done: ADR 0027 (Translator API: translation host in offscreen/background page,
+  first download needs a click), ADR 0028 (Bergamot: Mozilla CDN, pinned SHA-256, zstd plus a
+  bundled decoder, engine shipped in the extension; engine run verified with the owner's OK).
 
 ## Next steps (max 20)
 
-1. Owner decides on ADR 0028: approve the engine test run (Node, Mozilla's MPL-2.0 glue and WASM,
-   scratchpad only), download from Mozilla's CDN, zstd decoder. Then accept the ADR and start
-   the engine interface (`TranslationEngine`, fake engine for e2e) and the translation host.
+1. Report the spikes to the owner and confirm the next step: the engine interface
+   (`TranslationEngine`, fake engine for e2e) and the translation host (ADR 0027). Owner asked to
+   stay strictly within the agreed task.
 2. Onboarding (Phase 7) offers "Allow on all sites" (ADR 0021); until then it lives in settings.
 3. Spikes still open: Firefox e2e with Playwright, YouTube volume reset (Phase 4/5).
 
 ## Blockers and waiting on owner (max 10)
 
-- Owner decisions on ADR 0028 (engine test run, model source, compressed download).
+- Nothing.
 
 ## Open questions (max 10)
 
@@ -76,7 +76,7 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
   Owner re-tested and confirmed it works, then passed a full Firefox manual run (permissions from
   the popup, shortcut link, every fullscreen). Owner asked for an icon per toolbar theme before
   Phase 3: light icon for dark Firefox toolbars (ADR 0026). Phase 3 spikes: ADR 0027 accepted,
-  ADR 0028 proposed. Next: "Next steps" 1.
+  ADR 0028 accepted after the owner-approved engine run. Next: "Next steps" 1.
 
 ## ADR index
 
