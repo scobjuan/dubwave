@@ -37,7 +37,14 @@ export default defineConfig({
     description: '__MSG_extDescription__',
     default_locale: 'en',
     homepage_url: 'https://scobjuan.github.io/dubwave/',
-    permissions: ['storage', 'scripting', 'activeTab'],
+    // `offscreen` hosts the translation engines on Chromium; Firefox uses its background page
+    // (ADR 0027).
+    permissions: [
+      'storage',
+      'scripting',
+      'activeTab',
+      ...(browser === 'firefox' ? [] : ['offscreen'])
+    ],
     optional_host_permissions: ['<all_urls>'],
     // The e2e build may run on the local fixture server without a permission prompt.
     host_permissions: mode === 'e2e' ? [E2E_ORIGIN] : [],

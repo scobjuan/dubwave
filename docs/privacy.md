@@ -1,6 +1,6 @@
 # Privacy policy
 
-Last updated: 2026-12-02
+Last updated: 2026-12-03
 
 Dubwave is built so that your data never leaves your device.
 
@@ -13,7 +13,8 @@ Dubwave is built so that your data never leaves your device.
   the settings page or in your browser at any time.
 - **Where it is processed.** Translation and speech run on your device, using the
   translator and voices of your browser and operating system or language models that
-  Dubwave downloads once and stores locally.
+  Dubwave downloads once and stores locally. On Chromium browsers the translation runs in a
+  hidden page of the extension (the "offscreen" permission), never inside the sites you visit.
 - **What it stores.** Your settings and per-site preferences (synchronized by your browser
   if you enabled browser sync), a local cache of translations and the downloaded models.
   You can clear them from the settings page or by removing the extension.

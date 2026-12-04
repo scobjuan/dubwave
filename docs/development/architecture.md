@@ -26,6 +26,16 @@ are recorded in `.agents/decisions/`.
   and a light one that Firefox shows on dark toolbars (`action.theme_icons`, ADR 0026).
 - Approved mockups live in `docs/design/` (see its README).
 
+## Translation host
+
+Translation runs in one place per browser (ADR 0027): content scripts and extension pages send
+`dubwave:translate` requests (`src/translate/messages.ts`, validated on arrival) to the
+background (`src/background/translation.ts`). On Chromium it opens the offscreen document once
+and forwards each request as `dubwave:host-translate`; on Firefox it answers in the background
+page. The `TranslationHost` (`src/translate/host.ts`) picks the first engine that has the
+language pair available. The e2e build has only a fake engine that prefixes each line with the
+target language; the browser Translator API and Bergamot engines come next.
+
 ## Pipeline
 
 1. A site adapter turns the subtitles of the video into normalized cues
