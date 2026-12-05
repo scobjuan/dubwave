@@ -54,7 +54,7 @@ export class IndexedDbFileStore implements FileStore {
   /**
    * @param factory - IndexedDB of this context (replaced in tests)
    */
-  constructor(private readonly factory: IDBFactory = indexedDB) {}
+  constructor(private readonly factory: IDBFactory = globalThis.indexedDB) {}
 
   async has(key: string): Promise<boolean> {
     return (await this.run('readonly', (store) => store.count(key))) > 0

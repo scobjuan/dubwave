@@ -14,6 +14,7 @@ import {
   type ModelFileEntry,
   type PairModel
 } from '@/translate/bergamot/models'
+import type { DownloadProgress } from '@/translate/engine'
 
 /** A tiny real zstd file (`zstd -19`) and what it holds. */
 const ZSTD_SAMPLE = Uint8Array.from(
@@ -202,17 +203,26 @@ describe('ModelManager', () => {
     const store = new MemoryStore()
     const deps = fakeDeps()
     const manager = new ModelManager(store, deps, models)
-    const progress: number[] = []
-    await manager.download(pair, (fraction) => progress.push(fraction))
+    expect(await manager.missingBytes(pair)).toBe(9)
+    const progress: DownloadProgress[] = []
+    await manager.download(pair, (step) => progress.push(step))
     expect(deps.urls).toEqual([
       `${MODEL_CDN}files/model.enes.intgemm.alphas.bin.zst`,
       `${MODEL_CDN}files/lex.enes.zst`,
       `${MODEL_CDN}files/vocab.spm.zst`
     ])
-    expect(progress[0]).toBe(0)
-    expect(progress.at(-1)).toBe(1)
-    expect(progress).toEqual([...progress].sort((a, b) => a - b))
+    // Bytes first (two per chunk), then the check of every file.
+    expect(progress).toEqual([
+      { phase: 'download', loaded: 0, total: 9 },
+      { phase: 'download', loaded: 2, total: 9 },
+      { phase: 'download', loaded: 4, total: 9 },
+      { phase: 'download', loaded: 6, total: 9 },
+      { phase: 'download', loaded: 8, total: 9 },
+      { phase: 'download', loaded: 9, total: 9 },
+      { phase: 'check' }
+    ])
     expect(store.files.size).toBe(3)
+    expect(await manager.missingBytes(pair)).toBe(0)
     expect(await manager.isStored(pair)).toBe(true)
     const { files, precision } = await manager.read(pair)
     expect(precision).toBe('int8shiftAlphaAll')
@@ -231,10 +241,13 @@ describe('ModelManager', () => {
     expect(deps.urls).toEqual([`${MODEL_CDN}files/model.esen.intgemm8.bin.zst`])
     expect((await manager.read(reverse)).precision).toBe('int8shiftAll')
     deps.urls.length = 0
-    const progress: number[] = []
-    await manager.download(reverse, (fraction) => progress.push(fraction))
+    const progress: DownloadProgress[] = []
+    await manager.download(reverse, (step) => progress.push(step))
     expect(deps.urls).toEqual([])
-    expect(progress).toEqual([0, 1])
+    expect(progress).toEqual([
+      { phase: 'download', loaded: 0, total: 0 },
+      { phase: 'check' }
+    ])
   })
 
   it('stores a file shared by two kinds of the same pair once', async () => {
@@ -382,18 +395,28 @@ describe('ModelManager', () => {
     ).toBe('aborted')
     const during = new AbortController()
     const store = new MemoryStore()
-    const progress: number[] = []
     const cancelling = new ModelManager(store, fakeDeps(), models)
     const result = cancelling.download(
       pair,
-      (fraction) => {
-        progress.push(fraction)
-        if (fraction > 0) during.abort()
+      (step) => {
+        if (step.phase === 'download' && step.loaded > 0) during.abort()
       },
       during.signal
     )
     expect(await failure(result)).toBe('aborted')
     expect(store.files.size).toBe(0)
+    // Cancelled while checking: nothing is stored either.
+    const checking = new AbortController()
+    const late = new MemoryStore()
+    const lateResult = new ModelManager(late, fakeDeps(), models).download(
+      pair,
+      (step) => {
+        if (step.phase === 'check') checking.abort()
+      },
+      checking.signal
+    )
+    expect(await failure(lateResult)).toBe('aborted')
+    expect(late.files.size).toBe(0)
     // A fetch that rejects because of the abort is reported as aborted too.
     const aborted = new AbortController()
     const deps = fakeDeps()

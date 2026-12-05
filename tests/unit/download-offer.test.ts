@@ -3,9 +3,11 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   type CardView,
   DownloadOffer,
+  formatMegabytes,
   type OfferDeps
 } from '@/content/download-offer'
 import type { CardState } from '@/overlay/download-card'
+import type { DownloadProgress } from '@/translate/engine'
 import type { AvailabilityResponse } from '@/translate/messages'
 
 const esEn = { source: 'es', target: 'en' }
@@ -32,11 +34,11 @@ const setup = (
 ) => {
   const card = fakeCard()
   let finish: (ok: boolean) => void = () => undefined
-  let progress: (fraction: number) => void = () => undefined
+  let progress: (step: DownloadProgress) => void = () => undefined
   const deps = {
     ask: vi.fn<OfferDeps['ask']>(() => Promise.resolve(answer)),
     download: vi.fn<OfferDeps['download']>(
-      (_pair, onProgress) =>
+      (_pair, _plan, onProgress) =>
         new Promise<void>((resolve, reject) => {
           progress = onProgress
           finish = (ok) => {
@@ -57,7 +59,10 @@ const setup = (
       return new Promise((resolve) => setTimeout(resolve, 0))
     },
     progress: (fraction: number) => {
-      progress(fraction)
+      progress({ phase: 'download', loaded: fraction, total: 1 })
+    },
+    step: (value: DownloadProgress) => {
+      progress(value)
     }
   }
 }
@@ -110,7 +115,12 @@ describe('DownloadOffer', () => {
     offer.download()
     offer.download()
     expect(deps.download).toHaveBeenCalledOnce()
-    expect(deps.download).toHaveBeenCalledWith(esEn, expect.any(Function))
+    expect(deps.download).toHaveBeenCalledWith(
+      esEn,
+      { where: 'page' },
+      expect.any(Function),
+      expect.any(AbortSignal)
+    )
     progress(0.5)
     expect(card.current).toEqual({
       kind: 'downloading',
@@ -167,11 +177,112 @@ describe('DownloadOffer', () => {
     expect(card.current).toEqual({ kind: 'hidden' })
   })
 
-  it('needs a pair to download or dismiss', () => {
+  it('needs a pair to download, cancel or dismiss', () => {
     const { card, deps, offer } = setup()
     offer.download()
+    offer.cancel()
     offer.dismiss()
     expect(deps.download).not.toHaveBeenCalled()
     expect(card.current).toEqual({ kind: 'hidden' })
+  })
+
+  const host: AvailabilityResponse = {
+    ok: true,
+    availability: 'downloadable',
+    download: { where: 'host', bytes: 24_122_452 }
+  }
+
+  it('shows the size of a local model download, its megabytes and the check', async () => {
+    const { card, deps, offer, step, finish } = setup(host)
+    await offer.update(esEn)
+    expect(card.current).toEqual({
+      kind: 'ask',
+      from: 'Spanish',
+      to: 'English',
+      size: '24'
+    })
+    offer.download()
+    expect(deps.download).toHaveBeenCalledWith(
+      esEn,
+      { where: 'host', bytes: 24_122_452 },
+      expect.any(Function),
+      expect.any(AbortSignal)
+    )
+    expect(card.current).toEqual({
+      kind: 'downloading',
+      from: 'Spanish',
+      to: 'English',
+      fraction: 0,
+      sizes: { loaded: '0.0', total: '24' }
+    })
+    step({ phase: 'download', loaded: 16_100_000, total: 24_122_452 })
+    expect(card.current).toMatchObject({
+      sizes: { loaded: '16.1', total: '24' }
+    })
+    step({ phase: 'download', loaded: 0, total: 0 })
+    expect(card.current).toMatchObject({ fraction: 0 })
+    step({ phase: 'check' })
+    expect(card.current).toEqual({ kind: 'checking' })
+    await finish(true)
+    expect(card.current).toEqual({ kind: 'ready' })
+  })
+
+  it('cancels a local model download and offers it again', async () => {
+    const { card, deps, offer, step, finish } = setup(host)
+    await offer.update(esEn)
+    offer.download()
+    const [, , , signal] = deps.download.mock.calls[0] ?? []
+    offer.cancel()
+    expect(signal?.aborted).toBe(true)
+    expect(card.current).toMatchObject({ kind: 'ask', size: '24' })
+    // Late progress and the rejection of the cancelled download change nothing.
+    step({ phase: 'check' })
+    await finish(false)
+    expect(card.current).toMatchObject({ kind: 'ask' })
+    offer.cancel()
+    expect(deps.download).toHaveBeenCalledOnce()
+  })
+
+  it('keeps a new download when the cancelled one ends later', async () => {
+    const { card, deps, offer, step } = setup(host)
+    await offer.update(esEn)
+    let endFirst: () => void = () => undefined
+    deps.download.mockImplementationOnce(
+      () =>
+        new Promise<void>((_resolve, reject) => {
+          endFirst = () => {
+            reject(new Error('cancelled'))
+          }
+        })
+    )
+    offer.download()
+    offer.cancel()
+    offer.download()
+    expect(deps.download).toHaveBeenCalledTimes(2)
+    step({ phase: 'download', loaded: 1_000_000, total: 24_122_452 })
+    endFirst()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(card.current).toMatchObject({
+      kind: 'downloading',
+      sizes: { loaded: '1.0' }
+    })
+  })
+
+  it('ignores a cancelled download that still finishes', async () => {
+    const { card, offer, finish } = setup(host)
+    await offer.update(esEn)
+    offer.download()
+    offer.cancel()
+    await finish(true)
+    expect(card.current).toMatchObject({ kind: 'ask', size: '24' })
+  })
+})
+
+describe('formatMegabytes', () => {
+  it('uses megabytes of 10^6 bytes in the interface language', () => {
+    expect(formatMegabytes(16_100_000, 'en', 1)).toBe('16.1')
+    expect(formatMegabytes(16_100_000, 'es', 1)).toBe('16,1')
+    expect(formatMegabytes(24_122_452, 'en', 0)).toBe('24')
+    expect(formatMegabytes(1_500_000, 'not a language', 1)).toMatch(/^1[.,]5$/)
   })
 })

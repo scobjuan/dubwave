@@ -339,6 +339,16 @@
     "message": "Tu navegador lo descarga una vez y lo guarda para la próxima.",
     "description": "Download card text when the browser translator needs its language files."
   },
+  "dlAskLocal": {
+    "message": "$SIZE$ MB, se guarda en este dispositivo para la próxima vez.",
+    "description": "Download card text when a local translation model (Bergamot) needs downloading. SIZE is the download size in megabytes.",
+    "placeholders": {
+      "size": {
+        "content": "$1",
+        "example": "24"
+      }
+    }
+  },
   "dlDownload": {
     "message": "Descargar",
     "description": "Download card button that starts the download."
@@ -370,6 +380,32 @@
         "example": "62"
       }
     }
+  },
+  "dlProgressMb": {
+    "message": "$LOADED$ de $TOTAL$ MB",
+    "description": "Progress of a local model download under the bar, in megabytes.",
+    "placeholders": {
+      "loaded": {
+        "content": "$1",
+        "example": "16,1"
+      },
+      "total": {
+        "content": "$2",
+        "example": "24"
+      }
+    }
+  },
+  "dlCancel": {
+    "message": "Cancelar",
+    "description": "Download card button that stops a local model download."
+  },
+  "dlChecking": {
+    "message": "Verificando el modelo",
+    "description": "Download card title while the downloaded model files are verified."
+  },
+  "dlCheckingHint": {
+    "message": "Comprobando que el archivo esté completo y sin cambios.",
+    "description": "Download card text while the downloaded model files are verified."
   },
   "dlProgressAnnounce": {
     "message": "Descarga al $PERCENT$ %",

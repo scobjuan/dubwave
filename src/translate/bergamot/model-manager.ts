@@ -1,6 +1,6 @@
 import { decompress as zstdDecompress } from 'fzstd'
 
-import type { LanguagePair } from '../engine'
+import type { DownloadProgress, LanguagePair } from '../engine'
 import type { ModelSource } from './engine'
 import type { FileStore } from './file-store'
 import {
@@ -134,17 +134,28 @@ export class ModelManager implements ModelSource {
   }
 
   /**
-   * Downloads the files of a pair that are not stored yet. A second call for the same pair while
-   * the first runs joins it (its progress goes to the first caller).
    * @param pair - languages
-   * @param onProgress - downloaded fraction of the missing bytes, from 0 to 1
+   * @returns compressed bytes still to download for the pair (0 when stored); rejects when the
+   *   store cannot be read
+   */
+  async missingBytes(pair: LanguagePair): Promise<number> {
+    const missing = await this.missing(pair)
+    return missing.reduce((sum, file) => sum + file.size, 0)
+  }
+
+  /**
+   * Downloads the files of a pair that are not stored yet, then checks them all and stores them.
+   * A second call for the same pair while the first runs joins it (its progress goes to the first
+   * caller).
+   * @param pair - languages
+   * @param onProgress - bytes received of the missing ones, then the check
    * @param signal - cancels the download
    * @returns a promise that settles once every file is stored; rejects with a
    *   {@link ModelDownloadError}
    */
   download(
     pair: LanguagePair,
-    onProgress: (fraction: number) => void,
+    onProgress: (progress: DownloadProgress) => void,
     signal?: AbortSignal
   ): Promise<void> {
     const key = keyOf(pair)
@@ -157,11 +168,7 @@ export class ModelManager implements ModelSource {
     return job
   }
 
-  private async fetchMissing(
-    pair: LanguagePair,
-    onProgress: (fraction: number) => void,
-    signal: AbortSignal | undefined
-  ): Promise<void> {
+  private async missing(pair: LanguagePair): Promise<ModelFileEntry[]> {
     const model = findModel(pair, this.models)
     if (!model) throw new ModelDownloadError('network')
     const missing: ModelFileEntry[] = []
@@ -170,22 +177,36 @@ export class ModelManager implements ModelSource {
       const seen = missing.some((file) => file.sha256 === entry.sha256)
       if (!seen && !(await this.safeHas(entry.sha256))) missing.push(entry)
     }
+    return missing
+  }
+
+  private async fetchMissing(
+    pair: LanguagePair,
+    onProgress: (progress: DownloadProgress) => void,
+    signal: AbortSignal | undefined
+  ): Promise<void> {
+    const missing = await this.missing(pair)
     const total = missing.reduce((sum, file) => sum + file.size, 0)
     let before = 0
-    onProgress(0)
+    onProgress({ phase: 'download', loaded: 0, total })
+    const fetched: { entry: ModelFileEntry; bytes: Uint8Array }[] = []
     for (const entry of missing) {
       const bytes = await this.fetchFile(entry, signal, (received) => {
-        onProgress((before + received) / total)
+        onProgress({ phase: 'download', loaded: before + received, total })
       })
+      fetched.push({ entry, bytes })
+      before += entry.size
+    }
+    onProgress({ phase: 'check' })
+    for (const { entry, bytes } of fetched) {
       await this.verify(bytes, entry)
+      if (signal?.aborted) throw new ModelDownloadError('aborted')
       try {
         await this.store.put(entry.sha256, ownBuffer(bytes))
       } catch {
         throw new ModelDownloadError('storage')
       }
-      before += entry.size
     }
-    onProgress(1)
   }
 
   private async safeHas(key: string): Promise<boolean> {

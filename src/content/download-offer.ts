@@ -1,7 +1,7 @@
 import type { CardState } from '@/overlay/download-card'
 import { languageName } from '@/shared/languages'
-import type { LanguagePair } from '@/translate/engine'
-import type { AvailabilityResponse } from '@/translate/messages'
+import type { DownloadProgress, LanguagePair } from '@/translate/engine'
+import type { AvailabilityResponse, DownloadPlan } from '@/translate/messages'
 
 /** The part of the download card the offer drives. */
 export interface CardView {
@@ -12,26 +12,58 @@ export interface CardView {
 /** What the offer needs from the outside (replaced in tests). */
 export interface OfferDeps {
   ask: (pair: LanguagePair) => Promise<AvailabilityResponse>
-  /** Starts the download; called synchronously inside the click handler (ADR 0027). */
+  /**
+   * Starts the download the plan names. Called synchronously inside the click handler: a page
+   * download needs the click (ADR 0027). Page downloads report `loaded` as a fraction of a
+   * `total` of 1.
+   */
   download: (
     pair: LanguagePair,
-    onProgress: (fraction: number) => void
+    plan: DownloadPlan,
+    onProgress: (progress: DownloadProgress) => void,
+    signal: AbortSignal
   ) => Promise<void>
-  /** Browser interface language, for the language names. */
+  /** Browser interface language, for language names and numbers. */
   uiLanguage: string
 }
 
 const keyOf = (pair: LanguagePair): string => `${pair.source}>${pair.target}`
 
 /**
+ * Formats a byte count in megabytes (10^6 bytes, as browsers show downloads).
+ * @param bytes - byte count
+ * @param language - interface language
+ * @param decimals - digits after the decimal separator
+ * @returns the number, without unit
+ */
+export function formatMegabytes(
+  bytes: number,
+  language: string,
+  decimals: number
+): string {
+  const options = {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals
+  }
+  try {
+    return new Intl.NumberFormat(language, options).format(bytes / 1e6)
+  } catch {
+    // An unknown language tag: fall back to the default locale.
+    return new Intl.NumberFormat(undefined, options).format(bytes / 1e6)
+  }
+}
+
+/**
  * Offers the one-time model download of a language pair on one video (approved download card,
- * ADR 0027): asks the translation host when the pair changes and shows the card only when the
- * pair needs a download. "Not now" hides it for that pair until the page reloads.
+ * ADR 0027, ADR 0028): asks the translation host when the pair changes and shows the card only
+ * when the pair needs a download. "Not now" hides it for that pair until the page reloads; a
+ * local model download (in the host) shows its size and can be cancelled.
  */
 export class DownloadOffer {
   private pair: LanguagePair | null = null
+  private plan: DownloadPlan = { where: 'page' }
   private readonly dismissed = new Set<string>()
-  private downloading = false
+  private running: AbortController | null = null
 
   /**
    * @param card - the layer's download card
@@ -57,43 +89,86 @@ export class DownloadOffer {
       this.card.show({ kind: 'hidden' })
       return
     }
-    if (this.downloading) return
+    if (this.running) return
     if (this.dismissed.has(keyOf(usable))) {
       this.hideOffer()
       return
     }
     const answer = await this.deps.ask(usable)
     // The pair may have changed, or a download started, while the host answered.
-    if (this.pair !== usable || this.isDownloading()) return
-    if (answer.ok && answer.availability === 'downloadable')
-      this.card.show({ kind: 'ask', ...this.names(usable) })
-    else this.hideOffer()
+    if (this.pair !== usable || this.isRunning()) return
+    if (answer.ok && answer.availability === 'downloadable') {
+      this.plan = answer.download ?? { where: 'page' }
+      this.card.show(this.askState(usable))
+    } else this.hideOffer()
   }
 
   /** Download or Try again clicked. Must run inside the click handler (user gesture). */
   download(): void {
     const pair = this.pair
-    if (!pair || this.downloading) return
-    this.downloading = true
+    if (!pair || this.running) return
+    const controller = new AbortController()
+    this.running = controller
+    const { signal } = controller
+    const plan = this.plan
     const names = this.names(pair)
-    this.card.show({ kind: 'downloading', ...names, fraction: 0 })
+    const sizes = (loaded: number, total: number) =>
+      plan.where === 'host'
+        ? {
+            sizes: {
+              loaded: formatMegabytes(loaded, this.deps.uiLanguage, 1),
+              total: formatMegabytes(total, this.deps.uiLanguage, 0)
+            }
+          }
+        : {}
+    const total = plan.where === 'host' ? plan.bytes : 1
+    this.card.show({
+      kind: 'downloading',
+      ...names,
+      fraction: 0,
+      ...sizes(0, total)
+    })
     this.deps
-      .download(pair, (fraction) => {
-        if (this.downloading && this.pair)
-          this.card.show({ kind: 'downloading', ...names, fraction })
-      })
+      .download(
+        pair,
+        plan,
+        (progress) => {
+          if (signal.aborted || !this.pair) return
+          if (progress.phase === 'check') {
+            this.card.show({ kind: 'checking' })
+            return
+          }
+          const fraction = progress.total ? progress.loaded / progress.total : 0
+          this.card.show({
+            kind: 'downloading',
+            ...names,
+            fraction,
+            ...sizes(progress.loaded, progress.total)
+          })
+        },
+        signal
+      )
       .then(
         () => {
+          if (!this.settle(controller)) return
           // Turned off meanwhile: the model is kept, there is just nothing to say.
           this.card.show(this.pair ? { kind: 'ready' } : { kind: 'hidden' })
         },
         () => {
+          // A cancelled download was settled by `cancel`, so this is a real failure.
+          if (!this.settle(controller)) return
           this.card.show(this.pair ? { kind: 'failed' } : { kind: 'hidden' })
         }
       )
-      .finally(() => {
-        this.downloading = false
-      })
+  }
+
+  /** Cancel clicked during a local model download: stop it and offer it again. */
+  cancel(): void {
+    const controller = this.running
+    if (!controller || !this.pair) return
+    controller.abort()
+    this.running = null
+    this.card.show(this.askState(this.pair))
   }
 
   /** "Not now" clicked: hide the card for this pair until the page reloads. */
@@ -102,8 +177,30 @@ export class DownloadOffer {
     this.card.show({ kind: 'hidden' })
   }
 
-  private isDownloading(): boolean {
-    return this.downloading
+  /**
+   * Ends a download; false when a newer download replaced it (its outcome is not shown).
+   * @param controller - the download's controller
+   * @returns true when this download is the current one
+   */
+  private settle(controller: AbortController): boolean {
+    if (this.running !== controller) return false
+    this.running = null
+    return true
+  }
+
+  private askState(pair: LanguagePair): CardState {
+    const names = this.names(pair)
+    return this.plan.where === 'host'
+      ? {
+          kind: 'ask',
+          ...names,
+          size: formatMegabytes(this.plan.bytes, this.deps.uiLanguage, 0)
+        }
+      : { kind: 'ask', ...names }
+  }
+
+  private isRunning(): boolean {
+    return this.running !== null
   }
 
   private hideOffer(): void {

@@ -35,11 +35,14 @@ Dubwave translates into the language of your browser by default. To choose anoth
 Settings and pick it in **Translate into**. The language of the subtitles comes from the
 video's subtitle track.
 
-The first time a language pair is needed, a card on the video asks before downloading it:
-your browser downloads the translation files once and keeps them for next time. Choose
-**Download** to start; the card shows the progress and closes by itself when the files are
-ready. **Not now** hides the card until you reload the page. If the download fails, the
-subtitles keep showing in the original language and **Try again** starts over.
+The first time a language pair is needed, a card on the video asks before downloading it.
+The files are downloaded once and kept for next time: by your browser when it has its own
+translator for the pair, otherwise by Dubwave, which then shows the size (about 25 MB for
+English and Spanish) and, while downloading, how many megabytes have arrived. Choose
+**Download** to start; the card shows the progress, then checks the files, and closes by
+itself when they are ready. **Cancel** stops a Dubwave download and offers it again. **Not
+now** hides the card until you reload the page. If the download fails, the subtitles keep
+showing in the original language and **Try again** starts over.
 
 ## Display settings
 

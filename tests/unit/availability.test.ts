@@ -46,6 +46,17 @@ describe('availability messages', () => {
     expect(
       parseAvailabilityResponse({ ok: true, availability: 'downloadable' })
     ).toEqual({ ok: true, availability: 'downloadable' })
+    for (const download of [
+      { where: 'page' },
+      { where: 'host', bytes: 24_122_452 }
+    ])
+      expect(
+        parseAvailabilityResponse({
+          ok: true,
+          availability: 'downloadable',
+          download
+        })
+      ).toEqual({ ok: true, availability: 'downloadable', download })
     expect(parseAvailabilityResponse({ ok: false, error: 'invalid' })).toEqual({
       ok: false,
       error: 'invalid'
@@ -55,7 +66,25 @@ describe('availability messages', () => {
       { ok: true, availability: 'maybe' },
       { ok: true, availability: 'available', extra: 1 },
       { ok: false, error: 'boom' },
-      { ok: 1 }
+      { ok: 1 },
+      { ok: true, availability: 'available', download: { where: 'page' } },
+      { ok: true, availability: 'downloadable', download: 'page' },
+      { ok: true, availability: 'downloadable', download: { where: 'cloud' } },
+      {
+        ok: true,
+        availability: 'downloadable',
+        download: { where: 'page', bytes: 1 }
+      },
+      {
+        ok: true,
+        availability: 'downloadable',
+        download: { where: 'host', bytes: -1 }
+      },
+      {
+        ok: true,
+        availability: 'downloadable',
+        download: { where: 'host' }
+      }
     ])
       expect(parseAvailabilityResponse(bad)).toEqual({
         ok: false,
@@ -73,7 +102,8 @@ describe('TranslationHost availability', () => {
     ])
     expect(await host.availability(question, AVAILABILITY)).toEqual({
       ok: true,
-      availability: 'downloadable'
+      availability: 'downloadable',
+      download: { where: 'page' }
     })
     const ready = new TranslationHost([
       engine('downloadable'),
@@ -92,6 +122,34 @@ describe('TranslationHost availability', () => {
     })
   })
 
+  it('says where a downloadable pair is downloaded, and its size', async () => {
+    const sized = (size: number | null | Error): TranslationEngine => ({
+      ...engine('downloadable'),
+      downloadSize: () =>
+        size instanceof Error ? Promise.reject(size) : Promise.resolve(size)
+    })
+    const answer = (first: TranslationEngine) =>
+      new TranslationHost([first, sized(99)]).availability(
+        question,
+        AVAILABILITY
+      )
+    // The first engine with the best answer decides.
+    expect(await answer(sized(24))).toEqual({
+      ok: true,
+      availability: 'downloadable',
+      download: { where: 'host', bytes: 24 }
+    })
+    expect(await answer(sized(null))).toMatchObject({
+      download: { where: 'page' }
+    })
+    expect(await answer(sized(new Error('store')))).toMatchObject({
+      download: { where: 'page' }
+    })
+    expect(await answer(engine('unavailable'))).toMatchObject({
+      download: { where: 'host', bytes: 99 }
+    })
+  })
+
   it('is answered by the offscreen listener for the background only', async () => {
     const listen = hostListener(new TranslationHost([engine('downloadable')]))
     const sendResponse = vi.fn()
@@ -101,7 +159,8 @@ describe('TranslationHost availability', () => {
     await flush()
     expect(sendResponse).toHaveBeenCalledWith({
       ok: true,
-      availability: 'downloadable'
+      availability: 'downloadable',
+      download: { where: 'page' }
     })
     expect(listen(message, { ...self, tab: {} }, sendResponse)).toBe(false)
     expect(listen('nope', self, sendResponse)).toBe(false)

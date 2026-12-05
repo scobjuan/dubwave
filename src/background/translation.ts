@@ -4,10 +4,15 @@ import { defaultEngines, TranslationHost } from '@/translate/host'
 import {
   AVAILABILITY,
   type AvailabilityResponse,
+  DOWNLOAD,
+  type DownloadResponse,
   HOST_AVAILABILITY,
+  HOST_DOWNLOAD,
   HOST_TRANSLATE,
   parseAvailabilityRequest,
   parseAvailabilityResponse,
+  parseDownloadRequest,
+  parseDownloadResponse,
   parseTranslateRequest,
   parseTranslateResponse,
   TRANSLATE,
@@ -113,8 +118,29 @@ export async function routeAvailability(
 }
 
 /**
- * `runtime.onMessage` listener of the background for translation requests and availability
- * questions. Only this extension's own contexts may ask (content scripts and extension pages).
+ * Answers a download request (start, status or cancel) the same way as {@link routeTranslate}.
+ * @param raw - untrusted message
+ * @returns the download status or the reason it is unknown; never throws
+ */
+export async function routeDownload(raw: unknown): Promise<DownloadResponse> {
+  const request = parseDownloadRequest(raw, DOWNLOAD)
+  if (!request) return { ok: false, error: 'invalid' }
+  try {
+    if (!hasOffscreen()) return await localHost().download(request, DOWNLOAD)
+    const answer = await askOffscreen({
+      type: HOST_DOWNLOAD,
+      action: request.action,
+      pair: request.pair
+    })
+    return parseDownloadResponse(answer)
+  } catch {
+    return { ok: false, error: 'failed' }
+  }
+}
+
+/**
+ * `runtime.onMessage` listener of the background for translation requests, availability
+ * questions and download requests. Only this extension's own contexts may ask (content scripts and extension pages).
  * @param message - untrusted message
  * @param sender - who sent it
  * @param sendResponse - callback for the answer
@@ -123,7 +149,9 @@ export async function routeAvailability(
 export function onTranslationMessage(
   message: unknown,
   sender: MessageSender,
-  sendResponse: (response: TranslateResponse | AvailabilityResponse) => void
+  sendResponse: (
+    response: TranslateResponse | AvailabilityResponse | DownloadResponse
+  ) => void
 ): boolean {
   if (sender.id !== browser.runtime.id) return false
   const type =
@@ -136,6 +164,10 @@ export function onTranslationMessage(
   }
   if (type === AVAILABILITY) {
     void routeAvailability(message).then(sendResponse)
+    return true
+  }
+  if (type === DOWNLOAD) {
+    void routeDownload(message).then(sendResponse)
     return true
   }
   return false

@@ -1,4 +1,9 @@
-import type { Availability, LanguagePair, TranslationEngine } from '../engine'
+import type {
+  Availability,
+  DownloadProgress,
+  LanguagePair,
+  TranslationEngine
+} from '../engine'
 import type { WorkerResponse } from './protocol'
 import type { GemmPrecision, ModelFiles } from './runtime'
 import type { OutgoingRequest } from './worker-client'
@@ -22,6 +27,22 @@ export interface ModelSource {
   read: (
     pair: LanguagePair
   ) => Promise<{ files: ModelFiles; precision: GemmPrecision }>
+  /**
+   * @param pair - languages
+   * @returns compressed bytes still to download
+   */
+  missingBytes: (pair: LanguagePair) => Promise<number>
+  /**
+   * Downloads, checks and stores the missing files of a pair.
+   * @param pair - languages
+   * @param onProgress - bytes received, then the check
+   * @param signal - cancels the download
+   */
+  download: (
+    pair: LanguagePair,
+    onProgress: (progress: DownloadProgress) => void,
+    signal?: AbortSignal
+  ) => Promise<void>
 }
 
 /** The part of {@link EngineWorkerClient} the engine uses. */
@@ -36,7 +57,8 @@ const keyOf = (pair: LanguagePair): string => `${pair.source}>${pair.target}`
 
 /**
  * Engine backed by Bergamot running in a worker of the translation host (ADR 0004, ADR 0028).
- * It never downloads: a pair is `downloadable` until the model manager has stored its files.
+ * A pair is `downloadable` until the model manager has stored its files; the download runs in the
+ * host, started from the download card.
  * Batches run one at a time; the worker keeps one pair loaded and is reloaded on a pair change.
  */
 export class BergamotEngine implements TranslationEngine {
@@ -64,6 +86,29 @@ export class BergamotEngine implements TranslationEngine {
     } catch {
       return 'unavailable'
     }
+  }
+
+  /**
+   * @param pair - languages
+   * @returns bytes to download, or null for a pair the pinned list does not have
+   */
+  async downloadSize(pair: LanguagePair): Promise<number | null> {
+    return this.models.supports(pair) ? this.models.missingBytes(pair) : null
+  }
+
+  /**
+   * Downloads the model files of a pair (model manager).
+   * @param pair - languages
+   * @param onProgress - bytes received, then the check
+   * @param signal - cancels the download
+   * @returns a promise that settles once the pair is stored
+   */
+  download(
+    pair: LanguagePair,
+    onProgress: (progress: DownloadProgress) => void,
+    signal: AbortSignal
+  ): Promise<void> {
+    return this.models.download(pair, onProgress, signal)
   }
 
   /**

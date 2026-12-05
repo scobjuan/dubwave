@@ -17,6 +17,7 @@ import {
   type WorkerLike
 } from '@/translate/bergamot/worker-client'
 import { createWorkerHandler } from '@/translate/bergamot/worker-handler'
+import type { DownloadProgress } from '@/translate/engine'
 
 import { fakeBergamot, fakeFiles } from './support/bergamot'
 
@@ -285,7 +286,15 @@ const fakeModels = (stored: string[] = ['en>es', 'es>en']) => {
         files: fakeFiles(),
         precision: 'int8shiftAlphaAll' as const
       })
-    }
+    },
+    missingBytes: (wanted) =>
+      Promise.resolve(
+        stored.includes(`${wanted.source}>${wanted.target}`) ? 0 : 1234
+      ),
+    download: vi.fn((_wanted, onProgress: (step: DownloadProgress) => void) => {
+      onProgress({ phase: 'check' })
+      return Promise.resolve()
+    })
   }
   return source
 }
@@ -314,6 +323,23 @@ const fakeChannel = (options: { drop?: boolean } = {}) => {
 }
 
 describe('BergamotEngine', () => {
+  it('downloads through the model manager and reports the size', async () => {
+    const models = fakeModels(['en>es'])
+    const engine = new BergamotEngine(models, fakeChannel())
+    expect(await engine.downloadSize(pair)).toBe(0)
+    expect(await engine.downloadSize(other)).toBe(1234)
+    expect(await engine.downloadSize({ source: 'en', target: 'fr' })).toBeNull()
+    const steps: DownloadProgress[] = []
+    const signal = new AbortController().signal
+    await engine.download(other, (step) => steps.push(step), signal)
+    expect(models.download).toHaveBeenCalledWith(
+      other,
+      expect.any(Function),
+      signal
+    )
+    expect(steps).toEqual([{ phase: 'check' }])
+  })
+
   it('reports availability from the model source', async () => {
     const engine = new BergamotEngine(fakeModels(['en>es']), fakeChannel())
     expect(engine.id).toBe('bergamot')
