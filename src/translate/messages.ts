@@ -47,18 +47,35 @@ export type TranslateResponse =
 /** BCP 47 language tag: a primary language plus optional subtags ("en", "pt-BR", "zh-Hant"). */
 const LANGUAGE_TAG = /^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,3}$/
 
-type Plain = Record<string, unknown>
+/** A plain object read from an untrusted message. */
+export type Plain = Record<string, unknown>
 
-const isPlain = (value: unknown): value is Plain =>
+/**
+ * Tells whether a value is a plain object (not null, not an array).
+ * @param value - untrusted value
+ * @returns true for a plain object
+ */
+export const isPlain = (value: unknown): value is Plain =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
-const hasOnlyKeys = (value: Plain, keys: readonly string[]): boolean =>
+/**
+ * Tells whether an object has no keys besides the allowed ones (unknown fields are rejected).
+ * @param value - object to check
+ * @param keys - allowed keys
+ * @returns true when every key is allowed
+ */
+export const hasOnlyKeys = (value: Plain, keys: readonly string[]): boolean =>
   Object.keys(value).every((key) => keys.includes(key))
 
 const isTag = (value: unknown): value is string =>
   typeof value === 'string' && LANGUAGE_TAG.test(value)
 
-const isLine = (value: unknown): value is string =>
+/**
+ * Tells whether a value is a line Dubwave accepts for translation.
+ * @param value - untrusted value
+ * @returns true for a string of at most {@link MAX_TEXT} code units
+ */
+export const isLine = (value: unknown): value is string =>
   typeof value === 'string' && value.length <= MAX_TEXT
 
 /**

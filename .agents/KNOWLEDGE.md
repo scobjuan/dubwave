@@ -28,6 +28,8 @@ that become false. Format: `path` `signature` - purpose.
 - `translate/engine.ts` `TranslationEngine`, `LanguagePair`, `Availability`; `translate/fake-engine.ts` `FakeEngine` (`[target] line`, e2e build only); `translate/host.ts` `TranslationHost(engines).handle(raw, type)`, `defaultEngines()`; `translate/host-listener.ts` `hostListener(host)` (offscreen side).
 - `translate/browser-engine.ts` `BrowserTranslatorEngine` (id `browser`, default engine of production builds), `downloadPair(pair, onProgress, options)` (call from a click handler, ADR 0027), `translatorApi()`, `toAvailability()`.
 - `translate/messages.ts` `TRANSLATE`, `HOST_TRANSLATE`, `AVAILABILITY`, `HOST_AVAILABILITY`, `parsePair`, `parseTranslateRequest`, `parseTranslateResponse`, `parseAvailabilityRequest`, `parseAvailabilityResponse`, `MAX_BATCH`, `MAX_TEXT` - the only way to ask for a translation or an availability; `background/translation.ts` `onTranslationMessage` (both types), `routeTranslate`, `routeAvailability`, `ensureOffscreen`, `hasOffscreen` (ADR 0027); `TranslationHost.availability(raw, type)` - best answer among engines.
+- `translate/bergamot/`: `engine-files.ts` `ENGINE_FILES` (pinned glue and WASM in `public/bergamot/`), `WORKER_PATH`; `runtime.ts` `BergamotRuntime` (one pair loaded, `load`/`translate`/`unload`), `modelConfig`, `gemmPrecision`, `ModelFiles`; `protocol.ts` `parseWorkerRequest`, `parseWorkerResponse`; `worker-handler.ts` `createWorkerHandler(start)`; `load-engine.ts` `startEngine(scope)`; `worker-client.ts` `EngineWorkerClient(create)`; `engine.ts` `BergamotEngine(models, worker)` with the `ModelSource` interface (implemented by the model manager). Worker entrypoint `entrypoints/bergamot-worker.ts` (unlisted script, IIFE, `/bergamot-worker.js`).
+- `translate/messages.ts` also exports `isPlain`, `hasOnlyKeys`, `isLine` for validators.
 - `translate/client.ts` `askAvailability(pair)` - content-side question to the host, answer validated.
 - `shared/languages.ts` `TARGET_LANGUAGES`, `AUTO_TARGET`, `primaryLanguage(tag)`, `resolveTarget(setting, uiLanguage)`, `languageName(tag, displayLanguage)` - target setting and language names (`Intl.DisplayNames`).
 - `overlay/download-card.ts` `DownloadCard` (`layer.card`), `CardState`, `READY_MS` - model download card of the layer; `content/download-offer.ts` `DownloadOffer(card, deps)` - per-video offer: asks once per pair, "Not now" per pair until reload, download from the click handler.
@@ -36,6 +38,7 @@ that become false. Format: `path` `signature` - purpose.
 ### Tests and e2e
 
 - `tests/unit/support/i18n.ts` `mockI18n(locale = 'en')` - mocks `browser.i18n` with the real catalogs (restore with `vi.restoreAllMocks()`).
+- `tests/unit/support/bergamot.ts` `fakeBergamot({ drop })`, `fakeFiles()` - fake Bergamot module (`<target>(line)`) with a log of memory, models, batches and frees.
 - `tests/unit/support/contrast.ts` `parseColor`, `blend`, `contrastRatio` - WCAG contrast math; `tests/unit/design-tokens.test.ts` uses it to check every theme.
 - `tests/unit/support/media.ts` `FakeTrack`, `FakeTrackList`, `makeVideo(doc, tracks, rect)`, `cue(text)` - media doubles (happy-dom has no text tracks).
 - `e2e/support/extension.ts` also exports `background` (service worker, after the content script is registered), `SITE` and `WorkerGlobal` (type `chrome` inside `background.evaluate`).
@@ -84,6 +87,10 @@ that become false. Format: `path` `signature` - purpose.
 - Translator API (ADR 0027): first download of a pair needs a click in a window (extension page or content script); right after browser start `create()` may throw `NotSupportedError` (about 20 s in a fresh headless profile, 2026-12-03), so the download card needs a working "Try again". Playwright disables component updates, so real models never download in e2e (drop `--disable-component-update` and `--disable-background-networking` from `ignoreDefaultArgs` to try by hand).
 - `i18n.detectLanguage` is wrong on one short line and reliable on five or more joined lines; `LanguageDetector` is unavailable in Chromium builds.
 - Neither Chromium nor Firefox supports `DecompressionStream('zstd')` (Bergamot models are zstd, ADR 0028).
+- WebAssembly in extension pages needs `'wasm-unsafe-eval'` in `content_security_policy.extension_pages` (ADR 0029): without the key, Chromium 157 applied `script-src 'self'` and refused `WebAssembly.compile` in pages and their workers.
+- Bergamot sources: the glue is in Firefox's tree (`mozilla-firefox/firefox`, `toolkit/components/translations/bergamot-translator/`, see its `moz.yaml`); the matching WASM is record `bergamot-translator` 4.0 in Remote Settings `translations-wasm-v2` (zstd, use `decompressedHash`); the old `translations-wasm` 3.0 has the same size but another hash. Models: `translations-models-v2`, keys `sourceLanguage`, `targetLanguage`, `fileType`, `version`.
+- Vendored third-party files stay byte for byte: `public/bergamot/` is in `.prettierignore` and ESLint `globalIgnores`; licenses go to `public/licenses/`.
+- WXT unlisted scripts (`defineUnlistedScript`) build to `/<name>.js` as an IIFE with no DOM needs: usable as classic workers with `importScripts`.
 - Per-browser entrypoints: `<meta name="manifest.exclude" content="['firefox']" />` in an HTML entrypoint (used by the offscreen document).
 - Reproduce owner bugs with the owner's browser binary: Playwright takes `executablePath: '/usr/bin/chromium'`.
 - E2E that only checks a DOM or track state can pass while the owner sees something else: check what is drawn (`:popover-open`, visibility, a screenshot when in doubt).
@@ -108,5 +115,6 @@ that become false. Format: `path` `signature` - purpose.
 - New `messages.json` keys need `wxt prepare` before `vue-tsc` knows them (`MessageKey` comes from generated types).
 - `fakeBrowser` has `permissions`, `scripting` and `commands` stubs: spy on them (`vi.spyOn(fakeBrowser.scripting, 'executeScript')`); typed results may need `as never`.
 - The attribution guard rejects tool-signature phrases (the "generated" plus "with" pair, for example) anywhere in the tree, even in docs about fixtures; reword them.
+- Debug scripts with Playwright outside `e2e/`: keep them in a scratch folder and run `node --input-type=module - <args> < script.mjs` from the repository root, so `@playwright/test` resolves.
 - Quick visual checks: `node --input-type=module -e "..."` from the repository root can import `@playwright/test` and screenshot extension pages or `docs/design/*.html`.
 - Documentation and workflow lint run in containers (`make docs`, `make workflows`): mkdocs and actionlint are not installed on the host.

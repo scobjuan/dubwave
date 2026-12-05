@@ -45,6 +45,11 @@ export default defineConfig({
       'activeTab',
       ...(browser === 'firefox' ? [] : ['offscreen'])
     ],
+    // The Bergamot engine is WebAssembly (ADR 0028): extension pages and their workers may
+    // compile WASM shipped in the package. JavaScript eval stays forbidden (ADR 0029).
+    content_security_policy: {
+      extension_pages: "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+    },
     optional_host_permissions: ['<all_urls>'],
     // The e2e build may run on the local fixture server without a permission prompt.
     host_permissions: mode === 'e2e' ? [E2E_ORIGIN] : [],
