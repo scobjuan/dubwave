@@ -16,7 +16,9 @@ export default defineConfig(
     '**/playwright-report/**',
     '**/test-results/**',
     'site/**',
-    'dist/**'
+    'dist/**',
+    // Third-party engine shipped byte for byte (ADR 0028).
+    'public/bergamot/**'
   ]),
 
   eslint.configs.recommended,

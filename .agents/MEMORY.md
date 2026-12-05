@@ -30,22 +30,21 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 
 ## In progress (max 10)
 
-- Phase 3. Spikes done: ADR 0027 (Translator API: translation host in offscreen/background page,
-  first download needs a click), ADR 0028 (Bergamot: Mozilla CDN, pinned SHA-256, zstd plus a
-  bundled decoder, engine shipped in the extension; engine run verified with the owner's OK).
-  Built: `TranslationEngine`, fake engine (e2e build only), validated messages, translation host
-  (offscreen document on Chromium, background page on Firefox), `offscreen` permission, browser
-  Translator engine (production default) and `downloadPair` for click handlers; checked by hand
-  in Chromium 157. Download card done: target setting (browser language by default), source
-  from the track, availability messages, card per mockup (no Cancel for browser downloads).
-  Translations not on screen yet: "Ready. Translating now." waits for the pipeline step.
+- Phase 3, in PLAN.md order. Done: engine interface, translation host (ADR 0027), browser
+  Translator engine, download card (owner checked it by hand on 2026-12-04: download, Ready,
+  Not now; Chromium installs en-es once for both directions, so a second pair may not show it).
+- Bergamot step, three PRs. PR 1 on branch `feat/bergamot-engine`: engine shipped in
+  `public/bergamot/` (glue v0.6.0 + WASM 4.0, run checked in Node with the owner's OK on
+  2026-12-04), worker, `BergamotEngine`, CSP `'wasm-unsafe-eval'` (ADR 0029, accepted), e2e of
+  the worker. Not wired into `defaultEngines` yet. PR 2: model manager (pinned list, download
+  with progress, SHA-256, zstd decoder, IndexedDB). PR 3: host download path and the card.
 
 ## Next steps (max 20)
 
-1. Owner tries the download card by hand (a video with a Spanish track, browser in English),
-   then chooses the next Phase 3 step: lookahead pipeline and cache wired to the layer (makes
-   translations visible), Bergamot (ADR 0028), language detection, popup download card.
-   Owner asked to stay strictly within the agreed task: confirm before starting any of them.
+1. Owner reviews and merges the PR of `feat/bergamot-engine` (pushed with the owner's OK); then
+   Bergamot PR 2 (model manager), PR 3 (wiring, privacy pages mention Mozilla's CDN), then
+   language detection, lookahead pipeline, cache. With the pipeline: tell the user the
+   translation state when no card shows (installed, unavailable, error).
 2. GitHub settings, each with the owner's OK: Pages source "GitHub Actions" (docs.yml), protect
    `main` (squash only, required CI), topics. Then ADR 0020 applies: short branches and PRs.
 3. Phase 7: re-enable the Release workflow (`gh workflow enable release.yml`); the owner disabled
@@ -96,6 +95,10 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
   audited (owner-only authorship, no secrets), public repo created, `main` pushed; CI green (20 e2e),
   Release failed (no token); owner added the token, then chose to disable Release until Phase 7.
   Owner chose branches and PRs from now on. Next: "Next steps" 1.
+
+- 2026-12-04 (later) Owner checked the download card by hand. Started Bergamot PR 1 per PLAN order
+  (owner: do not ask which step is next). Engine files fetched and verified; the e2e found the
+  missing WASM CSP, fixed with ADR 0029 (accepted by the owner); branch pushed, PR opened. Next: "Next steps" 1.
 
 ## ADR index
 

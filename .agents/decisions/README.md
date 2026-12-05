@@ -31,4 +31,5 @@ One decision per file. Never edit an accepted ADR to change its decision: write 
 | [0025](0025-top-layer-for-video-element-fullscreen.md) | Draw the layer in the top layer when the video element is fullscreen    | accepted           |
 | [0026](0026-firefox-theme-icons.md)                    | Theme-specific toolbar icons in Firefox                                 | accepted           |
 | [0027](0027-translator-api-reachability.md)            | Where the browser Translator API runs and how its models are downloaded | accepted           |
-| [0028](0028-bergamot-models-and-engine.md)             | Bergamot model source, license, size and engine build                   | proposed           |
+| [0028](0028-bergamot-models-and-engine.md)             | Bergamot model source, license, size and engine build                   | accepted           |
+| [0029](0029-wasm-content-security-policy.md)           | Allow WebAssembly compilation in extension pages                        | accepted           |

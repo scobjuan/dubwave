@@ -34,8 +34,8 @@ background (`src/background/translation.ts`). On Chromium it opens the offscreen
 and forwards each request as `dubwave:host-translate`; on Firefox it answers in the background
 page. The `TranslationHost` (`src/translate/host.ts`) picks the first engine that has the
 language pair available: the browser Translator API (`src/translate/browser-engine.ts`), then
-Bergamot in a later step. The browser engine never starts a model download; that needs a click
-and goes through `downloadPair`. The e2e build has only a fake engine that prefixes each line
+Bergamot. The browser engine never starts a model download; that needs a click and goes through
+`downloadPair`. The e2e build has only a fake engine that prefixes each line
 with the target language, so tests never download models; it reports Spanish pairs as
 `downloadable` so the e2e fixture `spanish.html` shows the download card.
 
@@ -46,6 +46,20 @@ and the target setting (`src/shared/languages.ts`: browser language by default),
 pair and drives the download card of the layer (`src/overlay/download-card.ts`, approved mockup
 `docs/design/model-download.html`). Download runs `downloadPair` inside the click handler,
 because the first browser download needs a user gesture in a window.
+
+### Bergamot engine
+
+Bergamot (ADR 0028) is Mozilla's translation engine, compiled to WebAssembly. Its build ships
+byte for byte in `public/bergamot/`, pinned by SHA-256 in `src/translate/bergamot/engine-files.ts`
+(a unit test checks the files), with its MPL-2.0 license in `public/licenses/`. It runs in a
+worker of the translation host, `bergamot-worker.js` (`src/entrypoints/bergamot-worker.ts`):
+the worker imports the glue, compiles the WASM (the extension pages policy allows
+`'wasm-unsafe-eval'`, ADR 0029) and answers `init`, `load` and `translate` requests
+(`src/translate/bergamot/protocol.ts`, validated on both sides). It keeps one language pair in
+memory (`BergamotRuntime`). The host side is `BergamotEngine`, which reads model files from a
+`ModelSource` (the model manager), moves them to the worker and reloads the pair when it changes
+or after a worker restart. Engine output is never logged. Models are not part of the package:
+they are downloaded on request, verified and stored by the model manager.
 
 ## Pipeline
 
