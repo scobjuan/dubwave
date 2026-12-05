@@ -58,8 +58,18 @@ the worker imports the glue, compiles the WASM (the extension pages policy allow
 (`src/translate/bergamot/protocol.ts`, validated on both sides). It keeps one language pair in
 memory (`BergamotRuntime`). The host side is `BergamotEngine`, which reads model files from a
 `ModelSource` (the model manager), moves them to the worker and reloads the pair when it changes
-or after a worker restart. Engine output is never logged. Models are not part of the package:
-they are downloaded on request, verified and stored by the model manager.
+or after a worker restart. Engine output is never logged.
+
+Models are not part of the package. The model manager (`src/translate/bergamot/model-manager.ts`)
+downloads the files of a pair from Mozilla's CDN (`firefox-settings-attachments.cdn.mozilla.net`,
+which allows any origin, so no host permission is needed), following the pinned list in
+`src/translate/bergamot/models.ts`: file path, size and SHA-256 before and after zstd
+decompression. Every file is checked against both hashes before it is kept; the compressed bytes
+go to IndexedDB (`dubwave-models`, keyed by SHA-256, so the vocabulary shared by English to
+Spanish and Spanish to English is stored once) and are decompressed with the bundled `fzstd`
+decoder each time a pair is loaded. Downloads report progress, can be cancelled and never send
+cookies. A stored file that no longer decompresses to its size is removed, so the pair can be
+downloaded again.
 
 ## Pipeline
 
