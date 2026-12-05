@@ -33,16 +33,17 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 - Phase 3, in PLAN.md order. Done: engine interface, translation host (ADR 0027), browser
   Translator engine, download card (owner checked it by hand on 2026-12-04: download, Ready,
   Not now; Chromium installs en-es once for both directions, so a second pair may not show it).
-- Bergamot step, three PRs. PR 1 merged (#1): engine in `public/bergamot/`, worker,
-  `BergamotEngine`, CSP `'wasm-unsafe-eval'` (ADR 0029). PR 2 on `feat/bergamot-models`: pinned
-  model list, `ModelManager` (download with progress and cancel, SHA-256 before and after zstd,
-  `fzstd` decoder), IndexedDB store; not wired yet. PR 3: host download path, card for Bergamot,
-  `BergamotEngine` in `defaultEngines`, privacy pages (Mozilla CDN), Firefox manual check.
+- Bergamot step, three PRs. #1 merged (engine, worker, CSP per ADR 0029), #2 merged (pinned
+  models, `ModelManager`, IndexedDB store). PR 3 on `feat/bergamot-wiring`, committed locally,
+  not pushed: download plan (page or host), host download jobs and polling, card with size, MB,
+  Cancel and check, Bergamot in `defaultEngines`, privacy pages (Mozilla CDN), e2e `french.html`.
 
 ## Next steps (max 20)
 
-1. Owner reviews and merges the PR of `feat/bergamot-models`; then Bergamot PR 3, then language
-   detection, lookahead pipeline, cache. With the pipeline: tell the user the translation state
+1. Ask the owner to push `feat/bergamot-wiring` and open PR 3; after the merge delete the branch
+   and update `main`; ask the owner for a manual check (Chromium: a pair the browser lacks, e.g.
+   change nothing and watch for the size; Firefox: the Bergamot download card, Cancel, check).
+   Then language detection, lookahead pipeline, cache. With the pipeline: tell the user the translation state
    when no card shows (installed, unavailable, error).
 2. GitHub settings, each with the owner's OK: Pages source "GitHub Actions" (docs.yml), protect
    `main` (squash only, required CI), topics. Then ADR 0020 applies: short branches and PRs.
@@ -100,7 +101,9 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
   missing WASM CSP, fixed with ADR 0029 (accepted by the owner); branch pushed, PR opened. Next: "Next steps" 1.
 
 - 2026-12-04 (night) PR #1 merged by the owner; I delete merged branches. Bergamot PR 2 (model
-  manager) built and checked against the real models (fzstd hashes match). Next: "Next steps" 1.
+  manager) built and checked against the real models (fzstd hashes match), merged as #2. Bergamot
+  PR 3 (wiring) built: make check and e2e green, committed on `feat/bergamot-wiring`. Next:
+  "Next steps" 1.
 
 ## ADR index
 

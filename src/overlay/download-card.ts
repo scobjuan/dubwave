@@ -6,8 +6,17 @@ export const READY_MS = 4000
 /** What the card shows (approved mockup `docs/design/model-download.html`). */
 export type CardState =
   | { kind: 'hidden' }
-  | { kind: 'ask'; from: string; to: string }
-  | { kind: 'downloading'; from: string; to: string; fraction: number }
+  /** `size`: megabytes of a local model download (Bergamot); absent for the browser's own. */
+  | { kind: 'ask'; from: string; to: string; size?: string }
+  /** `sizes`: megabytes so far and in all, for a local model download, which can be cancelled. */
+  | {
+      kind: 'downloading'
+      from: string
+      to: string
+      fraction: number
+      sizes?: { loaded: string; total: string }
+    }
+  | { kind: 'checking' }
   | { kind: 'ready' }
   | { kind: 'failed' }
 
@@ -17,6 +26,8 @@ export interface CardActions {
   onDownload: () => void
   onDismiss: () => void
   onRetry: () => void
+  /** Cancel clicked during a local model download. */
+  onCancel: () => void
 }
 
 /**
@@ -95,7 +106,8 @@ export class DownloadCard {
       else if (this.state.kind === 'failed') this.actions.onRetry()
     })
     this.secondary.addEventListener('click', () => {
-      this.actions.onDismiss()
+      if (this.state.kind === 'downloading') this.actions.onCancel()
+      else this.actions.onDismiss()
     })
   }
 
@@ -128,8 +140,18 @@ export class DownloadCard {
       this.primary.hidden = primary === ''
       this.secondary.hidden = secondary === ''
     }
-    this.progress.hidden = state.kind !== 'downloading'
+    const busy = state.kind === 'downloading' || state.kind === 'checking'
+    this.progress.hidden = !busy
     this.percent.hidden = state.kind !== 'downloading'
+    // While checking, the bar is decoration (approved mockup): screen readers get the title.
+    this.progress.classList.toggle(
+      'dw-dl__progress--checking',
+      state.kind === 'checking'
+    )
+    if (state.kind === 'checking') {
+      this.progress.setAttribute('aria-hidden', 'true')
+      this.bar.style.width = ''
+    } else this.progress.removeAttribute('aria-hidden')
     switch (state.kind) {
       case 'hidden':
         set('', '', '', '')
@@ -137,17 +159,27 @@ export class DownloadCard {
       case 'ask':
         set(
           t('dlAskTitle', [state.from, state.to]),
-          t('dlAskBrowser'),
+          state.size === undefined
+            ? t('dlAskBrowser')
+            : t('dlAskLocal', state.size),
           t('dlDownload'),
           t('dlNotNow')
         )
         break
       case 'downloading': {
-        set(t('dlDownloading', [state.from, state.to]), '', '', '')
+        const { sizes } = state
+        set(
+          t('dlDownloading', [state.from, state.to]),
+          '',
+          '',
+          sizes ? t('dlCancel') : ''
+        )
         const value = Math.round(Math.min(1, Math.max(0, state.fraction)) * 100)
         this.progress.setAttribute('aria-valuenow', String(value))
         this.bar.style.width = `${String(value)}%`
-        this.percent.textContent = t('dlPercent', String(value))
+        this.percent.textContent = sizes
+          ? t('dlProgressMb', [sizes.loaded, sizes.total])
+          : t('dlPercent', String(value))
         const step = Math.floor(value / 25) * 25
         if (step > this.announced) {
           this.announced = step
@@ -155,6 +187,10 @@ export class DownloadCard {
         }
         break
       }
+      case 'checking':
+        set(t('dlChecking'), t('dlCheckingHint'), '', '')
+        this.live.textContent = t('dlChecking')
+        break
       case 'ready':
         set(t('dlReady'), '', '', '')
         this.live.textContent = t('dlReady')

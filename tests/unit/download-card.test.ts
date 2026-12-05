@@ -38,7 +38,8 @@ describe('DownloadCard', () => {
     actions = {
       onDownload: vi.fn<() => void>(),
       onDismiss: vi.fn<() => void>(),
-      onRetry: vi.fn<() => void>()
+      onRetry: vi.fn<() => void>(),
+      onCancel: vi.fn<() => void>()
     }
     card = new DownloadCard(document, actions)
     document.body.append(card.element)
@@ -103,6 +104,50 @@ describe('DownloadCard', () => {
     expect(actions.onDownload).not.toHaveBeenCalled()
   })
 
+  it('shows the size of a local model, its megabytes, Cancel and the check', () => {
+    card.show({ kind: 'ask', from: 'Spanish', to: 'English', size: '24' })
+    expect(q('.dw-dl__text').textContent).toBe(
+      '24 MB, kept on this device for next time.'
+    )
+    card.show({
+      kind: 'downloading',
+      from: 'Spanish',
+      to: 'English',
+      fraction: 0.62,
+      sizes: { loaded: '16.1', total: '24' }
+    })
+    expect(q('.dw-dl__progress').getAttribute('aria-valuenow')).toBe('62')
+    expect(card.element.querySelectorAll('.dw-dl__text')[1]?.textContent).toBe(
+      '16.1 of 24 MB'
+    )
+    expect(visibleButtons()).toEqual(['Cancel'])
+    buttons()[1]?.click()
+    expect(actions.onCancel).toHaveBeenCalledOnce()
+    expect(actions.onDismiss).not.toHaveBeenCalled()
+
+    card.show({ kind: 'checking' })
+    const progress = q('.dw-dl__progress')
+    expect(q('.dw-dl__title').textContent).toBe('Checking the model')
+    expect(q('.dw-dl__text').textContent).toBe(
+      'Making sure the file is complete and unchanged.'
+    )
+    expect(progress.hidden).toBe(false)
+    expect(progress.classList.contains('dw-dl__progress--checking')).toBe(true)
+    expect(progress.getAttribute('aria-hidden')).toBe('true')
+    expect(q('.dw-dl__bar').style.width).toBe('')
+    expect(visibleButtons()).toEqual([])
+    expect(q('.dw-dl__live').textContent).toBe('Checking the model')
+
+    card.show({
+      kind: 'downloading',
+      from: 'Spanish',
+      to: 'English',
+      fraction: 0
+    })
+    expect(progress.hasAttribute('aria-hidden')).toBe(false)
+    expect(progress.classList.contains('dw-dl__progress--checking')).toBe(false)
+  })
+
   it('says it is ready and closes by itself', () => {
     vi.useFakeTimers()
     card.show({ kind: 'ready' })
@@ -130,5 +175,19 @@ describe('DownloadCard', () => {
       'Inglés → Español necesita una descarga única'
     )
     expect(visibleButtons()).toEqual(['Descargar', 'Ahora no'])
+    card.show({ kind: 'ask', from: 'Inglés', to: 'Español', size: '24' })
+    expect(q('.dw-dl__text').textContent).toBe(
+      '24 MB, se guarda en este dispositivo para la próxima vez.'
+    )
+    card.show({
+      kind: 'downloading',
+      from: 'Inglés',
+      to: 'Español',
+      fraction: 0.5,
+      sizes: { loaded: '12,0', total: '24' }
+    })
+    expect(visibleButtons()).toEqual(['Cancelar'])
+    card.show({ kind: 'checking' })
+    expect(q('.dw-dl__title').textContent).toBe('Verificando el modelo')
   })
 })

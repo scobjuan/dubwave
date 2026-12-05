@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Local model fixture</title>
+  </head>
+  <body>
+    <main>
+      <h1>Local model fixture</h1>
+      <video id="video" src="sync.webm" width="640" height="360" controls preload="auto">
+        <track kind="subtitles" srclang="fr" label="Français" src="sync.vtt" default />
+      </video>
+      <p>
+        The timing sample with its track declared as French. The e2e build treats French to
+        English as a pair that a local model downloads inside the translation host, to show the
+        download card with its size, cancel and check steps. The fake engine never reads the
+        text, so the track keeps the English lines.
+      </p>
+    </main>
+  </body>
+</html>

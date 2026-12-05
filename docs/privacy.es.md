@@ -20,8 +20,12 @@ Dubwave está construido para que tus datos nunca salgan de tu dispositivo.
   navegador si activaste la sincronización), una caché local de traducciones y los modelos
   descargados. Puedes borrarlos desde la página de configuración o quitando la extensión.
 - **Qué envía.** Nada sobre ti ni sobre lo que ves. Las únicas peticiones de red que hace
-  Dubwave son las descargas de modelos de idioma y voces, desde direcciones públicas y sin
-  identificadores.
+  Dubwave son las descargas de modelos de idioma y voces, desde direcciones públicas, sin
+  identificadores ni cookies, y solo después de que eliges **Descargar** en el video. Los
+  modelos de traducción vienen del servidor público de descargas de Mozilla
+  (`firefox-settings-attachments.cdn.mozilla.net`), los mismos archivos que Firefox usa para
+  sus propias traducciones; Dubwave comprueba cada archivo con una huella que trae incluida
+  antes de guardarlo.
 - **Qué nunca hace.** Sin cuentas, sin analítica, sin publicidad, sin rastreo, sin venta
   ni cesión de datos, sin código cargado de forma remota.
 

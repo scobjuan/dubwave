@@ -77,7 +77,8 @@ export interface LayerOptions {
 const NO_CARD_ACTIONS: CardActions = {
   onDownload: () => undefined,
   onDismiss: () => undefined,
-  onRetry: () => undefined
+  onRetry: () => undefined,
+  onCancel: () => undefined
 }
 
 /**

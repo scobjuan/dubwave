@@ -179,6 +179,12 @@
   background: var(--dw-color-accent);
 }
 
+/* Checking the downloaded model: a still segment, no motion (approved mockup). */
+.dw-dl__progress--checking .dw-dl__bar {
+  width: 35%;
+  margin-left: 40%;
+}
+
 .dw-dl__row {
   display: flex;
   flex-wrap: wrap;

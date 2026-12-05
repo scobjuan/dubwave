@@ -50,6 +50,9 @@ class VideoSession {
         },
         onRetry: () => {
           this.offer.download()
+        },
+        onCancel: () => {
+          this.offer.cancel()
         }
       }
     })

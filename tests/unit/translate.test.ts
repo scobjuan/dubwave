@@ -122,8 +122,11 @@ describe('FakeEngine', () => {
     ])
   })
 
-  it('is the only engine of the e2e build; other builds use the browser translator', () => {
-    expect(defaultEngines().map((engine) => engine.id)).toEqual(['browser'])
+  it('is the only engine of the e2e build; other builds use the browser translator, then Bergamot', () => {
+    expect(defaultEngines().map((engine) => engine.id)).toEqual([
+      'browser',
+      'bergamot'
+    ])
     vi.stubEnv('MODE', 'e2e')
     expect(defaultEngines().map((engine) => engine.id)).toEqual(['fake'])
     vi.unstubAllEnvs()

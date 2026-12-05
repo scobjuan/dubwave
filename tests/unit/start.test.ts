@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeBrowser } from 'wxt/testing/fake-browser'
 
-import { startDubwave, topHost } from '@/content/start'
+import { downloadByPlan, startDubwave, topHost } from '@/content/start'
 import * as settingsModule from '@/shared/settings'
 import { DEFAULT_SETTINGS, saveSettings } from '@/shared/settings'
+import * as browserEngine from '@/translate/browser-engine'
+import * as client from '@/translate/client'
 
 import { mockI18n } from './support/i18n'
 import { makeVideo } from './support/media'
@@ -116,5 +118,34 @@ describe('startDubwave', () => {
     )
     expect(await startDubwave(window)).toBeNull()
     expect(globalThis.__dubwave).toBeUndefined()
+  })
+})
+
+describe('downloadByPlan', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('downloads a local model in the host and the browser model in the page', async () => {
+    const pair = { source: 'fr', target: 'en' }
+    const signal = new AbortController().signal
+    const onProgress = vi.fn()
+    const host = vi.spyOn(client, 'hostDownload').mockResolvedValue()
+    const page = vi
+      .spyOn(browserEngine, 'downloadPair')
+      .mockImplementation((_pair, progress) => {
+        progress(0.5)
+        return Promise.resolve()
+      })
+    await downloadByPlan(pair, { where: 'host', bytes: 10 }, onProgress, signal)
+    expect(host).toHaveBeenCalledWith(pair, onProgress, signal)
+    expect(page).not.toHaveBeenCalled()
+    await downloadByPlan(pair, { where: 'page' }, onProgress, signal)
+    expect(page).toHaveBeenCalledWith(pair, expect.any(Function))
+    expect(onProgress).toHaveBeenCalledWith({
+      phase: 'download',
+      loaded: 0.5,
+      total: 1
+    })
   })
 })

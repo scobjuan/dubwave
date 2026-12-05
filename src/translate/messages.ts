@@ -12,6 +12,12 @@ export const AVAILABILITY = 'dubwave:availability'
 /** The same question, forwarded by the background to the offscreen document (Chromium). */
 export const HOST_AVAILABILITY = 'dubwave:host-availability'
 
+/** Start, follow or cancel a model download that runs in the translation host. */
+export const DOWNLOAD = 'dubwave:download'
+
+/** The same request, forwarded by the background to the offscreen document (Chromium). */
+export const HOST_DOWNLOAD = 'dubwave:host-download'
+
 /** Most lines in one request (a lookahead batch is far smaller). */
 export const MAX_BATCH = 64
 
@@ -31,10 +37,39 @@ export interface AvailabilityRequest {
   pair: LanguagePair
 }
 
-/** Answer to an {@link AvailabilityRequest}: the best availability among the engines. */
+/**
+ * Where a `downloadable` pair is downloaded: in the page from a click (browser Translator API,
+ * ADR 0027) or in the translation host, with its size (Bergamot, ADR 0028).
+ */
+export type DownloadPlan = { where: 'page' } | { where: 'host'; bytes: number }
+
+/**
+ * Answer to an {@link AvailabilityRequest}: the best availability among the engines, and for a
+ * `downloadable` pair how to download it.
+ */
 export type AvailabilityResponse =
-  | { ok: true; availability: Availability }
+  | { ok: true; availability: Availability; download?: DownloadPlan }
   | { ok: false; error: TranslateError }
+
+/** A validated download request: start (or join), read the status, or cancel. */
+export interface DownloadRequest {
+  type: typeof DOWNLOAD | typeof HOST_DOWNLOAD
+  action: 'start' | 'status' | 'cancel'
+  pair: LanguagePair
+}
+
+/** State of the host download of a pair. */
+export type DownloadStatus =
+  | { state: 'idle' }
+  | { state: 'downloading'; loaded: number; total: number }
+  | { state: 'checking' }
+  | { state: 'done' }
+  | { state: 'failed' }
+  | { state: 'cancelled' }
+
+/** Answer to a {@link DownloadRequest}. */
+export type DownloadResponse =
+  { ok: true; status: DownloadStatus } | { ok: false; error: TranslateError }
 
 /** Why a translation did not happen. */
 export type TranslateError = 'invalid' | 'unavailable' | 'failed'
@@ -156,6 +191,23 @@ export function parseAvailabilityRequest(
   return pair ? { type, pair } : null
 }
 
+const isError = (value: unknown): value is TranslateError =>
+  value === 'invalid' || value === 'unavailable' || value === 'failed'
+
+const isCount = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
+
+const parsePlan = (raw: unknown): DownloadPlan | null => {
+  if (!isPlain(raw)) return null
+  if (raw.where === 'page')
+    return hasOnlyKeys(raw, ['where']) ? { where: 'page' } : null
+  return raw.where === 'host' &&
+    hasOnlyKeys(raw, ['where', 'bytes']) &&
+    isCount(raw.bytes)
+    ? { where: 'host', bytes: raw.bytes }
+    : null
+}
+
 /**
  * Validates an availability answer (trust boundary: it crosses contexts).
  * @param raw - untrusted value
@@ -166,17 +218,83 @@ export function parseAvailabilityResponse(raw: unknown): AvailabilityResponse {
   if (!isPlain(raw)) return failed
   if (raw.ok === false) {
     const { error } = raw
-    return hasOnlyKeys(raw, ['ok', 'error']) &&
-      (error === 'invalid' || error === 'unavailable' || error === 'failed')
+    return hasOnlyKeys(raw, ['ok', 'error']) && isError(error)
       ? { ok: false, error }
       : failed
   }
   const { availability } = raw
-  return raw.ok === true &&
-    hasOnlyKeys(raw, ['ok', 'availability']) &&
-    (availability === 'available' ||
-      availability === 'downloadable' ||
-      availability === 'unavailable')
-    ? { ok: true, availability }
+  if (
+    raw.ok !== true ||
+    !hasOnlyKeys(raw, ['ok', 'availability', 'download']) ||
+    (availability !== 'available' &&
+      availability !== 'downloadable' &&
+      availability !== 'unavailable')
+  )
+    return failed
+  if (raw.download === undefined) return { ok: true, availability }
+  const download = parsePlan(raw.download)
+  return download && availability === 'downloadable'
+    ? { ok: true, availability, download }
     : failed
+}
+
+/**
+ * Validates a runtime message as a download request of one type (trust boundary).
+ * @param raw - untrusted message
+ * @param type - expected message type
+ * @returns the request, or null when it is not one
+ */
+export function parseDownloadRequest(
+  raw: unknown,
+  type: DownloadRequest['type']
+): DownloadRequest | null {
+  if (!isPlain(raw) || raw.type !== type) return null
+  if (!hasOnlyKeys(raw, ['type', 'action', 'pair'])) return null
+  const { action } = raw
+  const pair = parsePair(raw.pair)
+  return pair &&
+    (action === 'start' || action === 'status' || action === 'cancel')
+    ? { type, action, pair }
+    : null
+}
+
+const parseStatus = (raw: unknown): DownloadStatus | null => {
+  if (!isPlain(raw)) return null
+  const { state } = raw
+  if (state === 'downloading') {
+    const { loaded, total } = raw
+    return hasOnlyKeys(raw, ['state', 'loaded', 'total']) &&
+      isCount(loaded) &&
+      isCount(total) &&
+      loaded <= total
+      ? { state, loaded, total }
+      : null
+  }
+  return (state === 'idle' ||
+    state === 'checking' ||
+    state === 'done' ||
+    state === 'failed' ||
+    state === 'cancelled') &&
+    hasOnlyKeys(raw, ['state'])
+    ? { state }
+    : null
+}
+
+/**
+ * Validates a download answer (trust boundary: it crosses contexts).
+ * @param raw - untrusted value
+ * @returns the answer; anything malformed becomes a `failed` error
+ */
+export function parseDownloadResponse(raw: unknown): DownloadResponse {
+  const failed: DownloadResponse = { ok: false, error: 'failed' }
+  if (!isPlain(raw)) return failed
+  if (raw.ok === false) {
+    const { error } = raw
+    return hasOnlyKeys(raw, ['ok', 'error']) && isError(error)
+      ? { ok: false, error }
+      : failed
+  }
+  if (raw.ok !== true || !hasOnlyKeys(raw, ['ok', 'status'])) return failed
+  const status = parseStatus(raw.status)
+  return status ? { ok: true, status } : failed
 }

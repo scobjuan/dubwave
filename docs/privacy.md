@@ -20,7 +20,11 @@ Dubwave is built so that your data never leaves your device.
   You can clear them from the settings page or by removing the extension.
 - **What it sends.** Nothing about you or what you watch. The only network requests
   Dubwave makes are the downloads of language models and voices, from public addresses,
-  without identifiers.
+  without identifiers or cookies, and only after you choose **Download** on the video.
+  Translation models come from Mozilla's public download server
+  (`firefox-settings-attachments.cdn.mozilla.net`), the same files Firefox uses for its own
+  translations; Dubwave checks every file against a fingerprint it ships with before
+  keeping it.
 - **What it never does.** No accounts, no analytics, no advertising, no tracking, no sale
   or sharing of data, no remotely loaded code.
 

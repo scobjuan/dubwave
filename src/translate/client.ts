@@ -1,10 +1,14 @@
 import { browser } from 'wxt/browser'
 
-import type { LanguagePair } from './engine'
+import type { DownloadProgress, LanguagePair } from './engine'
 import {
   AVAILABILITY,
   type AvailabilityResponse,
-  parseAvailabilityResponse
+  DOWNLOAD,
+  type DownloadRequest,
+  type DownloadResponse,
+  parseAvailabilityResponse,
+  parseDownloadResponse
 } from './messages'
 
 /**
@@ -24,5 +28,81 @@ export async function askAvailability(
     return parseAvailabilityResponse(answer)
   } catch {
     return { ok: false, error: 'failed' }
+  }
+}
+
+/** How often the page reads the status of a host download. */
+export const POLL_MS = 250
+
+/** A host download that ended without the pair: `cancelled` after the signal, else `failed`. */
+export class HostDownloadError extends Error {
+  /**
+   * @param reason - why it ended
+   */
+  constructor(readonly reason: 'failed' | 'cancelled') {
+    super(`Host download ${reason}`)
+    this.name = 'HostDownloadError'
+  }
+}
+
+const send = async (
+  action: DownloadRequest['action'],
+  pair: LanguagePair
+): Promise<DownloadResponse> => {
+  try {
+    const answer: unknown = await browser.runtime.sendMessage({
+      type: DOWNLOAD,
+      action,
+      pair
+    })
+    return parseDownloadResponse(answer)
+  } catch {
+    return { ok: false, error: 'failed' }
+  }
+}
+
+const sleep = (ms: number): Promise<void> =>
+  new Promise((resolve) => setTimeout(resolve, ms))
+
+/**
+ * Starts (or joins) the download of a pair in the translation host (Bergamot, ADR 0028) and
+ * follows it until it ends.
+ * @param pair - languages
+ * @param onProgress - bytes received, then the check
+ * @param signal - cancels the download in the host
+ * @param wait - pause between status reads (replaced in tests)
+ * @returns a promise that settles once the pair is available; rejects with a
+ *   {@link HostDownloadError}
+ */
+export async function hostDownload(
+  pair: LanguagePair,
+  onProgress: (progress: DownloadProgress) => void,
+  signal?: AbortSignal,
+  wait: (ms: number) => Promise<void> = sleep
+): Promise<void> {
+  if (signal?.aborted) throw new HostDownloadError('cancelled')
+  const cancel = (): void => {
+    void send('cancel', pair)
+  }
+  signal?.addEventListener('abort', cancel, { once: true })
+  try {
+    let answer = await send('start', pair)
+    for (;;) {
+      if (!answer.ok) throw new HostDownloadError('failed')
+      const { status } = answer
+      if (status.state === 'done') return
+      if (status.state === 'cancelled') throw new HostDownloadError('cancelled')
+      if (status.state === 'failed' || status.state === 'idle')
+        throw new HostDownloadError('failed')
+      onProgress(
+        status.state === 'checking'
+          ? { phase: 'check' }
+          : { phase: 'download', loaded: status.loaded, total: status.total }
+      )
+      await wait(POLL_MS)
+      answer = await send('status', pair)
+    }
+  } finally {
+    signal?.removeEventListener('abort', cancel)
   }
 }

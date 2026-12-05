@@ -196,7 +196,9 @@ describe('Controller', () => {
     card?.querySelector<HTMLButtonElement>('.dw-dl__button--primary')?.click()
     expect(download).toHaveBeenCalledWith(
       { source: 'es', target: 'en' },
-      expect.any(Function)
+      { where: 'page' },
+      expect.any(Function),
+      expect.any(AbortSignal)
     )
     await settle()
     expect(card?.querySelector('.dw-dl__title')?.textContent).toBe(
@@ -210,5 +212,57 @@ describe('Controller', () => {
     controller.setActive(false)
     await settle()
     expect(card?.hidden).toBe(true)
+  })
+
+  it('cancels a local model download from the card', async () => {
+    mockI18n('en')
+    // eslint-disable-next-line @typescript-eslint/unbound-method -- called with the right `this` below
+    const attach = HTMLElement.prototype.attachShadow
+    const roots: ShadowRoot[] = []
+    vi.spyOn(HTMLElement.prototype, 'attachShadow').mockImplementation(
+      function (this: HTMLElement, init: ShadowRootInit) {
+        const root = attach.call(this, init)
+        roots.push(root)
+        return root
+      }
+    )
+    const ask = vi.fn<OfferDeps['ask']>(() =>
+      Promise.resolve({
+        ok: true,
+        availability: 'downloadable',
+        download: { where: 'host', bytes: 24_000_000 }
+      })
+    )
+    let signal: AbortSignal | undefined
+    const download = vi.fn<OfferDeps['download']>(
+      (_pair, _plan, _progress, abort) => {
+        signal = abort
+        return new Promise<void>(() => undefined)
+      }
+    )
+    document.body.append(
+      makeVideo(document, [new FakeTrack('subtitles', 'es')]).video
+    )
+    controller = new Controller({
+      doc: document,
+      settings: DEFAULT_SETTINGS,
+      host: null,
+      buttonLabel: 'Dubwave subtitles',
+      translation: { ask, download, uiLanguage: 'en-US' }
+    })
+    controller.start()
+    controller.setActive(true)
+    await settle()
+    const card = roots[0]?.querySelector<HTMLElement>('.dw-dl')
+    const buttons = () => [
+      ...(card?.querySelectorAll<HTMLButtonElement>('.dw-dl__button') ?? [])
+    ]
+    buttons()[0]?.click()
+    expect(buttons()[1]?.textContent).toBe('Cancel')
+    buttons()[1]?.click()
+    expect(signal?.aborted).toBe(true)
+    expect(card?.querySelector('.dw-dl__text')?.textContent).toBe(
+      '24 MB, kept on this device for next time.'
+    )
   })
 })

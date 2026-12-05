@@ -3,7 +3,9 @@ import { browser } from 'wxt/browser'
 import type { TranslationHost } from './host'
 import {
   type AvailabilityResponse,
+  type DownloadResponse,
   HOST_AVAILABILITY,
+  HOST_DOWNLOAD,
   HOST_TRANSLATE,
   type TranslateResponse
 } from './messages'
@@ -25,7 +27,9 @@ export function hostListener(
 ): (
   message: unknown,
   sender: Sender,
-  sendResponse: (response: TranslateResponse | AvailabilityResponse) => void
+  sendResponse: (
+    response: TranslateResponse | AvailabilityResponse | DownloadResponse
+  ) => void
 ) => boolean {
   return (message, sender, sendResponse) => {
     if (sender.id !== browser.runtime.id || sender.tab !== undefined)
@@ -40,6 +44,10 @@ export function hostListener(
     }
     if (type === HOST_AVAILABILITY) {
       void host.availability(message, HOST_AVAILABILITY).then(sendResponse)
+      return true
+    }
+    if (type === HOST_DOWNLOAD) {
+      void host.download(message, HOST_DOWNLOAD).then(sendResponse)
       return true
     }
     return false

@@ -34,18 +34,25 @@ background (`src/background/translation.ts`). On Chromium it opens the offscreen
 and forwards each request as `dubwave:host-translate`; on Firefox it answers in the background
 page. The `TranslationHost` (`src/translate/host.ts`) picks the first engine that has the
 language pair available: the browser Translator API (`src/translate/browser-engine.ts`), then
-Bergamot. The browser engine never starts a model download; that needs a click and goes through
+Bergamot (`createBergamotEngine`, `src/translate/bergamot/create.ts`). The browser engine never starts a model download; that needs a click and goes through
 `downloadPair`. The e2e build has only a fake engine that prefixes each line
 with the target language, so tests never download models; it reports Spanish pairs as
-`downloadable` so the e2e fixture `spanish.html` shows the download card.
+`downloadable` through the page so the e2e fixture `spanish.html` shows the download card, and
+downloads French pairs inside the host in timed steps (`french.html`), like Bergamot.
 
 `dubwave:availability` asks the same host whether a pair is `available`, `downloadable` or
 `unavailable` (the best answer among the engines). Each video's `DownloadOffer`
 (`src/content/download-offer.ts`) builds the pair from the primary subtag of the track language
 and the target setting (`src/shared/languages.ts`: browser language by default), asks once per
 pair and drives the download card of the layer (`src/overlay/download-card.ts`, approved mockup
-`docs/design/model-download.html`). Download runs `downloadPair` inside the click handler,
-because the first browser download needs a user gesture in a window.
+`docs/design/model-download.html`). A `downloadable` answer carries a plan, chosen by the first
+engine with the best answer: `page` for the browser engine, `host` with the byte count for an
+engine with `downloadSize`/`download` (Bergamot). A page plan runs `downloadPair` inside the
+click handler, because the first browser download needs a user gesture in a window. A host plan
+sends `dubwave:download` (`start`, `status`, `cancel`) through the background, forwarded as
+`dubwave:host-download` on Chromium; the host runs one job per pair and the content script
+(`hostDownload` in `src/translate/client.ts`) reads its status every 250 ms, so the card shows
+megabytes, a Cancel button and the check step.
 
 ### Bergamot engine
 
