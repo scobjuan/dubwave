@@ -1,6 +1,6 @@
 # Project memory (max 250 lines, prune every session)
 
-Updated: 2026-12-03 | Version: 0.0.0 (unreleased) | Phase: 2 done, waiting for the owner
+Updated: 2026-12-04 | Version: 0.0.0 (unreleased) | Phase: 2 done, waiting for the owner
 
 Live state for the next session. Keep it short and current; git keeps the history.
 Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.md`.
@@ -10,9 +10,9 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 - Phase 0 (foundation) done on 2026-11-30: WXT + Vue 3 + TypeScript scaffold building MV3 for
   Chromium and Firefox, popup and settings placeholders in English and Spanish, unit tests (100%
   coverage), Playwright smoke and axe specs, agent setup, ADRs 0001-0021, playbooks, docs, CI files.
-- Local repository only, branch `main`, no remote (ADR 0020). Commits authored by the owner only.
-- Working mode decided by the owner: work phase after phase; the owner says when to continue or stop.
-- Dependabot configured with the authorship exception (ADR 0022, RULES.md section 1).
+- Public repo github.com/scobjuan/dubwave since 2026-12-04. Owner chose branches and PRs (ADR 0020)
+  from now on; every push and PR needs the owner's OK. Owner-only authorship.
+- Owner works phase after phase and says when to continue. Dependabot exception: ADR 0022.
 - Phase 1 (design) done on 2026-12-02, approved by the owner: tokens with dark, light, system,
   high-contrast, forced-colors and reduced-motion variants (AA checked by a unit test), Inter and
   Space Grotesk bundled, two-voices mark and icons, mockups in `docs/design/` passing axe, ADR 0023.
@@ -46,8 +46,12 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
    then chooses the next Phase 3 step: lookahead pipeline and cache wired to the layer (makes
    translations visible), Bergamot (ADR 0028), language detection, popup download card.
    Owner asked to stay strictly within the agreed task: confirm before starting any of them.
-2. Onboarding (Phase 7) offers "Allow on all sites" (ADR 0021); until then it lives in settings.
-3. Spikes still open: Firefox e2e with Playwright, YouTube volume reset (Phase 4/5).
+2. GitHub settings, each with the owner's OK: Pages source "GitHub Actions" (docs.yml), protect
+   `main` (squash only, required CI), topics. Then ADR 0020 applies: short branches and PRs.
+3. Phase 7: re-enable the Release workflow (`gh workflow enable release.yml`); the owner disabled
+   it on 2026-12-04 so no 0.1.0 release PR opens early. `RELEASE_PLEASE_TOKEN` is already set
+   (owner's fine-grained token, check its expiry). Onboarding offers "Allow on all sites" (ADR 0021).
+4. Spikes still open: Firefox e2e with Playwright, YouTube volume reset (Phase 4/5).
 
 ## Blockers and waiting on owner (max 10)
 
@@ -55,13 +59,14 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 
 ## Open questions (max 10)
 
-- Remote repository: the owner creates `scobjuan/dubwave` when ready (public, GPL-3.0).
+- Nothing.
 
 ## Environment status (max 15)
 
 - Host: Arch Linux, Node 24.22, pnpm 12.16.1, podman; Playwright Chromium installed on the host.
 - No mkdocs or actionlint on the host: `make docs` and `make workflows` use containers.
-- No remote, no secrets, no GitHub settings, no store accounts yet.
+- Remote `origin` on GitHub; secret `RELEASE_PLEASE_TOKEN`; Release workflow disabled; no other
+  settings or store accounts yet. Dependabot is active and opens update PRs.
 
 ## Session log (max 40)
 
@@ -86,6 +91,11 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
   ADR 0028 accepted after the owner-approved engine run. Translation host and engine interface
   built (fake engine in e2e), then the browser Translator engine; then the full download card
   (owner's option 1). make check and 20 e2e green. Next: "Next steps" 1.
+
+- 2026-12-04 Owner asked to pause Phase 3 and upload the work to GitHub: make check green, history
+  audited (owner-only authorship, no secrets), public repo created, `main` pushed; CI green (20 e2e),
+  Release failed (no token); owner added the token, then chose to disable Release until Phase 7.
+  Owner chose branches and PRs from now on. Next: "Next steps" 1.
 
 ## ADR index
 
