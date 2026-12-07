@@ -72,7 +72,11 @@ describe('NativeFallback', () => {
     list.dispatchEvent(new Event('change'))
     expect(page.mode).toBe('hidden')
     expect(own?.mode).toBe('showing')
-    expect(onUpdate).toHaveBeenLastCalledWith({ text: '', lang: 'en' })
+    expect(onUpdate).toHaveBeenLastCalledWith({
+      text: '',
+      lang: 'en',
+      track: page
+    })
     source.stop()
   })
 })

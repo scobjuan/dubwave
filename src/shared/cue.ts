@@ -49,3 +49,21 @@ export function joinActiveCues(cues: readonly Cue[]): string {
     .filter((text) => text.length > 0)
     .join('\n')
 }
+
+/**
+ * Distinct, non-empty lines of a subtitle sample, in order.
+ * @param texts - cue texts, one cue per item (a cue may hold several lines)
+ * @param limit - most lines to keep
+ * @returns the lines
+ */
+export function sampleLines(texts: readonly string[], limit: number): string[] {
+  const seen = new Set<string>()
+  for (const text of texts) {
+    for (const raw of text.split('\n')) {
+      const line = raw.trim()
+      if (line !== '') seen.add(line)
+      if (seen.size >= limit) return [...seen]
+    }
+  }
+  return [...seen]
+}

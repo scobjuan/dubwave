@@ -2,8 +2,9 @@ import { TextTrackSource } from '@/adapters/text-track-source'
 import { VideoFinder } from '@/detect/video-finder'
 import { Layer } from '@/overlay/layer'
 import type { FrameStatus } from '@/shared/frame-api'
-import { primaryLanguage, resolveTarget } from '@/shared/languages'
+import { resolveTarget } from '@/shared/languages'
 import { isAlwaysOn, type Settings } from '@/shared/settings'
+import { type DetectFn, SourceLanguage } from '@/translate/language-detection'
 
 import { DownloadOffer, type OfferDeps } from './download-offer'
 
@@ -17,6 +18,8 @@ export interface ControllerOptions {
   buttonLabel: string
   /** Availability question, model download and interface language (download card). */
   translation: OfferDeps
+  /** The browser's on-device language detector, for tracks that declare no language. */
+  detectLanguage: DetectFn
   /** Called after the frame state (videos or on/off) changes. */
   onChange?: () => void
 }
@@ -26,15 +29,17 @@ class VideoSession {
   readonly layer: Layer
   private readonly source: TextTrackSource
   private readonly offer: DownloadOffer
+  private readonly language: SourceLanguage
   private reading = false
-  private lang: string | null = null
+  private track: object | null = null
 
   constructor(
     video: HTMLVideoElement,
     private settings: Settings,
     label: string,
     onToggle: () => void,
-    private readonly translation: OfferDeps
+    private readonly translation: OfferDeps,
+    detect: DetectFn
   ) {
     this.layer = new Layer({
       video,
@@ -57,13 +62,18 @@ class VideoSession {
       }
     })
     this.offer = new DownloadOffer(this.layer.card, translation)
-    this.source = new TextTrackSource(video, ({ text, lang }) => {
+    this.language = new SourceLanguage(detect, () => {
+      this.refreshOffer()
+    })
+    this.source = new TextTrackSource(video, ({ text, lang, track }) => {
       // The translation is wired in a later step; until then the source line is the main line.
       this.layer.show({ text, original: text })
-      if (lang !== this.lang) {
-        this.lang = lang
-        this.refreshOffer()
+      if (track !== this.track) {
+        this.track = track
+        this.language.reset()
       }
+      if (track)
+        this.language.update(lang, (limit) => this.source.sample(limit))
     })
   }
 
@@ -81,9 +91,9 @@ class VideoSession {
     this.refreshOffer()
   }
 
-  /** Offers a download when the track language and the target language need one. */
+  /** Offers a download when the source language and the target language need one. */
   private refreshOffer(): void {
-    const source = this.reading && this.lang ? primaryLanguage(this.lang) : null
+    const source = this.reading ? this.language.language : null
     const target = resolveTarget(
       this.settings.targetLanguage,
       this.translation.uiLanguage
@@ -184,7 +194,8 @@ export class Controller {
         () => {
           this.toggle()
         },
-        this.options.translation
+        this.options.translation,
+        this.options.detectLanguage
       )
       this.sessions.set(video, session)
       session.setActive(this.active)

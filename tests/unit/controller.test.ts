@@ -4,6 +4,7 @@ import { Controller } from '@/content/controller'
 import type { OfferDeps } from '@/content/download-offer'
 import { SCAN_DELAY_MS } from '@/detect/video-finder'
 import { DEFAULT_SETTINGS, type Settings } from '@/shared/settings'
+import type { DetectFn } from '@/translate/language-detection'
 
 import { mockI18n } from './support/i18n'
 import { cue, FakeTrack, makeVideo } from './support/media'
@@ -17,6 +18,10 @@ const quiet: OfferDeps = {
   download: () => Promise.resolve(),
   uiLanguage: 'en'
 }
+
+/** A detector that never knows the language. */
+const unsure: DetectFn = () =>
+  Promise.resolve({ isReliable: false, languages: [] })
 
 const hosts = (): HTMLElement[] => [
   ...document.querySelectorAll<HTMLElement>('[data-dubwave]')
@@ -41,7 +46,8 @@ describe('Controller', () => {
       settings,
       host,
       buttonLabel: 'Dubwave subtitles',
-      translation: quiet
+      translation: quiet,
+      detectLanguage: unsure
     })
     return controller
   }
@@ -135,6 +141,7 @@ describe('Controller', () => {
       host: null,
       buttonLabel: 'Dubwave subtitles',
       translation: quiet,
+      detectLanguage: unsure,
       onChange
     })
     controller.start()
@@ -181,7 +188,8 @@ describe('Controller', () => {
       settings: DEFAULT_SETTINGS,
       host: null,
       buttonLabel: 'Dubwave subtitles',
-      translation: { ask, download, uiLanguage: 'en-US' }
+      translation: { ask, download, uiLanguage: 'en-US' },
+      detectLanguage: unsure
     })
     controller.start()
     expect(ask).not.toHaveBeenCalled()
@@ -248,7 +256,8 @@ describe('Controller', () => {
       settings: DEFAULT_SETTINGS,
       host: null,
       buttonLabel: 'Dubwave subtitles',
-      translation: { ask, download, uiLanguage: 'en-US' }
+      translation: { ask, download, uiLanguage: 'en-US' },
+      detectLanguage: unsure
     })
     controller.start()
     controller.setActive(true)
@@ -264,5 +273,48 @@ describe('Controller', () => {
     expect(card?.querySelector('.dw-dl__text')?.textContent).toBe(
       '24 MB, kept on this device for next time.'
     )
+  })
+
+  it('detects the language of a track that declares none', async () => {
+    const ask = vi.fn<OfferDeps['ask']>(() =>
+      Promise.resolve({ ok: true, availability: 'available' })
+    )
+    const detect = vi.fn<DetectFn>(() =>
+      Promise.resolve({
+        isReliable: true,
+        languages: [{ language: 'es', percentage: 97 }]
+      })
+    )
+    const track = new FakeTrack('subtitles')
+    track.cues = [
+      cue('Uno: un pitido marca el inicio de cada línea.'),
+      cue('Dos: el número grande es el número de línea.'),
+      cue('Tres: este texto y el número cambian juntos.'),
+      cue('Cuatro: adelanta y retrocede para revisar.'),
+      cue('Cinco: prueba la pantalla completa.')
+    ]
+    const other = new FakeTrack('subtitles')
+    const { video, list } = makeVideo(document, [track, other])
+    document.body.append(video)
+    controller = new Controller({
+      doc: document,
+      settings: DEFAULT_SETTINGS,
+      host: null,
+      buttonLabel: 'Dubwave subtitles',
+      translation: { ask, download: vi.fn(), uiLanguage: 'en' },
+      detectLanguage: detect
+    })
+    controller.start()
+    controller.setActive(true)
+    await settle()
+    expect(detect).toHaveBeenCalledOnce()
+    expect(ask).toHaveBeenCalledWith({ source: 'es', target: 'en' })
+
+    // The viewer picks another track: its language is unknown until detected again.
+    other.mode = 'showing'
+    list.dispatchEvent(new Event('change'))
+    await settle()
+    expect(detect).toHaveBeenCalledOnce()
+    expect(ask).toHaveBeenCalledOnce()
   })
 })

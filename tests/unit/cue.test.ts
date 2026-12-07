@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { cleanCueText, type Cue, joinActiveCues } from '@/shared/cue'
+import {
+  cleanCueText,
+  type Cue,
+  joinActiveCues,
+  sampleLines
+} from '@/shared/cue'
 
 describe('cleanCueText', () => {
   it('removes WebVTT tags and decodes basic entities', () => {
@@ -32,5 +37,20 @@ describe('joinActiveCues', () => {
     ]
     expect(joinActiveCues(cues)).toBe('first\nsecond')
     expect(joinActiveCues([])).toBe('')
+  })
+})
+
+describe('sampleLines', () => {
+  it('splits cues into distinct, non-empty lines in order', () => {
+    expect(sampleLines(['one\ntwo', ' one ', '', 'three'], 10)).toEqual([
+      'one',
+      'two',
+      'three'
+    ])
+  })
+
+  it('stops at the limit', () => {
+    expect(sampleLines(['a\nb', 'c', 'd'], 3)).toEqual(['a', 'b', 'c'])
+    expect(sampleLines([], 3)).toEqual([])
   })
 })

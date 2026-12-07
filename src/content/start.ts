@@ -81,6 +81,7 @@ export async function startDubwave(win: Window): Promise<Controller | null> {
         download: downloadByPlan,
         uiLanguage: browser.i18n.getUILanguage()
       },
+      detectLanguage: (text) => browser.i18n.detectLanguage(text),
       // Lets an open popup follow changes made with the button, the shortcut or settings.
       onChange: () => {
         browser.runtime

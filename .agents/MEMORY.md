@@ -1,6 +1,6 @@
 # Project memory (max 250 lines, prune every session)
 
-Updated: 2026-12-04 | Version: 0.0.0 (unreleased) | Phase: 3 in progress (Bergamot done)
+Updated: 2026-12-07 | Version: 0.0.0 (unreleased) | Phase: 3 in progress (language detection done)
 
 Live state for the next session. Keep it short and current; git keeps the history.
 Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.md`.
@@ -37,21 +37,24 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
   IndexedDB store), #3 (download plan page or host, host download jobs, card with size, MB,
   Cancel and check, Bergamot in `defaultEngines`, privacy pages), all merged on 2026-12-04.
   Owner's manual Firefox check of the Bergamot card is pending.
-- Local branch `chore/agents-memory` (this memory update, not pushed): push it with the owner's
-  OK or start the next feature branch from it.
+- Language detection done on local branch `feat/language-detection` (carries the unpushed
+  `chore/agents-memory` commit): declared track language, else `i18n.detectLanguage` on 5+ lines
+  (ADR 0027), before playback. Not pushed; push and PR need the owner's OK.
 
 ## Next steps (max 20)
 
-1. Owner's manual Firefox check (`make build`, `make fixtures`, `spanish.html`): size, MB, Cancel,
-   check, Ready, no card after reload. Then language detection (next in PLAN.md), lookahead
-   pipeline, cache. With the pipeline: tell the user the translation state
-   when no card shows (installed, unavailable, error).
-2. GitHub settings, each with the owner's OK: Pages source "GitHub Actions" (docs.yml), protect
+1. Owner's OK to push `feat/language-detection` and open its PR. Then the lookahead pipeline
+   (next in PLAN.md), then the cache. With the pipeline: tell the user the translation state
+   when no card shows (installed, unavailable, error, language unknown).
+2. Owner's manual Firefox check (`make build`, `make fixtures`): `spanish.html` card (size, MB,
+   Cancel, check, Ready, no card after reload) and `undeclared.html` (detection in a Firefox
+   content script: the card must name Spanish).
+3. GitHub settings, each with the owner's OK: Pages source "GitHub Actions" (docs.yml), protect
    `main` (squash only, required CI), topics. Then ADR 0020 applies: short branches and PRs.
-3. Phase 7: re-enable the Release workflow (`gh workflow enable release.yml`); the owner disabled
+4. Phase 7: re-enable the Release workflow (`gh workflow enable release.yml`); the owner disabled
    it on 2026-12-04 so no 0.1.0 release PR opens early. `RELEASE_PLEASE_TOKEN` is already set
    (owner's fine-grained token, check its expiry). Onboarding offers "Allow on all sites" (ADR 0021).
-4. Spikes still open: Firefox e2e with Playwright, YouTube volume reset (Phase 4/5).
+5. Spikes still open: Firefox e2e with Playwright, YouTube volume reset (Phase 4/5).
 
 ## Blockers and waiting on owner (max 10)
 
@@ -104,6 +107,10 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 - 2026-12-04 (night) PRs #1, #2 and #3 merged by the owner (Bergamot engine, model manager,
   wiring); I delete merged branches. make check, 24 e2e and CI green. Stopped at: owner ended the
   session before the manual Firefox check of the Bergamot card. Next: "Next steps" 1.
+
+- 2026-12-07 Language detection per PLAN order on `feat/language-detection`: `SourceLanguage`,
+  adapter sample and `<track>` load, controller wiring, docs, undeclared-language e2e. make check
+  (303 unit) and 25 e2e green. Next: "Next steps" 1.
 
 ## ADR index
 
