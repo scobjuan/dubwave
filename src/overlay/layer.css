@@ -179,10 +179,30 @@
   background: var(--dw-color-accent);
 }
 
-/* Checking the downloaded model: a still segment, no motion (approved mockup). */
+/*
+ * Checking the downloaded model: a segment that sweeps across the track, so the step does not
+ * look frozen (approved by the owner on 2026-12-07). Still, in the middle, with reduced motion.
+ */
 .dw-dl__progress--checking .dw-dl__bar {
   width: 35%;
-  margin-left: 40%;
+  animation: dw-checking 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes dw-checking {
+  from {
+    transform: translateX(0);
+  }
+
+  to {
+    transform: translateX(186%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dw-dl__progress--checking .dw-dl__bar {
+    margin-left: 40%;
+    animation: none;
+  }
 }
 
 .dw-dl__row {

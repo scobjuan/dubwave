@@ -287,6 +287,29 @@ body {
   background: var(--dw-color-accent);
 }
 
+/* Checking step: the segment sweeps across the track; still with reduced motion. */
+.dw-progress__bar--checking {
+  width: 35%;
+  animation: dw-checking 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes dw-checking {
+  from {
+    transform: translateX(0);
+  }
+
+  to {
+    transform: translateX(186%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dw-progress__bar--checking {
+    margin-left: 40%;
+    animation: none;
+  }
+}
+
 .dw-visually-hidden {
   position: absolute;
   width: 1px;
