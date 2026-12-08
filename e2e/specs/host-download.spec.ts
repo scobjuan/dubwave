@@ -69,3 +69,16 @@ test('the card passes axe while downloading and while checking', async ({
   await expect(page.locator('.dw-dl__title')).toHaveText('Checking the model')
   expect((await axe()).violations).toEqual([])
 })
+
+test('the checking bar moves, and stays still with reduced motion', async ({
+  page
+}) => {
+  const bar = page.locator('.dw-dl__progress--checking .dw-dl__bar')
+  const animation = () =>
+    bar.evaluate((element) => getComputedStyle(element).animationName)
+  await page.getByRole('button', { name: 'Download' }).click()
+  await expect(bar).toBeVisible()
+  expect(await animation()).toBe('dw-checking')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  expect(await animation()).toBe('none')
+})
