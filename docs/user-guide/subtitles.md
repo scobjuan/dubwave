@@ -52,6 +52,12 @@ itself when they are ready. **Cancel** stops a Dubwave download and offers it ag
 now** hides the card until you reload the page. If the download fails, the subtitles keep
 showing in the original language and **Try again** starts over.
 
+Settings lists every language pair under **Language pairs**: whether it is ready and which
+translator handles it (the browser's own or a local model, with its size). You can download a
+pair there before watching anything, and **Remove** deletes a local model to free space; it
+can be downloaded again at any time. Under **Stored on this device**, **Saved translations**
+shows how many translated lines are kept and **Clear** deletes them.
+
 ## Display settings
 
 In Settings you can choose to show only the translation or both lines (original above,

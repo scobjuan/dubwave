@@ -25,7 +25,14 @@ export interface TranslationCache {
   ) => Promise<void>
   /** Deletes every stored translation. */
   clear: () => Promise<void>
+  /**
+   * @returns how many lines are stored and about how many bytes they take
+   */
+  stats: () => Promise<{ lines: number; bytes: number }>
 }
+
+/** Bytes a stored line takes besides its text: the hexadecimal key and the time. */
+const RECORD_OVERHEAD = 64 + 8
 
 /** IndexedDB database of the translation cache (one per extension, shared by its contexts). */
 export const CACHE_DB = 'dubwave-translations'
@@ -141,6 +148,33 @@ export class IndexedDbTranslationCache implements TranslationCache {
     const transaction = (await this.open()).transaction(STORE, 'readwrite')
     transaction.objectStore(STORE).clear()
     await finished(transaction)
+  }
+
+  async stats(): Promise<{ lines: number; bytes: number }> {
+    const store = (await this.open())
+      .transaction(STORE, 'readonly')
+      .objectStore(STORE)
+    let lines = 0
+    let bytes = 0
+    const cursor = store.openCursor()
+    await new Promise<void>((resolve, reject) => {
+      cursor.onsuccess = () => {
+        const current = cursor.result
+        if (!current) {
+          resolve()
+          return
+        }
+        lines += 1
+        // UTF-16 text, as the browser keeps strings.
+        bytes +=
+          RECORD_OVERHEAD + (translationOf(current.value)?.length ?? 0) * 2
+        current.continue()
+      }
+      cursor.onerror = () => {
+        reject(cursor.error ?? new Error('IndexedDB cursor failed'))
+      }
+    })
+    return { lines, bytes }
   }
 
   /**

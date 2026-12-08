@@ -294,7 +294,15 @@ const fakeModels = (stored: string[] = ['en>es', 'es>en']) => {
     download: vi.fn((_wanted, onProgress: (step: DownloadProgress) => void) => {
       onProgress({ phase: 'check' })
       return Promise.resolve()
-    })
+    }),
+    stored: () =>
+      Promise.resolve(
+        stored.map((key) => {
+          const [source = '', target = ''] = key.split('>')
+          return { pair: { source, target }, bytes: 100 }
+        })
+      ),
+    remove: vi.fn(() => Promise.resolve())
   }
   return source
 }
@@ -338,6 +346,14 @@ describe('BergamotEngine', () => {
       signal
     )
     expect(steps).toEqual([{ phase: 'check' }])
+  })
+
+  it('lists and removes stored models through the model source', async () => {
+    const models = fakeModels(['en>es'])
+    const engine = new BergamotEngine(models, fakeChannel())
+    expect(await engine.storedModels()).toEqual([{ pair, bytes: 100 }])
+    await engine.remove(pair)
+    expect(models.remove).toHaveBeenCalledWith(pair)
   })
 
   it('reports availability from the model source', async () => {

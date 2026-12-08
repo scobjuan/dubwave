@@ -8,13 +8,18 @@ import {
   type DownloadResponse,
   HOST_AVAILABILITY,
   HOST_DOWNLOAD,
+  HOST_STORAGE,
   HOST_TRANSLATE,
   parseAvailabilityRequest,
   parseAvailabilityResponse,
   parseDownloadRequest,
   parseDownloadResponse,
+  parseStorageRequest,
+  parseStorageResponse,
   parseTranslateRequest,
   parseTranslateResponse,
+  STORAGE,
+  type StorageResponse,
   TRANSLATE,
   type TranslateResponse
 } from '@/translate/messages'
@@ -26,6 +31,17 @@ export const OFFSCREEN_PATH = '/offscreen.html'
 export interface MessageSender {
   id?: string | undefined
   tab?: unknown
+  url?: string | undefined
+}
+
+/**
+ * Tells whether a message comes from a page of this extension (popup, settings), not from a
+ * content script: the sender URL is set by the browser and is the web page for content scripts.
+ * @param sender - who sent the message
+ * @returns true for an extension page
+ */
+export function fromExtensionPage(sender: MessageSender): boolean {
+  return sender.url?.startsWith(browser.runtime.getURL('/')) ?? false
 }
 
 let creating: Promise<void> | undefined
@@ -160,6 +176,24 @@ export async function routeDownload(raw: unknown): Promise<DownloadResponse> {
 }
 
 /**
+ * Answers a storage request from the settings page the same way as {@link routeTranslate}.
+ * Only extension pages may ask: a content script cannot read or delete what is stored.
+ * @param raw - untrusted message
+ * @returns what is kept on the device, or the reason it is unknown; never throws
+ */
+export async function routeStorage(raw: unknown): Promise<StorageResponse> {
+  const request = parseStorageRequest(raw, STORAGE)
+  if (!request) return { ok: false, error: 'invalid' }
+  try {
+    if (!hasOffscreen()) return await localHost().storage(request, STORAGE)
+    const answer = await askOffscreen({ ...request, type: HOST_STORAGE })
+    return parseStorageResponse(answer)
+  } catch {
+    return { ok: false, error: 'failed' }
+  }
+}
+
+/**
  * `runtime.onMessage` listener of the background for translation requests, availability
  * questions and download requests. Only this extension's own contexts may ask (content scripts and extension pages).
  * @param message - untrusted message
@@ -171,7 +205,11 @@ export function onTranslationMessage(
   message: unknown,
   sender: MessageSender,
   sendResponse: (
-    response: TranslateResponse | AvailabilityResponse | DownloadResponse
+    response:
+      | TranslateResponse
+      | AvailabilityResponse
+      | DownloadResponse
+      | StorageResponse
   ) => void
 ): boolean {
   if (sender.id !== browser.runtime.id) return false
@@ -189,6 +227,10 @@ export function onTranslationMessage(
   }
   if (type === DOWNLOAD) {
     void routeDownload(message).then(sendResponse)
+    return true
+  }
+  if (type === STORAGE && fromExtensionPage(sender)) {
+    void routeStorage(message).then(sendResponse)
     return true
   }
   return false

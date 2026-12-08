@@ -3,10 +3,10 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   type CardView,
   DownloadOffer,
-  formatMegabytes,
   type OfferDeps
 } from '@/content/download-offer'
 import type { CardState } from '@/overlay/download-card'
+import { formatMegabytes } from '@/shared/format'
 import type { DownloadProgress } from '@/translate/engine'
 import type { AvailabilityResponse } from '@/translate/messages'
 

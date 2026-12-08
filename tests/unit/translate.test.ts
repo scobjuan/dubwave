@@ -7,10 +7,11 @@ import {
   hasOffscreen,
   OFFSCREEN_PATH,
   onTranslationMessage,
+  routeStorage,
   routeTranslate
 } from '@/background/translation'
 import type { TranslationCache } from '@/translate/cache'
-import { translateLines } from '@/translate/client'
+import { askStorage, translateLines } from '@/translate/client'
 import type { LanguagePair, TranslationEngine } from '@/translate/engine'
 import { FakeEngine } from '@/translate/fake-engine'
 import {
@@ -21,12 +22,17 @@ import {
 } from '@/translate/host'
 import { hostListener } from '@/translate/host-listener'
 import {
+  HOST_STORAGE,
   HOST_TRANSLATE,
   MAX_BATCH,
+  MAX_MODELS,
   MAX_TEXT,
   parsePair,
+  parseStorageRequest,
+  parseStorageResponse,
   parseTranslateRequest,
   parseTranslateResponse,
+  STORAGE,
   TRANSLATE
 } from '@/translate/messages'
 
@@ -108,6 +114,61 @@ describe('translation messages', () => {
     expect(
       parseTranslateRequest(request(['a'], { privateWindow: true }), TRANSLATE)
     ).toBeNull()
+  })
+
+  it('validates storage requests', () => {
+    expect(
+      parseStorageRequest({ type: STORAGE, action: 'info' }, STORAGE)
+    ).toEqual({ type: STORAGE, action: 'info' })
+    expect(
+      parseStorageRequest({ type: STORAGE, action: 'remove', pair }, STORAGE)
+    ).toEqual({ type: STORAGE, action: 'remove', pair })
+    for (const bad of [
+      null,
+      { type: STORAGE },
+      { type: STORAGE, action: 'drop' },
+      { type: STORAGE, action: 'info', pair },
+      { type: STORAGE, action: 'clear', extra: 1 },
+      { type: STORAGE, action: 'remove' },
+      { type: STORAGE, action: 'remove', pair: { source: 'en' } },
+      { type: STORAGE, action: 'remove', pair, extra: 1 },
+      { type: HOST_STORAGE, action: 'info' }
+    ])
+      expect(parseStorageRequest(bad, STORAGE)).toBeNull()
+  })
+
+  it('validates storage answers', () => {
+    const info = { lines: 3, bytes: 300, models: [{ pair, bytes: 10 }] }
+    expect(parseStorageResponse({ ok: true, info })).toEqual({ ok: true, info })
+    expect(parseStorageResponse({ ok: false, error: 'invalid' })).toEqual({
+      ok: false,
+      error: 'invalid'
+    })
+    const failed = { ok: false, error: 'failed' }
+    for (const bad of [
+      undefined,
+      { ok: false, error: 'boom' },
+      { ok: true },
+      { ok: true, info, extra: 1 },
+      { ok: true, info: { ...info, extra: 1 } },
+      { ok: true, info: { ...info, lines: -1 } },
+      { ok: true, info: { ...info, bytes: 1.5 } },
+      { ok: true, info: { ...info, models: 'none' } },
+      { ok: true, info: { ...info, models: [{ pair, bytes: -1 }] } },
+      { ok: true, info: { ...info, models: [{ pair, bytes: 1, extra: 1 }] } },
+      { ok: true, info: { ...info, models: [{ pair: 'en', bytes: 1 }] } },
+      {
+        ok: true,
+        info: {
+          ...info,
+          models: Array.from({ length: MAX_MODELS + 1 }, () => ({
+            pair,
+            bytes: 1
+          }))
+        }
+      }
+    ])
+      expect(parseStorageResponse(bad)).toEqual(failed)
   })
 
   it('validates responses against the number of lines sent', () => {
@@ -240,7 +301,9 @@ describe('TranslationHost', () => {
         clear: () => {
           lines.clear()
           return Promise.resolve()
-        }
+        },
+        stats: () =>
+          Promise.resolve({ lines: lines.size, bytes: lines.size * 100 })
       }
       return cache
     }
@@ -307,7 +370,8 @@ describe('TranslationHost', () => {
       const broken: TranslationCache = {
         getMany: () => Promise.reject(new Error('no database')),
         putMany: () => Promise.reject(new Error('disk full')),
-        clear: () => Promise.resolve()
+        clear: () => Promise.resolve(),
+        stats: () => Promise.reject(new Error('no database'))
       }
       const host = new TranslationHost([engine('a', 'available')], broken)
       expect(await host.handle(request(['Hi']), TRANSLATE)).toEqual({
@@ -316,6 +380,56 @@ describe('TranslationHost', () => {
         texts: ['a:Hi']
       })
       await flush()
+    })
+
+    it('reports, clears and frees what it keeps on the device', async () => {
+      const cache = memoryCache()
+      await cache.putMany(pair, ['Hi', 'Bye'], ['Hola', 'Adiós'])
+      const remove = vi.fn(() => Promise.resolve())
+      const local: TranslationEngine = {
+        ...engine('local', 'available'),
+        storedModels: () => Promise.resolve([{ pair, bytes: 26_000_000 }]),
+        remove
+      }
+      const host = new TranslationHost([engine('a', 'available'), local], cache)
+      expect(
+        await host.storage({ type: STORAGE, action: 'info' }, STORAGE)
+      ).toEqual({
+        ok: true,
+        info: { lines: 2, bytes: 200, models: [{ pair, bytes: 26_000_000 }] }
+      })
+      expect(
+        await host.storage({ type: STORAGE, action: 'remove', pair }, STORAGE)
+      ).toMatchObject({ ok: true })
+      expect(remove).toHaveBeenCalledWith(pair)
+      expect(
+        await host.storage({ type: STORAGE, action: 'clear' }, STORAGE)
+      ).toMatchObject({ ok: true, info: { lines: 0, bytes: 0 } })
+      expect(await host.storage({ type: STORAGE }, STORAGE)).toEqual({
+        ok: false,
+        error: 'invalid'
+      })
+    })
+
+    it('reports nothing kept without a cache, and a failure when it cannot read it', async () => {
+      expect(
+        await new TranslationHost([engine('a', 'available')]).storage(
+          { type: STORAGE, action: 'info' },
+          STORAGE
+        )
+      ).toEqual({ ok: true, info: { lines: 0, bytes: 0, models: [] } })
+      const broken: TranslationCache = {
+        getMany: () => Promise.resolve([]),
+        putMany: () => Promise.resolve(),
+        clear: () => Promise.resolve(),
+        stats: () => Promise.reject(new Error('no database'))
+      }
+      expect(
+        await new TranslationHost([], broken).storage(
+          { type: STORAGE, action: 'info' },
+          STORAGE
+        )
+      ).toEqual({ ok: false, error: 'failed' })
     })
 
     it('is built with the engines of this build and IndexedDB', () => {
@@ -337,6 +451,18 @@ describe('offscreen host listener', () => {
       ok: true,
       engine: 'fake',
       texts: ['[es] Hi']
+    })
+  })
+
+  it('answers storage requests forwarded by the background', async () => {
+    const sendResponse = vi.fn()
+    expect(
+      listen({ type: HOST_STORAGE, action: 'info' }, self, sendResponse)
+    ).toBe(true)
+    await flush()
+    expect(sendResponse).toHaveBeenCalledWith({
+      ok: true,
+      info: { lines: 0, bytes: 0, models: [] }
     })
   })
 
@@ -389,6 +515,14 @@ describe('background translation router', () => {
   describe('on Firefox (no offscreen documents)', () => {
     beforeEach(() => {
       vi.stubEnv('MODE', 'e2e')
+    })
+
+    it('answers storage requests in the background page itself', async () => {
+      // No IndexedDB in unit tests: the cache cannot be read.
+      expect(await routeStorage({ type: STORAGE, action: 'info' })).toEqual({
+        ok: false,
+        error: 'failed'
+      })
     })
 
     it('translates in the background page itself', async () => {
@@ -487,6 +621,51 @@ describe('background translation router', () => {
       })
     })
 
+    it('forwards storage requests from extension pages only', async () => {
+      const info = { lines: 1, bytes: 100, models: [] }
+      const send = vi
+        .spyOn(fakeBrowser.runtime, 'sendMessage')
+        .mockResolvedValue({ ok: true, info } as never)
+      const page = {
+        id: fakeBrowser.runtime.id,
+        tab: { id: 4 },
+        url: fakeBrowser.runtime.getURL('/options.html')
+      }
+      const sendResponse = vi.fn()
+      expect(
+        onTranslationMessage(
+          { type: STORAGE, action: 'clear' },
+          page,
+          sendResponse
+        )
+      ).toBe(true)
+      await vi.waitFor(() => {
+        expect(sendResponse).toHaveBeenCalledWith({ ok: true, info })
+      })
+      expect(send).toHaveBeenCalledWith({ type: HOST_STORAGE, action: 'clear' })
+      // A content script cannot read or delete what is stored.
+      for (const sender of [
+        self,
+        { ...self, url: 'https://videos.example.com/watch' }
+      ])
+        expect(
+          onTranslationMessage(
+            { type: STORAGE, action: 'clear' },
+            sender,
+            vi.fn()
+          )
+        ).toBe(false)
+      expect(await routeStorage({ type: STORAGE, action: 'drop' })).toEqual({
+        ok: false,
+        error: 'invalid'
+      })
+      send.mockRejectedValue(new Error('no receiver'))
+      expect(await routeStorage({ type: STORAGE, action: 'info' })).toEqual({
+        ok: false,
+        error: 'failed'
+      })
+    })
+
     it('reports a failure when the offscreen document cannot be reached', async () => {
       vi.spyOn(fakeBrowser.runtime, 'sendMessage').mockRejectedValue(
         new Error('no receiver')
@@ -529,6 +708,34 @@ describe('translateLines', () => {
       error: 'failed'
     })
     expect(await translateLines(pair, ['Hello'])).toEqual({
+      ok: false,
+      error: 'failed'
+    })
+  })
+})
+
+describe('askStorage', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('asks the background and validates the answer', async () => {
+    const info = { lines: 0, bytes: 0, models: [] }
+    const send = vi
+      .spyOn(fakeBrowser.runtime, 'sendMessage')
+      .mockResolvedValueOnce({ ok: true, info } as never)
+      .mockResolvedValueOnce({ ok: true } as never)
+      .mockRejectedValueOnce(new Error('no background'))
+    expect(await askStorage({ action: 'remove', pair })).toEqual({
+      ok: true,
+      info
+    })
+    expect(send).toHaveBeenCalledWith({ type: STORAGE, action: 'remove', pair })
+    expect(await askStorage({ action: 'info' })).toEqual({
+      ok: false,
+      error: 'failed'
+    })
+    expect(await askStorage({ action: 'info' })).toEqual({
       ok: false,
       error: 'failed'
     })

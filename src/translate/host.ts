@@ -12,7 +12,11 @@ import {
   type DownloadStatus,
   parseAvailabilityRequest,
   parseDownloadRequest,
+  parseStorageRequest,
   parseTranslateRequest,
+  type StorageInfo,
+  type StorageRequest,
+  type StorageResponse,
   type TranslateRequest,
   type TranslateResponse
 } from './messages'
@@ -179,6 +183,40 @@ export class TranslationHost {
     const engine = await this.downloader(request.pair)
     if (!engine?.download) return { ok: false, error: 'unavailable' }
     return { ok: true, status: this.start(engine, request.pair).status }
+  }
+
+  /**
+   * Validates and answers a storage request from the settings page: what is kept on the device,
+   * after clearing the saved translations or removing the local model of a pair. Never throws.
+   * @param raw - untrusted message
+   * @param type - message type this context accepts
+   * @returns what is kept after the action, or why it is unknown
+   */
+  async storage(
+    raw: unknown,
+    type: StorageRequest['type']
+  ): Promise<StorageResponse> {
+    const request = parseStorageRequest(raw, type)
+    if (!request) return { ok: false, error: 'invalid' }
+    try {
+      if (request.action === 'clear') await this.cache?.clear()
+      if (request.action === 'remove')
+        for (const engine of this.engines) await engine.remove?.(request.pair)
+      return { ok: true, info: await this.info() }
+    } catch {
+      return { ok: false, error: 'failed' }
+    }
+  }
+
+  private async info(): Promise<StorageInfo> {
+    const { lines, bytes } = (await this.cache?.stats()) ?? {
+      lines: 0,
+      bytes: 0
+    }
+    const models: StorageInfo['models'] = []
+    for (const engine of this.engines)
+      models.push(...((await engine.storedModels?.()) ?? []))
+    return { lines, bytes, models }
   }
 
   private start(engine: TranslationEngine, pair: LanguagePair): DownloadJob {
