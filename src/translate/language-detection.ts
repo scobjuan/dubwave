@@ -82,12 +82,18 @@ export class SourceLanguage {
 
   /**
    * @param detect - the browser's detector
-   * @param onChange - called when the language changes (null when unknown)
+   * @param onChange - called when the language changes (null when unknown), and when the
+   *   detector gives up
    */
   constructor(
     private readonly detect: DetectFn,
     private readonly onChange: (language: string | null) => void
   ) {}
+
+  /** True once the detector gave up on this track: its language stays unknown. */
+  get gaveUp(): boolean {
+    return this.done && this.current === null
+  }
 
   /** The known source language, or null. */
   get language(): string | null {
@@ -120,8 +126,10 @@ export class SourceLanguage {
       if (generation !== this.generation) return
       this.running = false
       if (language) this.set(language)
-      else if (lines.length >= MAX_LINES) this.done = true
-      else this.nextSize = Math.min(lines.length * 2, MAX_LINES)
+      else if (lines.length >= MAX_LINES) {
+        this.done = true
+        this.onChange(null)
+      } else this.nextSize = Math.min(lines.length * 2, MAX_LINES)
     })
   }
 

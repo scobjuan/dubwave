@@ -175,7 +175,8 @@ describe('Lookahead', () => {
   it('retries a failed batch later, waiting longer each time, and resets after success', async () => {
     const { calls, translate } = fakeHost()
     const { timers, pending, fire } = fakeTimers()
-    const lookahead = new Lookahead(translate, vi.fn(), timers)
+    const onTranslated = vi.fn()
+    const lookahead = new Lookahead(translate, onTranslated, timers)
     lookahead.setPair(enEs)
     lookahead.want(['hello', 'world'])
     const waits: number[] = []
@@ -183,6 +184,9 @@ describe('Lookahead', () => {
       calls.at(-1)?.reply({ ok: false, error: 'failed' })
       await flush()
       expect(lookahead.state).toBe('retrying')
+      // Each failure is counted and reported, for the "Translation paused" notice.
+      expect(lookahead.failures).toBe(attempt + 1)
+      expect(onTranslated).toHaveBeenCalledTimes(attempt + 1)
       waits.push([...pending.values()][0]?.ms ?? 0)
       // Nothing is sent while waiting.
       lookahead.want(['hello', 'world', 'again'])
@@ -201,6 +205,7 @@ describe('Lookahead', () => {
     calls.at(-1)?.reply()
     await flush()
     expect(lookahead.get('again')).toBe('[es] again')
+    expect(lookahead.failures).toBe(0)
 
     lookahead.want(['next'])
     calls.at(-1)?.reply({ ok: false, error: 'failed' })
@@ -211,6 +216,8 @@ describe('Lookahead', () => {
     lookahead.resume()
     expect(pending.size).toBe(0)
     expect(calls.at(-1)?.texts).toEqual(['next'])
+    lookahead.setPair(esEn)
+    expect(lookahead.failures).toBe(0)
   })
 
   it('keeps refused and overlong lines in the original language', async () => {

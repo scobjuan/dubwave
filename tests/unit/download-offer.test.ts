@@ -86,6 +86,28 @@ describe('DownloadOffer', () => {
     expect(card.current).toEqual({ kind: 'hidden' })
   })
 
+  it('reports a pair no engine can translate, for the notice', async () => {
+    const onUnavailable = vi.fn()
+    const card = { current: { kind: 'hidden' } as CardState, show: vi.fn() }
+    const ask = vi.fn<OfferDeps['ask']>(() =>
+      Promise.resolve({ ok: true, availability: 'unavailable' })
+    )
+    const offer = new DownloadOffer(
+      card,
+      { ask, download: vi.fn(), uiLanguage: 'en' },
+      () => undefined,
+      onUnavailable
+    )
+    await offer.update(esEn)
+    expect(onUnavailable).toHaveBeenCalledWith(esEn)
+    // Without a callback nothing happens.
+    await new DownloadOffer(card, {
+      ask,
+      download: vi.fn(),
+      uiLanguage: 'en'
+    }).update(esEn)
+  })
+
   it('does nothing for an unknown pair, the same language or a failed question', async () => {
     const { card, deps, offer } = setup({ ok: false, error: 'failed' })
     await offer.update(null)

@@ -11,6 +11,7 @@ import {
 import {
   type CardActions,
   DownloadCard,
+  NOTICE_MS,
   READY_MS
 } from '@/overlay/download-card'
 
@@ -189,5 +190,46 @@ describe('DownloadCard', () => {
     expect(visibleButtons()).toEqual(['Cancelar'])
     card.show({ kind: 'checking' })
     expect(q('.dw-dl__title').textContent).toBe('Verificando el modelo')
+  })
+
+  it('shows the notices of the approved design and closes them', () => {
+    vi.useFakeTimers()
+    card.show({
+      kind: 'notice',
+      notice: 'unavailable',
+      from: 'Japanese',
+      to: 'Spanish',
+      source: 'Japanese',
+      languages: 'English and Spanish'
+    })
+    expect(q('.dw-dl__title').textContent).toBe(
+      'Japanese → Spanish is not available yet'
+    )
+    expect(q('.dw-dl__text').textContent).toBe(
+      'Subtitles stay in Japanese. Dubwave translates English and Spanish for now.'
+    )
+    expect(visibleButtons()).toEqual(['OK'])
+    expect(q('.dw-dl__live').textContent).toBe(
+      'Japanese → Spanish is not available yet'
+    )
+    expect(q('[role="progressbar"]').hidden).toBe(true)
+    buttons()
+      .find((button) => button.textContent === 'OK')
+      ?.click()
+    expect(card.element.hidden).toBe(true)
+    expect(actions.onDismiss).not.toHaveBeenCalled()
+
+    card.show({ kind: 'notice', notice: 'unknown' })
+    expect(q('.dw-dl__title').textContent).toBe(
+      'Could not tell the subtitle language'
+    )
+    expect(card.element.classList.contains('dw-dl--failed')).toBe(false)
+    vi.advanceTimersByTime(NOTICE_MS)
+    expect(card.element.hidden).toBe(true)
+
+    card.show({ kind: 'notice', notice: 'paused' })
+    expect(q('.dw-dl__title').textContent).toBe('Translation paused')
+    expect(visibleButtons()).toEqual(['Hide'])
+    expect(card.element.classList.contains('dw-dl--failed')).toBe(true)
   })
 })

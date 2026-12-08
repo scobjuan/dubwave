@@ -415,6 +415,99 @@ describe('Controller', () => {
     expect(prefixing.mock.calls.length).toBe(calls)
   })
 
+  it('says when no translator handles the pair', async () => {
+    mockI18n('en')
+    const roots = captureRoots()
+    const ask = vi.fn<OfferDeps['ask']>(() =>
+      Promise.resolve({ ok: true, availability: 'unavailable' })
+    )
+    document.body.append(
+      makeVideo(document, [new FakeTrack('subtitles', 'ja')]).video
+    )
+    controller = new Controller({
+      doc: document,
+      settings: DEFAULT_SETTINGS,
+      host: null,
+      buttonLabel: 'Dubwave subtitles',
+      translation: { ask, download: vi.fn(), uiLanguage: 'en' },
+      detectLanguage: unsure,
+      translateLines: untranslated
+    })
+    controller.start()
+    controller.setActive(true)
+    await settle()
+    const card = roots[0]?.querySelector<HTMLElement>('.dw-dl')
+    expect(card?.hidden).toBe(false)
+    expect(card?.querySelector('.dw-dl__title')?.textContent).toBe(
+      'Japanese → English is not available yet'
+    )
+    expect(card?.querySelector('.dw-dl__text')?.textContent).toBe(
+      'Subtitles stay in Japanese. Dubwave translates English and Spanish for now.'
+    )
+    const close = [
+      ...(card?.querySelectorAll<HTMLButtonElement>('button') ?? [])
+    ].find((button) => !button.hidden)
+    expect(close?.textContent).toBe('OK')
+    close?.click()
+    expect(card?.hidden).toBe(true)
+
+    // Once per video and pair: turning Dubwave off and on does not show it again.
+    controller.setActive(false)
+    controller.setActive(true)
+    await settle()
+    expect(card?.hidden).toBe(true)
+  })
+
+  it('says when the subtitle language cannot be told', async () => {
+    mockI18n('en')
+    const roots = captureRoots()
+    const track = new FakeTrack('subtitles')
+    track.cues = Array.from({ length: 40 }, (_, index) =>
+      cue(`Line number ${String(index)} with enough text`, index)
+    )
+    document.body.append(makeVideo(document, [track]).video)
+    controller = create()
+    controller.start()
+    controller.setActive(true)
+    await settle()
+    const card = roots[0]?.querySelector<HTMLElement>('.dw-dl')
+    expect(card?.querySelector('.dw-dl__title')?.textContent).toBe(
+      'Could not tell the subtitle language'
+    )
+  })
+
+  it('says when the translator keeps failing', async () => {
+    mockI18n('en')
+    const roots = captureRoots()
+    vi.useFakeTimers()
+    const translate = vi.fn<TranslateFn>(() =>
+      Promise.resolve({ ok: false, error: 'failed' })
+    )
+    const track = new FakeTrack('subtitles', 'en')
+    track.cues = [cue('Hello there', 1), cue('See you', 20)]
+    document.body.append(makeVideo(document, [track]).video)
+    controller = new Controller({
+      doc: document,
+      settings: { ...DEFAULT_SETTINGS, targetLanguage: 'es' },
+      host: null,
+      buttonLabel: 'Dubwave subtitles',
+      translation: quiet,
+      detectLanguage: unsure,
+      translateLines: translate
+    })
+    controller.start()
+    controller.setActive(true)
+    const card = () => roots[0]?.querySelector<HTMLElement>('.dw-dl')
+    const title = () => card()?.querySelector('.dw-dl__title')?.textContent
+    // Two failures: retries after 2 s and 4 s, no notice yet.
+    await vi.advanceTimersByTimeAsync(SCAN_DELAY_MS + 2100)
+    expect(card()?.hidden).toBe(true)
+    await vi.advanceTimersByTimeAsync(4100)
+    expect(title()).toBe('Translation paused')
+    expect(card()?.classList.contains('dw-dl--failed')).toBe(true)
+    vi.useRealTimers()
+  })
+
   it('starts translating once the model download is ready', async () => {
     mockI18n('en')
     const roots = captureRoots()

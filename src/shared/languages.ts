@@ -34,18 +34,54 @@ export function resolveTarget(
 }
 
 /**
+ * Name of a language as it reads inside a sentence ("japonés" in Spanish, "Japanese" in English).
+ * @param tag - language to name
+ * @param displayLanguage - language of the name (the browser interface language)
+ * @returns the name, or the tag itself when the browser does not know it
+ */
+export function languageNameInText(
+  tag: string,
+  displayLanguage: string
+): string {
+  try {
+    return (
+      new Intl.DisplayNames([displayLanguage], { type: 'language' }).of(tag) ??
+      tag
+    )
+  } catch {
+    return tag
+  }
+}
+
+/**
  * Name of a language, written in another language, with a capital first letter.
  * @param tag - language to name
  * @param displayLanguage - language of the name (the browser interface language)
  * @returns the name, or the tag itself when the browser does not know it
  */
 export function languageName(tag: string, displayLanguage: string): string {
+  const name = languageNameInText(tag, displayLanguage)
   try {
-    const name =
-      new Intl.DisplayNames([displayLanguage], { type: 'language' }).of(tag) ??
-      tag
     return name.charAt(0).toLocaleUpperCase(displayLanguage) + name.slice(1)
   } catch {
-    return tag
+    return name
+  }
+}
+
+/**
+ * The languages Dubwave translates, as a list inside a sentence ("English and Spanish").
+ * @param displayLanguage - language of the names (the browser interface language)
+ * @returns the list
+ */
+export function targetLanguagesInText(displayLanguage: string): string {
+  const names = TARGET_LANGUAGES.map((tag) =>
+    languageNameInText(tag, displayLanguage)
+  )
+  try {
+    return new Intl.ListFormat(displayLanguage, { type: 'conjunction' }).format(
+      names
+    )
+  } catch {
+    return names.join(', ')
   }
 }
