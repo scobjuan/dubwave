@@ -29,6 +29,11 @@ export interface TranslateRequest {
   type: typeof TRANSLATE | typeof HOST_TRANSLATE
   pair: LanguagePair
   texts: string[]
+  /**
+   * Set by the background on a forwarded request from a private window: the host reads its
+   * cache but stores nothing (ADR 0030). Pages cannot set it.
+   */
+  privateWindow?: true
 }
 
 /** A validated availability question. */
@@ -135,13 +140,23 @@ export function parseTranslateRequest(
   type: TranslateRequest['type']
 ): TranslateRequest | null {
   if (!isPlain(raw) || raw.type !== type) return null
-  if (!hasOnlyKeys(raw, ['type', 'pair', 'texts'])) return null
+  const keys =
+    type === HOST_TRANSLATE
+      ? ['type', 'pair', 'texts', 'privateWindow']
+      : ['type', 'pair', 'texts']
+  if (!hasOnlyKeys(raw, keys)) return null
   const pair = parsePair(raw.pair)
-  const { texts } = raw
+  const { texts, privateWindow } = raw
   if (!pair || !Array.isArray(texts)) return null
   if (texts.length === 0 || texts.length > MAX_BATCH) return null
   if (!texts.every(isLine)) return null
-  return { type, pair, texts: [...texts] }
+  if (privateWindow !== undefined && privateWindow !== true) return null
+  return {
+    type,
+    pair,
+    texts: [...texts],
+    ...(privateWindow ? { privateWindow } : {})
+  }
 }
 
 /**

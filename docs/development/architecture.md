@@ -75,6 +75,14 @@ is turned on again; a `failed` answer is retried after 2 s, doubling up to 30 s;
 refuses stay in the original language. The layer shows the translation once every active cue
 has one, with the original above it in dual mode, and the original alone until then.
 
+The translation host keeps a cache in front of the engines (ADR 0030, `src/translate/cache.ts`):
+each line of a request is looked up first in IndexedDB (`dubwave-translations`, keyed by the
+SHA-256 of the pair and the source text, which is not stored), and only the missing lines go to
+an engine. New translations are stored, up to 20,000 lines; the oldest written go first when it
+is full. A fully cached request is answered even when no engine has the pair. Requests from
+private windows read the cache but store nothing: the background takes the flag from the sender
+tab and forwards it as `privateWindow`. A failing cache never fails a translation.
+
 ### Bergamot engine
 
 Bergamot (ADR 0028) is Mozilla's translation engine, compiled to WebAssembly. Its build ships
@@ -104,7 +112,7 @@ downloaded again.
 1. A site adapter turns the subtitles of the video into normalized cues
    (`start`, `end`, `text`, `lang`).
 2. The translation pipeline translates a window of about 30 seconds ahead of playback,
-   in batches, with a local cache.
+   in batches, with a local cache of translated lines.
 3. The overlay shows the translated cue (or both lines) for the current time.
 4. The dub scheduler speaks each cue at its start time, lowers the original volume while
    it speaks and speeds the voice up to fit the cue duration.

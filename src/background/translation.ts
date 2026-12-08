@@ -1,6 +1,6 @@
 import { browser } from 'wxt/browser'
 
-import { defaultEngines, TranslationHost } from '@/translate/host'
+import { createHost, type TranslationHost } from '@/translate/host'
 import {
   AVAILABILITY,
   type AvailabilityResponse,
@@ -32,8 +32,22 @@ let creating: Promise<void> | undefined
 let local: TranslationHost | undefined
 
 /** Host in this background page (Firefox), created on first use. */
-const localHost = (): TranslationHost =>
-  (local ??= new TranslationHost(defaultEngines()))
+const localHost = (): TranslationHost => (local ??= createHost())
+
+/**
+ * Tells whether a message comes from a tab in a private window. The flag comes from the
+ * browser, not from the page, so a page cannot change it.
+ * @param sender - who sent the message
+ * @returns true for a private window
+ */
+export function fromPrivateWindow(sender: MessageSender | undefined): boolean {
+  const tab = sender?.tab
+  return (
+    typeof tab === 'object' &&
+    tab !== null &&
+    (tab as { incognito?: unknown }).incognito === true
+  )
+}
 
 /**
  * Sends a validated request to the offscreen document, opening it first.
@@ -76,17 +90,24 @@ export async function ensureOffscreen(): Promise<void> {
  * Answers a translation request from a content script or an extension page: forwards it to the
  * offscreen document on Chromium, or uses a host in this background page on Firefox.
  * @param raw - untrusted message
+ * @param sender - who sent it: requests from private windows are not cached (ADR 0030)
  * @returns the translations or the reason they are missing; never throws
  */
-export async function routeTranslate(raw: unknown): Promise<TranslateResponse> {
+export async function routeTranslate(
+  raw: unknown,
+  sender?: MessageSender
+): Promise<TranslateResponse> {
   const request = parseTranslateRequest(raw, TRANSLATE)
   if (!request) return { ok: false, error: 'invalid' }
+  const privateWindow = fromPrivateWindow(sender)
   try {
-    if (!hasOffscreen()) return await localHost().handle(request, TRANSLATE)
+    if (!hasOffscreen())
+      return await localHost().handle(request, TRANSLATE, privateWindow)
     const answer = await askOffscreen({
       type: HOST_TRANSLATE,
       pair: request.pair,
-      texts: request.texts
+      texts: request.texts,
+      ...(privateWindow ? { privateWindow } : {})
     })
     return parseTranslateResponse(answer, request.texts.length)
   } catch {
@@ -159,7 +180,7 @@ export function onTranslationMessage(
       ? (message as { type?: unknown }).type
       : undefined
   if (type === TRANSLATE) {
-    void routeTranslate(message).then(sendResponse)
+    void routeTranslate(message, sender).then(sendResponse)
     return true
   }
   if (type === AVAILABILITY) {

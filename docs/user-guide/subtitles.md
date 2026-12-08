@@ -7,6 +7,9 @@ seconds ahead of the video, so a translated line is usually ready before it is s
 whose translation has not arrived yet (right after a jump in the video, for example) shows in
 the original language until it does.
 
+Translated lines are kept on your device, so a video you watch again, or reload, shows its
+translation at once. Videos watched in a private window are not kept.
+
 ## Turning it on
 
 - **Button on the video.** A round Dubwave button appears in the top right corner of each
