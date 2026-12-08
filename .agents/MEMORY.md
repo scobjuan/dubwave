@@ -30,16 +30,12 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 
 ## In progress (max 10)
 
-- Phase 3, in PLAN.md order. Done: engine interface, translation host (ADR 0027), browser
-  Translator engine, download card (owner's check 2026-12-04; Chromium installs en-es once for
-  both directions, so a second pair may not show it). Bergamot #1-#3 merged on 2026-12-04;
-  owner's Firefox check passed on 2026-12-07 (download, check, no card after reload).
-- Language detection (#4) and the sweeping checking bar (#5) merged on 2026-12-07.
-- Lookahead pipeline: PR #6 (`feat/lookahead-pipeline`) open since 2026-12-08, waiting for the
-  owner's manual check and merge. Per-video `Lookahead`, 30 s window, batches of 8.
-- Translation cache (ADR 0030) on local branch `feat/translation-cache`, stacked on #6 (not
-  pushed): IndexedDB in the host, hash(pair, text) keys, 20,000 lines, nothing stored from
-  private windows. make check and 29 e2e green.
+- Phase 3 merged so far: host (ADR 0027), browser engine, download card, Bergamot #1-#3,
+  language detection #4, checking bar #5 (owner's Firefox check passed 2026-12-07).
+- PR #6 lookahead open (2026-12-08), waiting for the owner's manual check and merge. Stacked
+  local branches, not pushed: `feat/translation-cache` (ADR 0030), then `feat/pair-list`.
+- Phase 3 states design approved 2026-12-08 (`docs/design/translation-states.html`). Part 1,
+  pairs and storage in Settings, done on `feat/pair-list`; part 2, cards on the video, next.
 
 ## Next steps (max 20)
 
@@ -47,10 +43,10 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
    Bergamot, `make run-firefox`): fixtures `index.html` with "Translate into" Spanish show Spanish
    lines under the English ones. After the owner merges #6: clean up the branch, rebase
    `feat/translation-cache` on `main`, ask the owner's OK to push it and open its PR.
-2. Then tell the user the translation state when no card shows (`Lookahead.state`; unknown
-   language too), and a "clear cache" control in settings (privacy pages promise it;
-   `TranslationCache.clear()`). Firefox Cancel check still open (throttle the network in the
-   background inspector).
+2. Build part 2 of the approved Phase 3 states: the cards on the video (`translation-states.html`):
+   pair not available, language unknown, translation paused after three failures in a row; once per
+   video and pair, 8 s, download card first, `role=status`. Branch `feat/translation-state` on top
+   of `feat/pair-list`. Firefox Cancel check still open (throttle the network in the inspector).
 3. GitHub settings, each with the owner's OK: Pages source "GitHub Actions" (docs.yml), protect
    `main` (squash only, required CI), topics. Then ADR 0020 applies: short branches and PRs.
 4. Phase 7: re-enable the Release workflow (`gh workflow enable release.yml`); the owner disabled
@@ -75,17 +71,8 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 
 ## Session log (max 40)
 
-- 2026-11-30 Planning interview with the owner and Phase 0 implemented (6 local commits, make check
-  and make e2e green). Stopped at: owner ended the session to continue the next day, before
-  answering the Dependabot and Phase 1 questions. Next: "Next steps" 1.
-- 2026-12-02 Owner chose the Dependabot exception (ADR 0022) and did Phase 1 on a design canvas:
-  the owner picked the two-voices icon (option B) and approved the design; it was then brought into
-  the repository (tokens, fonts, icons, mockups, ADR 0023). Then Phase 2: the owner chose the
-  hybrid site access model (ADR 0021); core engine, popup, settings, e2e fixture site. Two manual
-  checks by the owner led to fixes (shortcut Alt+Shift+U per ADR 0024, responsive settings with a
-  menu button, live popup, fullscreen fallback and its start-during-fullscreen bug, timing sample
-  with sound, Firefox install docs). Stopped at: owner ended the day before re-testing native
-  fullscreen in Chromium; make check and 15 e2e green. Next: "Next steps" 1.
+- 2026-11-30 to 12-02 Planning, Phase 0, Phase 1 on a design canvas (two-voices icon, ADR 0023) and
+  Phase 2 (ADRs 0021, 0024), with fixes from two manual checks by the owner.
 
 - 2026-12-03 Owner re-tested fullscreen: lines showed in video-element fullscreen but without the
   Dubwave style. Spike proved a popover shown after fullscreen draws above the video (Chromium 157,
@@ -118,7 +105,9 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 - 2026-12-07 (later) PRs #4 and #5 merged by the owner, branches deleted. Lookahead pipeline on
   `feat/lookahead-pipeline`: make check (318 unit) and 28 e2e green. Next: "Next steps" 1.
 - 2026-12-08 Owner OK'd pushing the lookahead: PR #6 opened. Translation cache per PLAN order on
-  `feat/translation-cache` (ADR 0030): make check (336 unit) and 29 e2e green. Next: "Next steps" 1.
+  `feat/translation-cache` (ADR 0030): make check (336 unit) and 29 e2e green. Owner approved the
+  Phase 3 states design (canvas); part 1, pairs and storage in Settings, on `feat/pair-list`.
+  Next: "Next steps" 1.
 
 ## ADR index
 

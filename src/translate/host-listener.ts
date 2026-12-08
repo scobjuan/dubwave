@@ -6,7 +6,9 @@ import {
   type DownloadResponse,
   HOST_AVAILABILITY,
   HOST_DOWNLOAD,
+  HOST_STORAGE,
   HOST_TRANSLATE,
+  type StorageResponse,
   type TranslateResponse
 } from './messages'
 
@@ -28,7 +30,11 @@ export function hostListener(
   message: unknown,
   sender: Sender,
   sendResponse: (
-    response: TranslateResponse | AvailabilityResponse | DownloadResponse
+    response:
+      | TranslateResponse
+      | AvailabilityResponse
+      | DownloadResponse
+      | StorageResponse
   ) => void
 ) => boolean {
   return (message, sender, sendResponse) => {
@@ -48,6 +54,10 @@ export function hostListener(
     }
     if (type === HOST_DOWNLOAD) {
       void host.download(message, HOST_DOWNLOAD).then(sendResponse)
+      return true
+    }
+    if (type === HOST_STORAGE) {
+      void host.storage(message, HOST_STORAGE).then(sendResponse)
       return true
     }
     return false

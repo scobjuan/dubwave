@@ -18,6 +18,7 @@ import DwMark from '@/ui/components/DwMark.vue'
 import DwSegmented from '@/ui/components/DwSegmented.vue'
 import DwSwitch from '@/ui/components/DwSwitch.vue'
 import { useSettings } from '@/ui/composables/use-settings'
+import TranslationPairs from '@/ui/options/TranslationPairs.vue'
 import {
   grantedSites,
   hasAllSites,
@@ -367,6 +368,7 @@ const changeShortcut = async (): Promise<void> => {
               </option>
             </select>
           </label>
+          <TranslationPairs />
         </section>
 
         <section id="sites" class="dw-card" aria-labelledby="dw-sites-title">

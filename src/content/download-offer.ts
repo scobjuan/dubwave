@@ -1,6 +1,8 @@
 import type { CardState } from '@/overlay/download-card'
+import { formatMegabytes } from '@/shared/format'
 import { languageName } from '@/shared/languages'
-import type { DownloadProgress, LanguagePair } from '@/translate/engine'
+import type { DownloadFn } from '@/translate/download'
+import type { LanguagePair } from '@/translate/engine'
 import type { AvailabilityResponse, DownloadPlan } from '@/translate/messages'
 
 /** The part of the download card the offer drives. */
@@ -12,46 +14,13 @@ export interface CardView {
 /** What the offer needs from the outside (replaced in tests). */
 export interface OfferDeps {
   ask: (pair: LanguagePair) => Promise<AvailabilityResponse>
-  /**
-   * Starts the download the plan names. Called synchronously inside the click handler: a page
-   * download needs the click (ADR 0027). Page downloads report `loaded` as a fraction of a
-   * `total` of 1.
-   */
-  download: (
-    pair: LanguagePair,
-    plan: DownloadPlan,
-    onProgress: (progress: DownloadProgress) => void,
-    signal: AbortSignal
-  ) => Promise<void>
+  /** Starts the download the plan names, from the click handler. */
+  download: DownloadFn
   /** Browser interface language, for language names and numbers. */
   uiLanguage: string
 }
 
 const keyOf = (pair: LanguagePair): string => `${pair.source}>${pair.target}`
-
-/**
- * Formats a byte count in megabytes (10^6 bytes, as browsers show downloads).
- * @param bytes - byte count
- * @param language - interface language
- * @param decimals - digits after the decimal separator
- * @returns the number, without unit
- */
-export function formatMegabytes(
-  bytes: number,
-  language: string,
-  decimals: number
-): string {
-  const options = {
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals
-  }
-  try {
-    return new Intl.NumberFormat(language, options).format(bytes / 1e6)
-  } catch {
-    // An unknown language tag: fall back to the default locale.
-    return new Intl.NumberFormat(undefined, options).format(bytes / 1e6)
-  }
-}
 
 /**
  * Offers the one-time model download of a language pair on one video (approved download card,

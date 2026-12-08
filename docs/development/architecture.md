@@ -54,6 +54,16 @@ sends `dubwave:download` (`start`, `status`, `cancel`) through the background, f
 (`hostDownload` in `src/translate/client.ts`) reads its status every 250 ms, so the card shows
 megabytes, a Cancel button and the check step.
 
+The settings page lists every pair of the target languages (`TranslationPairs.vue`, logic in
+`src/ui/pair-list.ts`, approved mockup `docs/design/translation-states.html`): it asks the
+availability of each pair, downloads from its own click handler with the same plans
+(`downloadByPlan`, `src/translate/download.ts`), and sends `dubwave:storage` (`info`, `clear`,
+`remove`) for the saved translations and the local models. The background accepts storage
+requests only from extension pages (the sender URL is the extension's, never a web page) and
+forwards them as `dubwave:host-storage` on Chromium. Engines that keep models on the device
+list them (`storedModels`) and delete them (`remove`); Bergamot keeps the files another stored
+pair still uses, such as the shared English and Spanish vocabulary.
+
 The source language of each video comes from `SourceLanguage`
 (`src/translate/language-detection.ts`, ADR 0011 and 0027): the primary subtag of the language
 the track declares, or, when it declares none (or `und`, `zxx`, `mul`, `mis`), the browser's

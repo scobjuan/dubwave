@@ -146,6 +146,14 @@ describe('IndexedDbTranslationCache', () => {
     ])
   })
 
+  it('counts the stored lines and their approximate size', async () => {
+    const { cache } = setup()
+    expect(await cache.stats()).toEqual({ lines: 0, bytes: 0 })
+    await cache.putMany(enEs, ['Hi', 'Bye'], ['Hola', 'Adiós'])
+    // 72 bytes of key and time per line, plus the text in UTF-16.
+    expect(await cache.stats()).toEqual({ lines: 2, bytes: 72 * 2 + 9 * 2 })
+  })
+
   it('clears every line', async () => {
     const { cache } = setup()
     await cache.putMany(enEs, ['Hi'], ['Hola'])

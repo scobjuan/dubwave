@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeBrowser } from 'wxt/testing/fake-browser'
 
 import { DEFAULT_SETTINGS, loadSettings, saveSettings } from '@/shared/settings'
+import * as client from '@/translate/client'
+import * as downloadModule from '@/translate/download'
 import OptionsApp from '@/ui/options/OptionsApp.vue'
 import * as siteAccess from '@/ui/site-access'
 
@@ -219,5 +221,95 @@ describe('OptionsApp', () => {
     })
     await flushPromises()
     expect(wrapper.text()).toContain('x.example.com')
+  })
+
+  describe('language pairs and storage', () => {
+    let lines: number
+
+    beforeEach(() => {
+      lines = 1240
+      vi.spyOn(client, 'askAvailability').mockImplementation((pair) =>
+        Promise.resolve(
+          pair.source === 'en'
+            ? { ok: true, availability: 'available' }
+            : {
+                ok: true,
+                availability: 'downloadable',
+                download: { where: 'host', bytes: 26_000_000 }
+              }
+        )
+      )
+      vi.spyOn(client, 'askStorage').mockImplementation((action) => {
+        if (action.action === 'clear') lines = 0
+        return Promise.resolve({
+          ok: true,
+          info: { lines, bytes: 200_000, models: [] }
+        })
+      })
+    })
+
+    it('lists the pairs, downloads one and clears the saved translations', async () => {
+      const download = vi
+        .spyOn(downloadModule, 'downloadByPlan')
+        .mockReturnValue(new Promise(() => undefined))
+      const wrapper = await open()
+      const text = wrapper.text()
+      expect(text).toContain('English → Spanish')
+      expect(text).toContain('Built-in browser translator')
+      expect(text).toContain('Local model, 26 MB to download')
+      expect(text).toContain('1,240 lines, about 0.2 MB.')
+      await wrapper
+        .get('[aria-label="Download Spanish → English"]')
+        .trigger('click')
+      expect(download).toHaveBeenCalled()
+      expect(
+        wrapper.get('[role="progressbar"]').attributes('aria-valuenow')
+      ).toBe('0')
+      await wrapper
+        .get('[aria-label="Cancel the Spanish → English download"]')
+        .trigger('click')
+      await button(wrapper, 'Clear').trigger('click')
+      await flushPromises()
+      expect(wrapper.text()).toContain('No saved translations.')
+      expect(button(wrapper, 'Clear').attributes('disabled')).toBeDefined()
+    })
+
+    it('removes a stored local model', async () => {
+      vi.spyOn(client, 'askAvailability').mockResolvedValue({
+        ok: true,
+        availability: 'available'
+      })
+      const storage = vi.spyOn(client, 'askStorage').mockResolvedValue({
+        ok: true,
+        info: {
+          lines: 0,
+          bytes: 0,
+          models: [{ pair: { source: 'es', target: 'en' }, bytes: 26_000_000 }]
+        }
+      })
+      const wrapper = await open()
+      expect(wrapper.text()).toContain(
+        'Local model, 26 MB, stored on this device'
+      )
+      await wrapper
+        .get('[aria-label="Remove the Spanish → English model"]')
+        .trigger('click')
+      await flushPromises()
+      expect(storage).toHaveBeenCalledWith({
+        action: 'remove',
+        pair: { source: 'es', target: 'en' }
+      })
+    })
+
+    it('says when the storage cannot be read', async () => {
+      vi.spyOn(client, 'askStorage').mockResolvedValue({
+        ok: false,
+        error: 'failed'
+      })
+      const wrapper = await open()
+      expect(wrapper.text()).toContain(
+        'The saved translations could not be read.'
+      )
+    })
   })
 })

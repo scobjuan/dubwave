@@ -9,7 +9,11 @@ import {
   type DownloadResponse,
   parseAvailabilityResponse,
   parseDownloadResponse,
+  parseStorageResponse,
   parseTranslateResponse,
+  STORAGE,
+  type StorageRequest,
+  type StorageResponse,
   TRANSLATE,
   type TranslateResponse
 } from './messages'
@@ -51,6 +55,28 @@ export async function translateLines(
       texts
     })
     return parseTranslateResponse(answer, texts.length)
+  } catch {
+    return { ok: false, error: 'failed' }
+  }
+}
+
+/** A storage action as the settings page sends it (without the message type). */
+export type StorageAction =
+  { action: 'info' | 'clear' } | { action: 'remove'; pair: LanguagePair }
+
+/**
+ * Reads what the translation host keeps on the device, or frees part of it (settings page only,
+ * ADR 0030).
+ * @param action - read, clear the saved translations, or remove the local model of a pair
+ * @returns what is kept after the action; a failed message becomes a `failed` error
+ */
+export async function askStorage(
+  action: StorageAction
+): Promise<StorageResponse> {
+  try {
+    const message: StorageRequest = { type: STORAGE, ...action }
+    const answer: unknown = await browser.runtime.sendMessage(message)
+    return parseStorageResponse(answer)
   } catch {
     return { ok: false, error: 'failed' }
   }
