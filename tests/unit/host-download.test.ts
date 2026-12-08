@@ -16,6 +16,7 @@ import type {
 import {
   FAKE_HOST_BYTES,
   FAKE_HOST_SOURCE,
+  FAKE_UNAVAILABLE_SOURCE,
   FakeEngine
 } from '@/translate/fake-engine'
 import { TranslationHost } from '@/translate/host'
@@ -436,6 +437,12 @@ describe('FakeEngine host downloads (e2e build)', () => {
     })
     expect(steps.at(-1)).toEqual({ phase: 'check' })
     expect(await engine.availability(french)).toBe('available')
+    expect(
+      await engine.availability({
+        source: FAKE_UNAVAILABLE_SOURCE,
+        target: 'en'
+      })
+    ).toBe('unavailable')
   })
 
   it('stops when cancelled, before or during a step', async () => {

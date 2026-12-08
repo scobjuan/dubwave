@@ -3,9 +3,11 @@ import { describe, expect, it } from 'vitest'
 import {
   AUTO_TARGET,
   languageName,
+  languageNameInText,
   primaryLanguage,
   resolveTarget,
-  TARGET_LANGUAGES
+  TARGET_LANGUAGES,
+  targetLanguagesInText
 } from '@/shared/languages'
 
 describe('languages', () => {
@@ -33,5 +35,16 @@ describe('languages', () => {
     expect(languageName('en', 'es')).toBe('Inglés')
     expect(languageName('es', 'es')).toBe('Español')
     expect(languageName('en', 'not a language!')).toBe('en')
+  })
+})
+
+describe('language names inside a sentence', () => {
+  it('keeps the case of the language and lists the target languages', () => {
+    expect(languageNameInText('ja', 'es')).toBe('japonés')
+    expect(languageNameInText('ja', 'en')).toBe('Japanese')
+    expect(languageNameInText('en', 'not a language!')).toBe('en')
+    expect(targetLanguagesInText('en')).toBe('English and Spanish')
+    expect(targetLanguagesInText('es')).toBe('inglés y español')
+    expect(targetLanguagesInText('not a language!')).toBe('en, es')
   })
 })

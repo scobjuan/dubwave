@@ -10,6 +10,7 @@ import { type DetectFn, SourceLanguage } from '@/translate/language-detection'
 import { Lookahead, LOOKAHEAD_S, type TranslateFn } from '@/translate/lookahead'
 
 import { DownloadOffer, type OfferDeps } from './download-offer'
+import { Notices } from './notices'
 
 /** Options of the {@link Controller}. */
 export interface ControllerOptions {
@@ -43,6 +44,7 @@ class VideoSession {
   readonly layer: Layer
   private readonly source: TextTrackSource
   private readonly offer: DownloadOffer
+  private readonly notices: Notices
   private readonly language: SourceLanguage
   private readonly lookahead: Lookahead
   private reading = false
@@ -81,9 +83,17 @@ class VideoSession {
     this.lookahead = new Lookahead(deps.translateLines, () => {
       this.render()
     })
-    this.offer = new DownloadOffer(this.layer.card, deps.translation, () => {
-      this.lookahead.resume()
-    })
+    this.notices = new Notices(this.layer.card, deps.translation.uiLanguage)
+    this.offer = new DownloadOffer(
+      this.layer.card,
+      deps.translation,
+      () => {
+        this.lookahead.resume()
+      },
+      (pair) => {
+        if (this.reading) this.notices.unavailable(pair)
+      }
+    )
     this.language = new SourceLanguage(deps.detect, () => {
       this.refreshPair()
     })
@@ -178,6 +188,15 @@ class VideoSession {
       text: cues.length > 0 && ready ? translated.join('\n') : original,
       original
     })
+    this.updateNotices()
+  }
+
+  /** Tells why the lines stay in the original language (approved notices). */
+  private updateNotices(): void {
+    if (!this.reading) return
+    if (this.language.gaveUp) this.notices.unknownLanguage()
+    const pair = this.pair()
+    if (pair) this.notices.translator(pair, this.lookahead.failures)
   }
 }
 

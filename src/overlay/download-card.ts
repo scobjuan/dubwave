@@ -3,7 +3,27 @@ import { t } from '@/shared/i18n'
 /** How long the "Ready" card stays before it closes by itself. */
 export const READY_MS = 4000
 
-/** What the card shows (approved mockup `docs/design/model-download.html`). */
+/** How long a notice stays before it closes by itself (approved mockup). */
+export const NOTICE_MS = 8000
+
+/**
+ * Why the lines stay in the original language when there is nothing to download (approved mockup
+ * `docs/design/translation-states.html`): no translator for the pair, the subtitle language is
+ * unknown, or the translator stopped answering.
+ */
+export type Notice =
+  /** `source`: the subtitle language as it reads mid-sentence; `languages`: what Dubwave translates. */
+  | {
+      notice: 'unavailable'
+      from: string
+      to: string
+      source: string
+      languages: string
+    }
+  | { notice: 'unknown' }
+  | { notice: 'paused' }
+
+/** What the card shows (approved mockups `model-download.html` and `translation-states.html`). */
 export type CardState =
   | { kind: 'hidden' }
   /** `size`: megabytes of a local model download (Bergamot); absent for the browser's own. */
@@ -19,6 +39,7 @@ export type CardState =
   | { kind: 'checking' }
   | { kind: 'ready' }
   | { kind: 'failed' }
+  | ({ kind: 'notice' } & Notice)
 
 /** What the card's buttons do. */
 export interface CardActions {
@@ -107,6 +128,7 @@ export class DownloadCard {
     })
     this.secondary.addEventListener('click', () => {
       if (this.state.kind === 'downloading') this.actions.onCancel()
+      else if (this.state.kind === 'notice') this.show({ kind: 'hidden' })
       else this.actions.onDismiss()
     })
   }
@@ -125,7 +147,11 @@ export class DownloadCard {
     if (state.kind !== 'downloading') this.announced = 0
     this.state = state
     this.element.hidden = state.kind === 'hidden'
-    this.element.classList.toggle('dw-dl--failed', state.kind === 'failed')
+    this.element.classList.toggle(
+      'dw-dl--failed',
+      state.kind === 'failed' ||
+        (state.kind === 'notice' && state.notice === 'paused')
+    )
     const set = (
       title: string,
       text: string,
@@ -202,6 +228,24 @@ export class DownloadCard {
         set(t('dlFailed'), t('dlFailedHint'), t('dlRetry'), t('dlNotNow'))
         this.live.textContent = t('dlFailed')
         break
+      case 'notice': {
+        const [title, text, close] =
+          state.notice === 'unavailable'
+            ? [
+                t('noticeUnavailableTitle', [state.from, state.to]),
+                t('noticeUnavailableText', [state.source, state.languages]),
+                t('noticeOk')
+              ]
+            : state.notice === 'unknown'
+              ? [t('noticeUnknownTitle'), t('noticeUnknownText'), t('noticeOk')]
+              : [t('noticePausedTitle'), t('noticePausedText'), t('noticeHide')]
+        set(title, text, '', close)
+        this.live.textContent = title
+        this.readyTimer = setTimeout(() => {
+          this.show({ kind: 'hidden' })
+        }, NOTICE_MS)
+        break
+      }
     }
   }
 

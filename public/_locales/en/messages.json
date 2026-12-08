@@ -620,5 +620,57 @@
   "storedNote": {
     "message": "Lines from private windows are never saved. Removing the extension deletes everything.",
     "description": "Note under the storage list."
+  },
+  "noticeUnavailableTitle": {
+    "message": "$FROM$ → $TO$ is not available yet",
+    "description": "Notice on the video when no translator handles the pair. FROM and TO are language names.",
+    "placeholders": {
+      "from": {
+        "content": "$1",
+        "example": "Japanese"
+      },
+      "to": {
+        "content": "$2",
+        "example": "Spanish"
+      }
+    }
+  },
+  "noticeUnavailableText": {
+    "message": "Subtitles stay in $SOURCE$. Dubwave translates $LANGUAGES$ for now.",
+    "description": "Notice text when the pair is not available. SOURCE is the subtitle language as it reads mid-sentence; LANGUAGES lists the supported languages.",
+    "placeholders": {
+      "source": {
+        "content": "$1",
+        "example": "Japanese"
+      },
+      "languages": {
+        "content": "$2",
+        "example": "English and Spanish"
+      }
+    }
+  },
+  "noticeUnknownTitle": {
+    "message": "Could not tell the subtitle language",
+    "description": "Notice on the video when the subtitle language cannot be detected."
+  },
+  "noticeUnknownText": {
+    "message": "The lines are too few or too mixed. Subtitles stay in the original language.",
+    "description": "Notice text when the subtitle language cannot be detected."
+  },
+  "noticePausedTitle": {
+    "message": "Translation paused",
+    "description": "Notice on the video when the translator keeps failing."
+  },
+  "noticePausedText": {
+    "message": "The translator is not answering. Dubwave keeps trying; the original lines show meanwhile.",
+    "description": "Notice text when the translator keeps failing."
+  },
+  "noticeOk": {
+    "message": "OK",
+    "description": "Button that closes a notice on the video."
+  },
+  "noticeHide": {
+    "message": "Hide",
+    "description": "Button that hides the translation paused notice."
   }
 }

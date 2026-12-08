@@ -128,7 +128,8 @@ describe('SourceLanguage', () => {
 
   it('tries again with twice as many lines, then gives up at the limit', async () => {
     const detect = vi.fn<DetectFn>(() => answer('en', false))
-    const language = new SourceLanguage(detect, vi.fn())
+    const onChange = vi.fn()
+    const language = new SourceLanguage(detect, onChange)
     let lines = numbered(MIN_LINES)
     const sample = (limit: number) => lines.slice(0, limit)
 
@@ -145,10 +146,14 @@ describe('SourceLanguage', () => {
     await flush()
     expect(detect).toHaveBeenCalledTimes(2)
 
+    expect(language.gaveUp).toBe(false)
     lines = numbered(MAX_LINES + 10)
     language.update(null, sample)
     await flush()
     expect(detect).toHaveBeenCalledTimes(3)
+    // Giving up is reported, for the "language unknown" notice.
+    expect(language.gaveUp).toBe(true)
+    expect(onChange).toHaveBeenLastCalledWith(null)
     language.update(null, sample)
     await flush()
     expect(detect).toHaveBeenCalledTimes(3)
@@ -156,6 +161,7 @@ describe('SourceLanguage', () => {
 
     // Another track starts over.
     language.reset()
+    expect(language.gaveUp).toBe(false)
     language.update(null, sample)
     expect(detect).toHaveBeenCalledTimes(4)
   })

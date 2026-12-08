@@ -59,12 +59,14 @@ export class Lookahead {
   private inFlight = new Set<string>()
   private paused = false
   private retryMs = 0
+  private failed = 0
   private timer: unknown = null
   private generation = 0
 
   /**
    * @param translate - sends a batch to the translation host
-   * @param onTranslated - called after a batch arrives, so the current line can be redrawn
+   * @param onTranslated - called after a batch arrives or fails, so the current line and the
+   *   translator notice can be redrawn
    * @param timers - retry timer (replaced in tests)
    */
   constructor(
@@ -83,6 +85,11 @@ export class Lookahead {
       : 'idle'
   }
 
+  /** Batches the host failed in a row (an answer, or `resume`, starts the count again). */
+  get failures(): number {
+    return this.failed
+  }
+
   /**
    * Follows the language pair; a new pair forgets every translation, null stops.
    * @param pair - source and target, or null when there is nothing to translate
@@ -96,6 +103,7 @@ export class Lookahead {
     this.queue = []
     this.inFlight = new Set()
     this.paused = false
+    this.failed = 0
     this.stopRetry()
   }
 
@@ -162,6 +170,7 @@ export class Lookahead {
         this.done.set(text, answer.texts[index] ?? text)
       })
       this.retryMs = 0
+      this.failed = 0
       this.onTranslated()
       this.pump()
       return
@@ -181,6 +190,8 @@ export class Lookahead {
       this.paused = true
       return
     }
+    this.failed += 1
+    this.onTranslated()
     this.retryMs = Math.min(
       this.retryMs === 0 ? RETRY_MS : this.retryMs * 2,
       MAX_RETRY_MS

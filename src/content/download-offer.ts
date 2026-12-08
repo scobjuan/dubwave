@@ -38,11 +38,14 @@ export class DownloadOffer {
    * @param card - the layer's download card
    * @param deps - availability question, download and interface language
    * @param onReady - called once a download finished and the pair can be translated
+   * @param onUnavailable - called when no engine can translate the pair (the notice)
    */
   constructor(
     private readonly card: CardView,
     private readonly deps: OfferDeps,
-    private readonly onReady: () => void = () => undefined
+    private readonly onReady: () => void = () => undefined,
+    private readonly onUnavailable: (pair: LanguagePair) => void = () =>
+      undefined
   ) {}
 
   /**
@@ -71,7 +74,11 @@ export class DownloadOffer {
     if (answer.ok && answer.availability === 'downloadable') {
       this.plan = answer.download ?? { where: 'page' }
       this.card.show(this.askState(usable))
-    } else this.hideOffer()
+      return
+    }
+    this.hideOffer()
+    if (answer.ok && answer.availability === 'unavailable')
+      this.onUnavailable(usable)
   }
 
   /** Download or Try again clicked. Must run inside the click handler (user gesture). */

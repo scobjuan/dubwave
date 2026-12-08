@@ -620,5 +620,57 @@
   "storedNote": {
     "message": "Las líneas de las ventanas privadas nunca se guardan. Quitar la extensión lo borra todo.",
     "description": "Note under the storage list."
+  },
+  "noticeUnavailableTitle": {
+    "message": "$FROM$ → $TO$ aún no está disponible",
+    "description": "Notice on the video when no translator handles the pair. FROM and TO are language names.",
+    "placeholders": {
+      "from": {
+        "content": "$1",
+        "example": "Japanese"
+      },
+      "to": {
+        "content": "$2",
+        "example": "Spanish"
+      }
+    }
+  },
+  "noticeUnavailableText": {
+    "message": "Los subtítulos se quedan en $SOURCE$. Por ahora Dubwave traduce $LANGUAGES$.",
+    "description": "Notice text when the pair is not available. SOURCE is the subtitle language as it reads mid-sentence; LANGUAGES lists the supported languages.",
+    "placeholders": {
+      "source": {
+        "content": "$1",
+        "example": "Japanese"
+      },
+      "languages": {
+        "content": "$2",
+        "example": "English and Spanish"
+      }
+    }
+  },
+  "noticeUnknownTitle": {
+    "message": "No se pudo reconocer el idioma de los subtítulos",
+    "description": "Notice on the video when the subtitle language cannot be detected."
+  },
+  "noticeUnknownText": {
+    "message": "Hay pocas líneas o están muy mezcladas. Los subtítulos se quedan en el idioma original.",
+    "description": "Notice text when the subtitle language cannot be detected."
+  },
+  "noticePausedTitle": {
+    "message": "Traducción en pausa",
+    "description": "Notice on the video when the translator keeps failing."
+  },
+  "noticePausedText": {
+    "message": "El traductor no responde. Dubwave sigue intentándolo; mientras tanto se muestran las líneas originales.",
+    "description": "Notice text when the translator keeps failing."
+  },
+  "noticeOk": {
+    "message": "Entendido",
+    "description": "Button that closes a notice on the video."
+  },
+  "noticeHide": {
+    "message": "Ocultar",
+    "description": "Button that hides the translation paused notice."
   }
 }

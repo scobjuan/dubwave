@@ -33,9 +33,10 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 - Phase 3 merged so far: host (ADR 0027), browser engine, download card, Bergamot #1-#3,
   language detection #4, checking bar #5 (owner's Firefox check passed 2026-12-07).
 - PR #6 lookahead open (2026-12-08), waiting for the owner's manual check and merge. Stacked
-  local branches, not pushed: `feat/translation-cache` (ADR 0030), then `feat/pair-list`.
-- Phase 3 states design approved 2026-12-08 (`docs/design/translation-states.html`). Part 1,
-  pairs and storage in Settings, done on `feat/pair-list`; part 2, cards on the video, next.
+  local branches, not pushed: `feat/translation-cache` (ADR 0030), then `feat/pair-list`, then
+  `feat/translation-state`.
+- Phase 3 states design approved 2026-12-08 (`docs/design/translation-states.html`): both parts
+  done (pairs and storage in Settings; notices on the video).
 
 ## Next steps (max 20)
 
@@ -43,10 +44,9 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
    Bergamot, `make run-firefox`): fixtures `index.html` with "Translate into" Spanish show Spanish
    lines under the English ones. After the owner merges #6: clean up the branch, rebase
    `feat/translation-cache` on `main`, ask the owner's OK to push it and open its PR.
-2. Build part 2 of the approved Phase 3 states: the cards on the video (`translation-states.html`):
-   pair not available, language unknown, translation paused after three failures in a row; once per
-   video and pair, 8 s, download card first, `role=status`. Branch `feat/translation-state` on top
-   of `feat/pair-list`. Firefox Cancel check still open (throttle the network in the inspector).
+2. Phase 3 is complete once the stacked branches merge (owner's check on real engines); per PLAN
+   order, Phase 4 (dubbing) is next. Firefox Cancel check still open (throttle the
+   network in the inspector).
 3. GitHub settings, each with the owner's OK: Pages source "GitHub Actions" (docs.yml), protect
    `main` (squash only, required CI), topics. Then ADR 0020 applies: short branches and PRs.
 4. Phase 7: re-enable the Release workflow (`gh workflow enable release.yml`); the owner disabled
@@ -106,8 +106,9 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
   `feat/lookahead-pipeline`: make check (318 unit) and 28 e2e green. Next: "Next steps" 1.
 - 2026-12-08 Owner OK'd pushing the lookahead: PR #6 opened. Translation cache per PLAN order on
   `feat/translation-cache` (ADR 0030): make check (336 unit) and 29 e2e green. Owner approved the
-  Phase 3 states design (canvas); part 1, pairs and storage in Settings, on `feat/pair-list`.
-  Next: "Next steps" 1.
+  Phase 3 states design (canvas); part 1, pairs and storage in Settings, on `feat/pair-list`;
+  part 2, notices on the video, on `feat/translation-state`: make check (369 unit) and 32 e2e
+  green. Nothing pushed beyond PR #6. Next: "Next steps" 1.
 
 ## ADR index
 
