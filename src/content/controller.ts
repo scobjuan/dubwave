@@ -1,10 +1,13 @@
 import { TextTrackSource } from '@/adapters/text-track-source'
 import { VideoFinder } from '@/detect/video-finder'
 import { Layer } from '@/overlay/layer'
+import { type Cue, orderedCues } from '@/shared/cue'
 import type { FrameStatus } from '@/shared/frame-api'
 import { resolveTarget } from '@/shared/languages'
 import { isAlwaysOn, type Settings } from '@/shared/settings'
+import type { LanguagePair } from '@/translate/engine'
 import { type DetectFn, SourceLanguage } from '@/translate/language-detection'
+import { Lookahead, LOOKAHEAD_S, type TranslateFn } from '@/translate/lookahead'
 
 import { DownloadOffer, type OfferDeps } from './download-offer'
 
@@ -20,27 +23,41 @@ export interface ControllerOptions {
   translation: OfferDeps
   /** The browser's on-device language detector, for tracks that declare no language. */
   detectLanguage: DetectFn
+  /** Sends a batch of lines to the translation host. */
+  translateLines: TranslateFn
   /** Called after the frame state (videos or on/off) changes. */
   onChange?: () => void
 }
 
-/** One video with its layer, subtitle source and download offer. */
+/** What a video session needs from the outside. */
+interface SessionDeps {
+  label: string
+  onToggle: () => void
+  translation: OfferDeps
+  detect: DetectFn
+  translateLines: TranslateFn
+}
+
+/** One video with its layer, subtitle source, download offer and translation lookahead. */
 class VideoSession {
   readonly layer: Layer
   private readonly source: TextTrackSource
   private readonly offer: DownloadOffer
   private readonly language: SourceLanguage
+  private readonly lookahead: Lookahead
   private reading = false
   private track: object | null = null
+  private cues: Cue[] = []
+  private readonly onTime = (): void => {
+    this.plan()
+  }
 
   constructor(
-    video: HTMLVideoElement,
+    private readonly video: HTMLVideoElement,
     private settings: Settings,
-    label: string,
-    onToggle: () => void,
-    private readonly translation: OfferDeps,
-    detect: DetectFn
+    private readonly deps: SessionDeps
   ) {
+    const { label, onToggle } = deps
     this.layer = new Layer({
       video,
       settings,
@@ -61,50 +78,106 @@ class VideoSession {
         }
       }
     })
-    this.offer = new DownloadOffer(this.layer.card, translation)
-    this.language = new SourceLanguage(detect, () => {
-      this.refreshOffer()
+    this.lookahead = new Lookahead(deps.translateLines, () => {
+      this.render()
     })
-    this.source = new TextTrackSource(video, ({ text, lang, track }) => {
-      // The translation is wired in a later step; until then the source line is the main line.
-      this.layer.show({ text, original: text })
+    this.offer = new DownloadOffer(this.layer.card, deps.translation, () => {
+      this.lookahead.resume()
+    })
+    this.language = new SourceLanguage(deps.detect, () => {
+      this.refreshPair()
+    })
+    this.source = new TextTrackSource(video, ({ cues, lang, track }) => {
+      this.cues = cues
       if (track !== this.track) {
         this.track = track
         this.language.reset()
       }
       if (track)
         this.language.update(lang, (limit) => this.source.sample(limit))
+      this.render()
+      this.plan()
     })
   }
 
   setActive(active: boolean): void {
     this.layer.setActive(active)
-    if (active && !this.reading) this.source.start()
-    if (!active && this.reading) this.source.stop()
+    if (active && !this.reading) {
+      this.video.addEventListener('timeupdate', this.onTime)
+      this.video.addEventListener('seeked', this.onTime)
+      this.source.start()
+    }
+    if (!active && this.reading) this.stopReading()
     this.reading = active
-    this.refreshOffer()
+    this.refreshPair()
+    if (active) this.lookahead.resume()
+    this.plan()
   }
 
   applySettings(settings: Settings): void {
     this.settings = settings
     this.layer.applySettings(settings)
-    this.refreshOffer()
-  }
-
-  /** Offers a download when the source language and the target language need one. */
-  private refreshOffer(): void {
-    const source = this.reading ? this.language.language : null
-    const target = resolveTarget(
-      this.settings.targetLanguage,
-      this.translation.uiLanguage
-    )
-    void this.offer.update(source && target ? { source, target } : null)
+    this.refreshPair()
+    this.render()
   }
 
   destroy(): void {
-    if (this.reading) this.source.stop()
+    if (this.reading) this.stopReading()
     this.reading = false
+    this.lookahead.setPair(null)
     this.layer.destroy()
+  }
+
+  private stopReading(): void {
+    this.video.removeEventListener('timeupdate', this.onTime)
+    this.video.removeEventListener('seeked', this.onTime)
+    this.source.stop()
+  }
+
+  /** The pair to translate: the source language and the target, when they differ. */
+  private pair(): LanguagePair | null {
+    const source = this.language.language
+    const target = resolveTarget(
+      this.settings.targetLanguage,
+      this.deps.translation.uiLanguage
+    )
+    return source && target && source !== target ? { source, target } : null
+  }
+
+  /**
+   * Follows the language pair: the lookahead keeps its translations while Dubwave is off, the
+   * download card shows only while it is on.
+   */
+  private refreshPair(): void {
+    const pair = this.pair()
+    this.lookahead.setPair(pair)
+    void this.offer.update(this.reading ? pair : null)
+    this.render()
+    this.plan()
+  }
+
+  /** Asks the lookahead for the cues from now to {@link LOOKAHEAD_S} seconds ahead. */
+  private plan(): void {
+    if (!this.reading) {
+      this.lookahead.want([])
+      return
+    }
+    const now = this.video.currentTime
+    this.lookahead.want(
+      this.source.upcoming(now, now + LOOKAHEAD_S).map((cue) => cue.text)
+    )
+  }
+
+  /** Draws the active cues: translated once every one has arrived, else the original. */
+  private render(): void {
+    const cues = orderedCues(this.cues)
+    const original = cues.map((cue) => cue.text).join('\n')
+    const translated = cues.map((cue) => this.lookahead.get(cue.text))
+    const ready = translated.every((text) => text !== undefined)
+    this.layer.show({
+      text: cues.length > 0 && ready ? translated.join('\n') : original,
+      original
+    })
   }
 }
 
@@ -187,16 +260,15 @@ export class Controller {
     }
     for (const video of videos) {
       if (this.sessions.has(video)) continue
-      const session = new VideoSession(
-        video,
-        this.settings,
-        this.options.buttonLabel,
-        () => {
+      const session = new VideoSession(video, this.settings, {
+        label: this.options.buttonLabel,
+        onToggle: () => {
           this.toggle()
         },
-        this.options.translation,
-        this.options.detectLanguage
-      )
+        translation: this.options.translation,
+        detect: this.options.detectLanguage,
+        translateLines: this.options.translateLines
+      })
       this.sessions.set(video, session)
       session.setActive(this.active)
     }

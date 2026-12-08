@@ -38,15 +38,24 @@ export function cleanCueText(raw: string): string {
 }
 
 /**
+ * The cues active at the same moment, in display order.
+ * @param cues - active cues, in any order
+ * @returns the cues with text, ordered by start time
+ */
+export function orderedCues(cues: readonly Cue[]): Cue[] {
+  return [...cues]
+    .sort((a, b) => a.start - b.start)
+    .filter((cue) => cue.text.length > 0)
+}
+
+/**
  * Joins the cues active at the same moment into the text to display.
  * @param cues - active cues, in any order
  * @returns their text ordered by start time, one cue per line
  */
 export function joinActiveCues(cues: readonly Cue[]): string {
-  return [...cues]
-    .sort((a, b) => a.start - b.start)
+  return orderedCues(cues)
     .map((cue) => cue.text)
-    .filter((text) => text.length > 0)
     .join('\n')
 }
 

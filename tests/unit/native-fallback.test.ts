@@ -74,6 +74,7 @@ describe('NativeFallback', () => {
     expect(own?.mode).toBe('showing')
     expect(onUpdate).toHaveBeenLastCalledWith({
       text: '',
+      cues: [],
       lang: 'en',
       track: page
     })

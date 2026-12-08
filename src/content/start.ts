@@ -7,7 +7,11 @@ import { t } from '@/shared/i18n'
 import { loadSettings, watchSettings } from '@/shared/settings'
 import { hostOf } from '@/shared/sites'
 import { downloadPair } from '@/translate/browser-engine'
-import { askAvailability, hostDownload } from '@/translate/client'
+import {
+  askAvailability,
+  hostDownload,
+  translateLines
+} from '@/translate/client'
 
 /**
  * Runs the download the translation host planned: a local model downloads inside the host and
@@ -82,6 +86,7 @@ export async function startDubwave(win: Window): Promise<Controller | null> {
         uiLanguage: browser.i18n.getUILanguage()
       },
       detectLanguage: (text) => browser.i18n.detectLanguage(text),
+      translateLines,
       // Lets an open popup follow changes made with the button, the shortcut or settings.
       onChange: () => {
         browser.runtime

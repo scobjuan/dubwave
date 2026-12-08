@@ -5,6 +5,7 @@ import type { OfferDeps } from '@/content/download-offer'
 import { SCAN_DELAY_MS } from '@/detect/video-finder'
 import { DEFAULT_SETTINGS, type Settings } from '@/shared/settings'
 import type { DetectFn } from '@/translate/language-detection'
+import type { TranslateFn } from '@/translate/lookahead'
 
 import { mockI18n } from './support/i18n'
 import { cue, FakeTrack, makeVideo } from './support/media'
@@ -22,6 +23,35 @@ const quiet: OfferDeps = {
 /** A detector that never knows the language. */
 const unsure: DetectFn = () =>
   Promise.resolve({ isReliable: false, languages: [] })
+
+/** A host that translates nothing (the tests that need translations bring their own). */
+const untranslated: TranslateFn = () =>
+  Promise.resolve({ ok: false, error: 'unavailable' })
+
+/** A host that prefixes each line with the target language, like the e2e fake engine. */
+const prefixing = vi.fn<TranslateFn>((pair, texts) =>
+  Promise.resolve({
+    ok: true,
+    engine: 'fake',
+    texts: texts.map((text) => `[${pair.target}] ${text}`)
+  })
+)
+
+/** Records the shadow roots the layers attach (they are closed outside the e2e build). */
+const captureRoots = (): ShadowRoot[] => {
+  // eslint-disable-next-line @typescript-eslint/unbound-method -- called with the right `this` below
+  const attach = HTMLElement.prototype.attachShadow
+  const roots: ShadowRoot[] = []
+  vi.spyOn(HTMLElement.prototype, 'attachShadow').mockImplementation(function (
+    this: HTMLElement,
+    init: ShadowRootInit
+  ) {
+    const root = attach.call(this, init)
+    roots.push(root)
+    return root
+  })
+  return roots
+}
 
 const hosts = (): HTMLElement[] => [
   ...document.querySelectorAll<HTMLElement>('[data-dubwave]')
@@ -47,7 +77,8 @@ describe('Controller', () => {
       host,
       buttonLabel: 'Dubwave subtitles',
       translation: quiet,
-      detectLanguage: unsure
+      detectLanguage: unsure,
+      translateLines: untranslated
     })
     return controller
   }
@@ -142,6 +173,7 @@ describe('Controller', () => {
       buttonLabel: 'Dubwave subtitles',
       translation: quiet,
       detectLanguage: unsure,
+      translateLines: untranslated,
       onChange
     })
     controller.start()
@@ -189,7 +221,8 @@ describe('Controller', () => {
       host: null,
       buttonLabel: 'Dubwave subtitles',
       translation: { ask, download, uiLanguage: 'en-US' },
-      detectLanguage: unsure
+      detectLanguage: unsure,
+      translateLines: untranslated
     })
     controller.start()
     expect(ask).not.toHaveBeenCalled()
@@ -257,7 +290,8 @@ describe('Controller', () => {
       host: null,
       buttonLabel: 'Dubwave subtitles',
       translation: { ask, download, uiLanguage: 'en-US' },
-      detectLanguage: unsure
+      detectLanguage: unsure,
+      translateLines: untranslated
     })
     controller.start()
     controller.setActive(true)
@@ -302,7 +336,8 @@ describe('Controller', () => {
       host: null,
       buttonLabel: 'Dubwave subtitles',
       translation: { ask, download: vi.fn(), uiLanguage: 'en' },
-      detectLanguage: detect
+      detectLanguage: detect,
+      translateLines: untranslated
     })
     controller.start()
     controller.setActive(true)
@@ -316,5 +351,118 @@ describe('Controller', () => {
     await settle()
     expect(detect).toHaveBeenCalledOnce()
     expect(ask).toHaveBeenCalledOnce()
+  })
+
+  it('translates ahead of playback and shows the translation under the original', async () => {
+    mockI18n('en')
+    const roots = captureRoots()
+    prefixing.mockClear()
+    const track = new FakeTrack('subtitles', 'en')
+    track.cues = [
+      cue('Hello there', 1),
+      cue('See you', 20),
+      cue('Far away', 40),
+      cue('Much later', 70)
+    ]
+    const { video } = makeVideo(document, [track])
+    document.body.append(video)
+    controller = new Controller({
+      doc: document,
+      settings: { ...DEFAULT_SETTINGS, targetLanguage: 'es' },
+      host: null,
+      buttonLabel: 'Dubwave subtitles',
+      translation: quiet,
+      detectLanguage: unsure,
+      translateLines: prefixing
+    })
+    controller.start()
+    controller.setActive(true)
+    // From 0 s the lookahead wants the cues of the next 30 s.
+    expect(prefixing).toHaveBeenCalledWith({ source: 'en', target: 'es' }, [
+      'Hello there',
+      'See you'
+    ])
+    const line = () => roots[0]?.querySelector('.dw-subs__line')?.textContent
+    const original = () =>
+      roots[0]?.querySelector('.dw-subs__original')?.textContent
+    await settle()
+    track.say(cue('Hello there', 1))
+    expect(line()).toBe('[es] Hello there')
+    expect(original()).toBe('Hello there')
+
+    // A seek asks for the cues around the new position.
+    video.currentTime = 45
+    video.dispatchEvent(new Event('seeked'))
+    expect(prefixing).toHaveBeenLastCalledWith({ source: 'en', target: 'es' }, [
+      'Much later'
+    ])
+    // Not translated yet: the original is the main line, with no second line.
+    track.say(cue('Far away', 40))
+    expect(line()).toBe('Far away')
+    expect(original()).toBe('')
+
+    // Off: nothing more is wanted and the video events are no longer followed.
+    controller.setActive(false)
+    const calls = prefixing.mock.calls.length
+    video.dispatchEvent(new Event('timeupdate'))
+    expect(prefixing.mock.calls.length).toBe(calls)
+
+    // A target equal to the source needs no translation.
+    controller.applySettings({ ...DEFAULT_SETTINGS, targetLanguage: 'en' })
+    controller.setActive(true)
+    track.say(cue('Hello there', 1))
+    expect(line()).toBe('Hello there')
+    expect(prefixing.mock.calls.length).toBe(calls)
+  })
+
+  it('starts translating once the model download is ready', async () => {
+    mockI18n('en')
+    const roots = captureRoots()
+    let ready = false
+    const translateLines = vi.fn<TranslateFn>((pair, texts) =>
+      Promise.resolve(
+        ready
+          ? {
+              ok: true,
+              engine: 'fake',
+              texts: texts.map((text) => `[${pair.target}] ${text}`)
+            }
+          : { ok: false, error: 'unavailable' }
+      )
+    )
+    const download = vi.fn<OfferDeps['download']>(() => {
+      ready = true
+      return Promise.resolve()
+    })
+    const track = new FakeTrack('subtitles', 'es')
+    track.cues = [cue('Hola', 1)]
+    document.body.append(makeVideo(document, [track]).video)
+    controller = new Controller({
+      doc: document,
+      settings: DEFAULT_SETTINGS,
+      host: null,
+      buttonLabel: 'Dubwave subtitles',
+      translation: {
+        ask: () => Promise.resolve({ ok: true, availability: 'downloadable' }),
+        download,
+        uiLanguage: 'en'
+      },
+      detectLanguage: unsure,
+      translateLines
+    })
+    controller.start()
+    controller.setActive(true)
+    await settle()
+    expect(translateLines).toHaveBeenCalledOnce()
+    track.say(cue('Hola', 1))
+    const line = () => roots[0]?.querySelector('.dw-subs__line')?.textContent
+    expect(line()).toBe('Hola')
+
+    roots[0]
+      ?.querySelector<HTMLButtonElement>('.dw-dl__button--primary')
+      ?.click()
+    await settle()
+    expect(translateLines).toHaveBeenCalledTimes(2)
+    expect(line()).toBe('[en] Hola')
   })
 })

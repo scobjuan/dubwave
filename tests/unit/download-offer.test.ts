@@ -49,11 +49,13 @@ const setup = (
     ),
     uiLanguage: 'en'
   }
-  const offer = new DownloadOffer(card, deps)
+  const onReady = vi.fn()
+  const offer = new DownloadOffer(card, deps, onReady)
   return {
     card,
     deps,
     offer,
+    onReady,
     finish: (ok: boolean) => {
       finish(ok)
       return new Promise((resolve) => setTimeout(resolve, 0))
@@ -136,15 +138,18 @@ describe('DownloadOffer', () => {
   })
 
   it('reports a failure and can try again', async () => {
-    const { card, deps, offer, finish } = setup()
+    const { card, deps, offer, finish, onReady } = setup()
     await offer.update(esEn)
     offer.download()
     await finish(false)
     expect(card.current).toEqual({ kind: 'failed' })
+    expect(onReady).not.toHaveBeenCalled()
     offer.download()
     expect(deps.download).toHaveBeenCalledTimes(2)
     await finish(true)
     expect(card.current).toEqual({ kind: 'ready' })
+    // The lookahead can start translating.
+    expect(onReady).toHaveBeenCalledOnce()
   })
 
   it('hides everything when Dubwave turns off, even during a download', async () => {
@@ -284,5 +289,20 @@ describe('formatMegabytes', () => {
     expect(formatMegabytes(16_100_000, 'es', 1)).toBe('16,1')
     expect(formatMegabytes(24_122_452, 'en', 0)).toBe('24')
     expect(formatMegabytes(1_500_000, 'not a language', 1)).toMatch(/^1[.,]5$/)
+  })
+})
+
+describe('DownloadOffer without a ready callback', () => {
+  it('still finishes a download', async () => {
+    const card = fakeCard()
+    const offer = new DownloadOffer(card, {
+      ask: () => Promise.resolve({ ok: true, availability: 'downloadable' }),
+      download: () => Promise.resolve(),
+      uiLanguage: 'en'
+    })
+    await offer.update(esEn)
+    offer.download()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(card.current).toEqual({ kind: 'ready' })
   })
 })

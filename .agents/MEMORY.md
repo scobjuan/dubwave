@@ -1,6 +1,6 @@
 # Project memory (max 250 lines, prune every session)
 
-Updated: 2026-12-07 | Version: 0.0.0 (unreleased) | Phase: 3 in progress (language detection done)
+Updated: 2026-12-07 | Version: 0.0.0 (unreleased) | Phase: 3 in progress (lookahead pipeline)
 
 Live state for the next session. Keep it short and current; git keeps the history.
 Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.md`.
@@ -34,19 +34,19 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
   Translator engine, download card (owner's check 2026-12-04; Chromium installs en-es once for
   both directions, so a second pair may not show it). Bergamot #1-#3 merged on 2026-12-04;
   owner's Firefox check passed on 2026-12-07 (download, check, no card after reload).
-- Language detection on local branch `feat/language-detection` (carries the unpushed
-  `chore/agents-memory` commit): declared track language, else `i18n.detectLanguage` on 5+ lines
-  (ADR 0027), before playback; owner confirmed it in Firefox (`undeclared.html`) on 2026-12-07.
-- Local branch `fix/checking-motion` (from `main`): the checking bar sweeps (still with reduced
-  motion), owner's choice after the Firefox check; mockup updated. Both branches unpushed.
+- Language detection (#4) and the sweeping checking bar (#5) merged on 2026-12-07.
+- Lookahead pipeline on local branch `feat/lookahead-pipeline` (not pushed): per-video
+  `Lookahead`, 30 s window, batches of 8, retry and pause on `unavailable` until the download
+  card reports ready; the layer shows translations. No user-visible translation state yet.
 
 ## Next steps (max 20)
 
-1. Owner's OK to push `feat/language-detection` and `fix/checking-motion` and open their PRs.
-   Then the lookahead pipeline (next in PLAN.md), then the cache. With the pipeline: tell the
-   user the translation state when no card shows (installed, unavailable, error, unknown).
-2. Firefox Cancel check is still open (the real download was too fast): restart
-   `make run-firefox` (fresh profile) and throttle the network in the background inspector.
+1. Owner's OK to push `feat/lookahead-pipeline` and open its PR. Owner's manual check with real
+   engines (Chromium: browser translator; Firefox: Bergamot, `make run-firefox`): fixtures
+   `index.html` with "Translate into" Spanish show Spanish lines under the English ones.
+2. Then the cache (next in PLAN.md, IndexedDB by hash(text, pair)); then tell the user the
+   translation state when no card shows (`Lookahead.state`; unknown language too). Firefox
+   Cancel check still open (throttle the network in the background inspector).
 3. GitHub settings, each with the owner's OK: Pages source "GitHub Actions" (docs.yml), protect
    `main` (squash only, required CI), topics. Then ADR 0020 applies: short branches and PRs.
 4. Phase 7: re-enable the Release workflow (`gh workflow enable release.yml`); the owner disabled
@@ -111,6 +111,8 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
   (303 unit) and 25 e2e green. Owner's Firefox run: detection and Bergamot download pass; the
   still checking bar looked frozen, so it now sweeps (`fix/checking-motion`, owner's choice).
   Next: "Next steps" 1.
+- 2026-12-07 (later) PRs #4 and #5 merged by the owner, branches deleted. Lookahead pipeline on
+  `feat/lookahead-pipeline`: make check (318 unit) and 28 e2e green. Next: "Next steps" 1.
 
 ## ADR index
 

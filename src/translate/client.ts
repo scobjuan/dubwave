@@ -8,7 +8,10 @@ import {
   type DownloadRequest,
   type DownloadResponse,
   parseAvailabilityResponse,
-  parseDownloadResponse
+  parseDownloadResponse,
+  parseTranslateResponse,
+  TRANSLATE,
+  type TranslateResponse
 } from './messages'
 
 /**
@@ -26,6 +29,28 @@ export async function askAvailability(
       pair
     })
     return parseAvailabilityResponse(answer)
+  } catch {
+    return { ok: false, error: 'failed' }
+  }
+}
+
+/**
+ * Asks the translation host to translate a batch of lines (content scripts, ADR 0027).
+ * @param pair - languages
+ * @param texts - lines to translate (untrusted text, never logged)
+ * @returns the validated answer; a failed message becomes a `failed` error
+ */
+export async function translateLines(
+  pair: LanguagePair,
+  texts: readonly string[]
+): Promise<TranslateResponse> {
+  try {
+    const answer: unknown = await browser.runtime.sendMessage({
+      type: TRANSLATE,
+      pair,
+      texts
+    })
+    return parseTranslateResponse(answer, texts.length)
   } catch {
     return { ok: false, error: 'failed' }
   }
