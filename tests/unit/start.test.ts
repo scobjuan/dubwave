@@ -8,7 +8,7 @@ import * as browserEngine from '@/translate/browser-engine'
 import * as client from '@/translate/client'
 
 import { mockI18n } from './support/i18n'
-import { makeVideo } from './support/media'
+import { cue, FakeTrack, makeVideo } from './support/media'
 
 const fakeWindow = (href: string, top: unknown, ancestors?: string[]): Window =>
   ({
@@ -109,6 +109,31 @@ describe('startDubwave', () => {
     globalThis.__dubwave?.setActive(7)
     const controller = await started
     expect(controller?.status().active).toBe(true)
+    controller?.stop()
+  })
+
+  it('detects undeclared track languages with the browser detector', async () => {
+    const detect = vi.fn(() =>
+      Promise.resolve({
+        isReliable: true,
+        languages: [{ language: 'es', percentage: 97 }]
+      })
+    )
+    Object.assign(fakeBrowser.i18n, { detectLanguage: detect })
+    const ask = vi
+      .spyOn(client, 'askAvailability')
+      .mockResolvedValue({ ok: true, availability: 'available' })
+    const track = new FakeTrack('subtitles')
+    track.cues = [1, 2, 3, 4, 5].map((index) =>
+      cue(`Línea ${String(index)} de la muestra en español.`)
+    )
+    document.body.append(makeVideo(document, [track]).video)
+    const controller = await startDubwave(window)
+    controller?.setActive(true)
+    await vi.waitFor(() => {
+      expect(ask).toHaveBeenCalledWith({ source: 'es', target: 'en' })
+    })
+    expect(detect).toHaveBeenCalledOnce()
     controller?.stop()
   })
 

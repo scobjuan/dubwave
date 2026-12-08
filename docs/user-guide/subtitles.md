@@ -33,7 +33,10 @@ You can remove the access in Settings or in your browser at any time.
 
 Dubwave translates into the language of your browser by default. To choose another one, open
 Settings and pick it in **Translate into**. The language of the subtitles comes from the
-video's subtitle track.
+video's subtitle track. When the track does not say which language it is in, Dubwave
+recognizes it on your device from the first lines of the subtitles (at least five); nothing
+is sent anywhere. If the lines are too few or too mixed to tell, the layer keeps showing the
+original lines.
 
 The first time a language pair is needed, a card on the video asks before downloading it.
 The files are downloaded once and kept for next time: by your browser when it has its own

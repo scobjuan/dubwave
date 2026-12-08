@@ -6,13 +6,13 @@ are recorded in `.agents/decisions/`.
 
 ## Components
 
-| Part                           | Runs in                                         | Responsibility                                                          |
-| ------------------------------ | ----------------------------------------------- | ----------------------------------------------------------------------- |
-| Content script                 | Every frame, isolated world                     | Find videos, read subtitles, draw the overlay and button, drive the dub |
-| Main-world script              | Page context, only on sites that need it        | Read player data and subtitle responses the isolated world cannot see   |
-| Background                     | Service worker (Chromium), event page (Firefox) | Message routing, settings, site rules, shortcut, model downloads        |
-| Offscreen document             | Chromium only; Firefox uses the background page | Translation engines, language detection, WASM workers, neural voices    |
-| Popup, settings and onboarding | Extension pages (Vue 3)                         | User interface                                                          |
+| Part                           | Runs in                                         | Responsibility                                                        |
+| ------------------------------ | ----------------------------------------------- | --------------------------------------------------------------------- |
+| Content script                 | Every frame, isolated world                     | Find videos, read subtitles, detect their language, draw the overlay  |
+| Main-world script              | Page context, only on sites that need it        | Read player data and subtitle responses the isolated world cannot see |
+| Background                     | Service worker (Chromium), event page (Firefox) | Message routing, settings, site rules, shortcut, model downloads      |
+| Offscreen document             | Chromium only; Firefox uses the background page | Translation engines, WASM workers, neural voices                      |
+| Popup, settings and onboarding | Extension pages (Vue 3)                         | User interface                                                        |
 
 ## Design system
 
@@ -42,8 +42,8 @@ downloads French pairs inside the host in timed steps (`french.html`), like Berg
 
 `dubwave:availability` asks the same host whether a pair is `available`, `downloadable` or
 `unavailable` (the best answer among the engines). Each video's `DownloadOffer`
-(`src/content/download-offer.ts`) builds the pair from the primary subtag of the track language
-and the target setting (`src/shared/languages.ts`: browser language by default), asks once per
+(`src/content/download-offer.ts`) builds the pair from the source language (below) and the
+target setting (`src/shared/languages.ts`: browser language by default), asks once per
 pair and drives the download card of the layer (`src/overlay/download-card.ts`, approved mockup
 `docs/design/model-download.html`). A `downloadable` answer carries a plan, chosen by the first
 engine with the best answer: `page` for the browser engine, `host` with the byte count for an
@@ -53,6 +53,15 @@ sends `dubwave:download` (`start`, `status`, `cancel`) through the background, f
 `dubwave:host-download` on Chromium; the host runs one job per pair and the content script
 (`hostDownload` in `src/translate/client.ts`) reads its status every 250 ms, so the card shows
 megabytes, a Cancel button and the check step.
+
+The source language of each video comes from `SourceLanguage`
+(`src/translate/language-detection.ts`, ADR 0011 and 0027): the primary subtag of the language
+the track declares, or, when it declares none (or `und`, `zxx`, `mul`, `mis`), the browser's
+on-device detector (`i18n.detectLanguage`, called in the content script) on the track's distinct
+lines. It asks once five lines and 60 characters are loaded, asks again with twice as many lines
+when the answer is unsure, and gives up after an unsure answer on 40 lines. The HTML5 adapter
+reads the lines from the whole loaded track (`TextTrackSource.sample`) and reports again when a
+`<track>` element finishes loading, so detection runs before playback.
 
 ### Bergamot engine
 

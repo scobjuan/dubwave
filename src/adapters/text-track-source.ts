@@ -1,10 +1,19 @@
-import { cleanCueText, type Cue, joinActiveCues } from '@/shared/cue'
+import {
+  cleanCueText,
+  type Cue,
+  joinActiveCues,
+  sampleLines
+} from '@/shared/cue'
 import { isOwnTrack } from '@/shared/own-tracks'
 
-/** What a subtitle source reports: the text to show now and the language of the track. */
+/**
+ * What a subtitle source reports: the text to show now, the language the track declares and the
+ * track itself (an identity only: it changes when the source switches tracks).
+ */
 export interface SubtitleUpdate {
   text: string
   lang: string | null
+  track: object | null
 }
 
 const SUBTITLE_KINDS = new Set(['subtitles', 'captions'])
@@ -48,6 +57,11 @@ export class TextTrackSource {
   private readonly onTracksChange = (): void => {
     this.choose()
   }
+  private readonly onTrackLoad = (): void => {
+    // The cues of a `<track>` element arrived: language detection can read them before playback.
+    this.emit()
+  }
+  private trackElements: HTMLTrackElement[] = []
 
   /**
    * @param video - video element
@@ -68,6 +82,9 @@ export class TextTrackSource {
     const tracks = this.video.textTracks
     tracks.addEventListener('addtrack', this.onTracksChange)
     tracks.addEventListener('change', this.onTracksChange)
+    this.trackElements = [...this.video.querySelectorAll('track')]
+    for (const element of this.trackElements)
+      element.addEventListener('load', this.onTrackLoad)
     this.choose()
   }
 
@@ -76,10 +93,32 @@ export class TextTrackSource {
     const tracks = this.video.textTracks
     tracks.removeEventListener('addtrack', this.onTracksChange)
     tracks.removeEventListener('change', this.onTracksChange)
+    for (const element of this.trackElements)
+      element.removeEventListener('load', this.onTrackLoad)
+    this.trackElements = []
     this.track?.removeEventListener('cuechange', this.onCueChange)
     this.track = null
     for (const [track, mode] of this.savedModes) track.mode = mode
     this.savedModes.clear()
+  }
+
+  /**
+   * Lines of the chosen track from its start, for language detection; the text is untrusted.
+   * @param limit - most distinct lines to read
+   * @returns the lines loaded so far (empty without a track)
+   */
+  sample(limit: number): string[] {
+    const cues = this.track?.cues
+    if (!cues) return []
+    const texts: string[] = []
+    for (const item of cues) {
+      const text = cleanCueText(
+        (item as TextTrackCue & { text?: string }).text ?? ''
+      )
+      texts.push(text)
+      if (texts.length >= limit) break
+    }
+    return sampleLines(texts, limit)
   }
 
   private subtitleTracks(): TextTrack[] {
@@ -117,7 +156,8 @@ export class TextTrackSource {
     const track = this.track
     this.onUpdate({
       text: track ? joinActiveCues(activeCues(track)) : '',
-      lang: track && track.language !== '' ? track.language : null
+      lang: track && track.language !== '' ? track.language : null,
+      track
     })
   }
 }

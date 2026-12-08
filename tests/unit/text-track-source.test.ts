@@ -39,12 +39,17 @@ describe('TextTrackSource', () => {
     expect(spanish.mode).toBe('hidden')
     expect(english.mode).toBe('disabled')
     expect(chapters.mode).toBe('hidden')
-    expect(onUpdate).toHaveBeenLastCalledWith({ text: '', lang: 'es' })
+    expect(onUpdate).toHaveBeenLastCalledWith({
+      text: '',
+      lang: 'es',
+      track: spanish
+    })
 
     spanish.say(cue('Hola', 1), cue('<b>amigos</b>', 0.5))
     expect(onUpdate).toHaveBeenLastCalledWith({
       text: 'amigos\nHola',
-      lang: 'es'
+      lang: 'es',
+      track: spanish
     })
 
     source.stop()
@@ -66,9 +71,10 @@ describe('TextTrackSource', () => {
     list.dispatchEvent(new Event('change'))
     expect(spanish.mode).toBe('hidden')
     expect(english.mode).toBe('hidden')
-    expect(onUpdate).toHaveBeenLastCalledWith({ text: '', lang: 'es' })
+    const spanishUpdate = { text: '', lang: 'es', track: spanish }
+    expect(onUpdate).toHaveBeenLastCalledWith(spanishUpdate)
     english.say(cue('not read anymore'))
-    expect(onUpdate).toHaveBeenLastCalledWith({ text: '', lang: 'es' })
+    expect(onUpdate).toHaveBeenLastCalledWith(spanishUpdate)
     source.stop()
   })
 
@@ -78,13 +84,51 @@ describe('TextTrackSource', () => {
     const source = new TextTrackSource(video, onUpdate)
     expect(source.available).toBe(false)
     source.start()
-    expect(onUpdate).toHaveBeenLastCalledWith({ text: '', lang: null })
+    expect(onUpdate).toHaveBeenLastCalledWith({
+      text: '',
+      lang: null,
+      track: null
+    })
     const track = new FakeTrack('subtitles', 'fr')
     list.add(track)
     expect(track.mode).toBe('hidden')
     track.say(cue('Bonjour'))
-    expect(onUpdate).toHaveBeenLastCalledWith({ text: 'Bonjour', lang: 'fr' })
+    expect(onUpdate).toHaveBeenLastCalledWith({
+      text: 'Bonjour',
+      lang: 'fr',
+      track
+    })
     source.stop()
     expect(track.mode).toBe('disabled')
+  })
+
+  it('samples the lines of the chosen track for language detection', () => {
+    const track = new FakeTrack('subtitles')
+    track.cues = [cue('<i>Uno</i>\nDos'), cue('Uno'), cue(''), cue('Tres')]
+    const { video } = makeVideo(document, [track])
+    const source = new TextTrackSource(video, vi.fn())
+    expect(source.sample(10)).toEqual([])
+    source.start()
+    expect(source.sample(10)).toEqual(['Uno', 'Dos', 'Tres'])
+    expect(source.sample(1)).toEqual(['Uno'])
+    track.cues = null
+    expect(source.sample(10)).toEqual([])
+    source.stop()
+  })
+
+  it('reports again when a track element finishes loading its cues', () => {
+    const track = new FakeTrack('subtitles')
+    const { video } = makeVideo(document, [track])
+    const element = document.createElement('track')
+    video.append(element)
+    const onUpdate = vi.fn()
+    const source = new TextTrackSource(video, onUpdate)
+    source.start()
+    expect(onUpdate).toHaveBeenCalledTimes(1)
+    element.dispatchEvent(new Event('load'))
+    expect(onUpdate).toHaveBeenCalledTimes(2)
+    source.stop()
+    element.dispatchEvent(new Event('load'))
+    expect(onUpdate).toHaveBeenCalledTimes(2)
   })
 })

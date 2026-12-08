@@ -1,6 +1,6 @@
 # Project memory (max 250 lines, prune every session)
 
-Updated: 2026-12-04 | Version: 0.0.0 (unreleased) | Phase: 2 done, waiting for the owner
+Updated: 2026-12-07 | Version: 0.0.0 (unreleased) | Phase: 3 in progress (language detection done)
 
 Live state for the next session. Keep it short and current; git keeps the history.
 Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.md`.
@@ -31,26 +31,28 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 ## In progress (max 10)
 
 - Phase 3, in PLAN.md order. Done: engine interface, translation host (ADR 0027), browser
-  Translator engine, download card (owner checked it by hand on 2026-12-04: download, Ready,
-  Not now; Chromium installs en-es once for both directions, so a second pair may not show it).
-- Bergamot step, three PRs. #1 merged (engine, worker, CSP per ADR 0029), #2 merged (pinned
-  models, `ModelManager`, IndexedDB store). PR 3 on `feat/bergamot-wiring`, committed locally,
-  not pushed: download plan (page or host), host download jobs and polling, card with size, MB,
-  Cancel and check, Bergamot in `defaultEngines`, privacy pages (Mozilla CDN), e2e `french.html`.
+  Translator engine, download card (owner's check 2026-12-04; Chromium installs en-es once for
+  both directions, so a second pair may not show it). Bergamot #1-#3 merged on 2026-12-04;
+  owner's Firefox check passed on 2026-12-07 (download, check, no card after reload).
+- Language detection on local branch `feat/language-detection` (carries the unpushed
+  `chore/agents-memory` commit): declared track language, else `i18n.detectLanguage` on 5+ lines
+  (ADR 0027), before playback; owner confirmed it in Firefox (`undeclared.html`) on 2026-12-07.
+- Local branch `fix/checking-motion` (from `main`): the checking bar sweeps (still with reduced
+  motion), owner's choice after the Firefox check; mockup updated. Both branches unpushed.
 
 ## Next steps (max 20)
 
-1. Ask the owner to push `feat/bergamot-wiring` and open PR 3; after the merge delete the branch
-   and update `main`; ask the owner for a manual check (Chromium: a pair the browser lacks, e.g.
-   change nothing and watch for the size; Firefox: the Bergamot download card, Cancel, check).
-   Then language detection, lookahead pipeline, cache. With the pipeline: tell the user the translation state
-   when no card shows (installed, unavailable, error).
-2. GitHub settings, each with the owner's OK: Pages source "GitHub Actions" (docs.yml), protect
+1. Owner's OK to push `feat/language-detection` and `fix/checking-motion` and open their PRs.
+   Then the lookahead pipeline (next in PLAN.md), then the cache. With the pipeline: tell the
+   user the translation state when no card shows (installed, unavailable, error, unknown).
+2. Firefox Cancel check is still open (the real download was too fast): restart
+   `make run-firefox` (fresh profile) and throttle the network in the background inspector.
+3. GitHub settings, each with the owner's OK: Pages source "GitHub Actions" (docs.yml), protect
    `main` (squash only, required CI), topics. Then ADR 0020 applies: short branches and PRs.
-3. Phase 7: re-enable the Release workflow (`gh workflow enable release.yml`); the owner disabled
+4. Phase 7: re-enable the Release workflow (`gh workflow enable release.yml`); the owner disabled
    it on 2026-12-04 so no 0.1.0 release PR opens early. `RELEASE_PLEASE_TOKEN` is already set
    (owner's fine-grained token, check its expiry). Onboarding offers "Allow on all sites" (ADR 0021).
-4. Spikes still open: Firefox e2e with Playwright, YouTube volume reset (Phase 4/5).
+5. Spikes still open: Firefox e2e with Playwright, YouTube volume reset (Phase 4/5).
 
 ## Blockers and waiting on owner (max 10)
 
@@ -100,10 +102,15 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
   (owner: do not ask which step is next). Engine files fetched and verified; the e2e found the
   missing WASM CSP, fixed with ADR 0029 (accepted by the owner); branch pushed, PR opened. Next: "Next steps" 1.
 
-- 2026-12-04 (night) PR #1 merged by the owner; I delete merged branches. Bergamot PR 2 (model
-  manager) built and checked against the real models (fzstd hashes match), merged as #2. Bergamot
-  PR 3 (wiring) built: make check and e2e green, committed on `feat/bergamot-wiring`. Next:
-  "Next steps" 1.
+- 2026-12-04 (night) PRs #1, #2 and #3 merged by the owner (Bergamot engine, model manager,
+  wiring); I delete merged branches. make check, 24 e2e and CI green. Stopped at: owner ended the
+  session before the manual Firefox check of the Bergamot card. Next: "Next steps" 1.
+
+- 2026-12-07 Language detection per PLAN order on `feat/language-detection`: `SourceLanguage`,
+  adapter sample and `<track>` load, controller wiring, docs, undeclared-language e2e. make check
+  (303 unit) and 25 e2e green. Owner's Firefox run: detection and Bergamot download pass; the
+  still checking bar looked frozen, so it now sweeps (`fix/checking-motion`, owner's choice).
+  Next: "Next steps" 1.
 
 ## ADR index
 
