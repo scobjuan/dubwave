@@ -3,15 +3,22 @@ import { fakeBrowser } from 'wxt/testing/fake-browser'
 
 import {
   ensureOffscreen,
+  fromPrivateWindow,
   hasOffscreen,
   OFFSCREEN_PATH,
   onTranslationMessage,
   routeTranslate
 } from '@/background/translation'
+import type { TranslationCache } from '@/translate/cache'
 import { translateLines } from '@/translate/client'
-import type { TranslationEngine } from '@/translate/engine'
+import type { LanguagePair, TranslationEngine } from '@/translate/engine'
 import { FakeEngine } from '@/translate/fake-engine'
-import { defaultEngines, TranslationHost } from '@/translate/host'
+import {
+  CACHE_ENGINE,
+  createHost,
+  defaultEngines,
+  TranslationHost
+} from '@/translate/host'
 import { hostListener } from '@/translate/host-listener'
 import {
   HOST_TRANSLATE,
@@ -81,6 +88,26 @@ describe('translation messages', () => {
       expect(parseTranslateRequest(bad, TRANSLATE)).toBeNull()
     // A request is accepted only as the type the receiving context expects.
     expect(parseTranslateRequest(request(), HOST_TRANSLATE)).toBeNull()
+  })
+
+  it('lets only the background mark a request as coming from a private window', () => {
+    const forwarded = { ...request(['a']), type: HOST_TRANSLATE }
+    expect(
+      parseTranslateRequest(
+        { ...forwarded, privateWindow: true },
+        HOST_TRANSLATE
+      )
+    ).toEqual({ ...forwarded, privateWindow: true })
+    expect(
+      parseTranslateRequest(
+        { ...forwarded, privateWindow: false },
+        HOST_TRANSLATE
+      )
+    ).toBeNull()
+    // Pages talk to the background with TRANSLATE: they cannot set the flag.
+    expect(
+      parseTranslateRequest(request(['a'], { privateWindow: true }), TRANSLATE)
+    ).toBeNull()
   })
 
   it('validates responses against the number of lines sent', () => {
@@ -182,6 +209,117 @@ describe('TranslationHost', () => {
     expect(await short.handle(request(), TRANSLATE)).toEqual({
       ok: false,
       error: 'failed'
+    })
+  })
+
+  describe('with a cache', () => {
+    /** In-memory cache keyed like the real one: pair and text. */
+    const memoryCache = (): TranslationCache & {
+      lines: Map<string, string>
+      puts: number
+    } => {
+      const lines = new Map<string, string>()
+      const key = (p: LanguagePair, text: string) =>
+        JSON.stringify([p.source, p.target, text])
+      const cache = {
+        lines,
+        puts: 0,
+        getMany: (p: LanguagePair, texts: readonly string[]) =>
+          Promise.resolve(texts.map((text) => lines.get(key(p, text)))),
+        putMany: (
+          p: LanguagePair,
+          texts: readonly string[],
+          translations: readonly string[]
+        ) => {
+          cache.puts += 1
+          texts.forEach((text, index) => {
+            lines.set(key(p, text), translations[index] ?? '')
+          })
+          return Promise.resolve()
+        },
+        clear: () => {
+          lines.clear()
+          return Promise.resolve()
+        }
+      }
+      return cache
+    }
+
+    it('translates only the lines it has not seen, and keeps their order', async () => {
+      const cache = memoryCache()
+      const translate = vi.fn((_pair: LanguagePair, texts: readonly string[]) =>
+        Promise.resolve(texts.map((text) => `t:${text}`))
+      )
+      const host = new TranslationHost(
+        [engine('a', 'available', translate)],
+        cache
+      )
+      expect(await host.handle(request(['one', 'two']), TRANSLATE)).toEqual({
+        ok: true,
+        engine: 'a',
+        texts: ['t:one', 't:two']
+      })
+      await flush()
+      expect(
+        await host.handle(request(['one', 'three', 'two']), TRANSLATE)
+      ).toEqual({ ok: true, engine: 'a', texts: ['t:one', 't:three', 't:two'] })
+      expect(translate).toHaveBeenLastCalledWith(pair, ['three'])
+    })
+
+    it('answers from the cache alone, even when no engine has the pair', async () => {
+      const cache = memoryCache()
+      await cache.putMany(pair, ['Hi', 'Bye'], ['Hola', ''])
+      const host = new TranslationHost([engine('a', 'unavailable')], cache)
+      expect(await host.handle(request(['Bye', 'Hi']), TRANSLATE)).toEqual({
+        ok: true,
+        engine: CACHE_ENGINE,
+        texts: ['', 'Hola']
+      })
+      expect(await host.handle(request(['New']), TRANSLATE)).toEqual({
+        ok: false,
+        error: 'unavailable'
+      })
+    })
+
+    it('stores nothing for private windows, but still reads', async () => {
+      const cache = memoryCache()
+      await cache.putMany(pair, ['Hi'], ['Hola'])
+      cache.puts = 0
+      const host = new TranslationHost([engine('a', 'available')], cache)
+      expect(
+        await host.handle(request(['Hi', 'New']), TRANSLATE, true)
+      ).toEqual({ ok: true, engine: 'a', texts: ['Hola', 'a:New'] })
+      const forwarded = {
+        ...request(['Other']),
+        type: HOST_TRANSLATE,
+        privateWindow: true
+      }
+      expect(await host.handle(forwarded, HOST_TRANSLATE)).toEqual({
+        ok: true,
+        engine: 'a',
+        texts: ['a:Other']
+      })
+      await flush()
+      expect(cache.puts).toBe(0)
+    })
+
+    it('keeps translating when the cache fails', async () => {
+      const broken: TranslationCache = {
+        getMany: () => Promise.reject(new Error('no database')),
+        putMany: () => Promise.reject(new Error('disk full')),
+        clear: () => Promise.resolve()
+      }
+      const host = new TranslationHost([engine('a', 'available')], broken)
+      expect(await host.handle(request(['Hi']), TRANSLATE)).toEqual({
+        ok: true,
+        engine: 'a',
+        texts: ['a:Hi']
+      })
+      await flush()
+    })
+
+    it('is built with the engines of this build and IndexedDB', () => {
+      expect(createHost()).toBeInstanceOf(TranslationHost)
     })
   })
 })
@@ -326,6 +464,29 @@ describe('background translation router', () => {
       })
     })
 
+    it('marks requests from private windows for the offscreen document', async () => {
+      const send = vi
+        .spyOn(fakeBrowser.runtime, 'sendMessage')
+        .mockResolvedValue({ ok: true, engine: 'fake', texts: ['x'] } as never)
+      const sendResponse = vi.fn()
+      const privateTab = {
+        id: fakeBrowser.runtime.id,
+        tab: { incognito: true }
+      }
+      expect(
+        onTranslationMessage(request(['Hi']), privateTab, sendResponse)
+      ).toBe(true)
+      await vi.waitFor(() => {
+        expect(sendResponse).toHaveBeenCalled()
+      })
+      expect(send).toHaveBeenCalledWith({
+        type: HOST_TRANSLATE,
+        pair,
+        texts: ['Hi'],
+        privateWindow: true
+      })
+    })
+
     it('reports a failure when the offscreen document cannot be reached', async () => {
       vi.spyOn(fakeBrowser.runtime, 'sendMessage').mockRejectedValue(
         new Error('no receiver')
@@ -371,5 +532,20 @@ describe('translateLines', () => {
       ok: false,
       error: 'failed'
     })
+  })
+})
+
+describe('fromPrivateWindow', () => {
+  it('trusts only the browser flag of the sender tab', () => {
+    expect(fromPrivateWindow({ tab: { incognito: true } })).toBe(true)
+    for (const sender of [
+      undefined,
+      {},
+      { tab: null },
+      { tab: { incognito: false } },
+      { tab: { incognito: 'yes' } },
+      { tab: 'tab' }
+    ])
+      expect(fromPrivateWindow(sender)).toBe(false)
   })
 })

@@ -58,3 +58,43 @@ test('translation-only mode shows just the translated line', async ({
   )
   await expect(page.locator('.dw-subs__original')).toHaveText('')
 })
+
+test('translated lines are kept in the extension cache', async ({
+  page,
+  background
+}) => {
+  await page.getByRole('button', { name: 'Dubwave subtitles' }).click()
+  await seek(page, 1)
+  await expect(page.locator('.dw-subs__line')).toHaveText(/^\[es\] One: /)
+
+  // The service worker shares the extension's IndexedDB with the offscreen host (ADR 0030).
+  const readCache = () =>
+    background.evaluate(
+      () =>
+        new Promise<{ key: string; text: string }[]>((resolve, reject) => {
+          const open = indexedDB.open('dubwave-translations')
+          open.onerror = () => {
+            reject(new Error('no cache'))
+          }
+          open.onsuccess = () => {
+            const db = open.result
+            if (!db.objectStoreNames.contains('lines')) {
+              resolve([])
+              return
+            }
+            const request = db
+              .transaction('lines', 'readonly')
+              .objectStore('lines')
+              .getAll()
+            request.onsuccess = () => {
+              resolve(request.result as { key: string; text: string }[])
+            }
+          }
+        })
+    )
+  await expect.poll(async () => (await readCache()).length).toBeGreaterThan(1)
+  for (const record of await readCache()) {
+    expect(record.key).toMatch(/^[0-9a-f]{64}$/)
+    expect(record.text).toMatch(/^\[es\] /)
+  }
+})
