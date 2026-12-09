@@ -32,18 +32,17 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 
 - Phase 3 merged so far: host (ADR 0027), browser engine, download card, Bergamot #1-#3,
   language detection #4, checking bar #5 (owner's Firefox check passed 2026-12-07).
-- PR #6 lookahead open (2026-12-08), waiting for the owner's manual check and merge. Stacked
-  local branches, not pushed: `feat/translation-cache` (ADR 0030), then `feat/pair-list`, then
-  `feat/translation-state`.
+- Open stacked PRs (2026-12-08, CI green), each based on the previous branch: #6 lookahead,
+  #7 cache (ADR 0030), #8 pairs in Settings, #9 notices on the video. Waiting for the owner.
 - Phase 3 states design approved 2026-12-08 (`docs/design/translation-states.html`): both parts
   done (pairs and storage in Settings; notices on the video).
 
 ## Next steps (max 20)
 
-1. Owner's manual check of PR #6 with real engines (Chromium: browser translator; Firefox:
-   Bergamot, `make run-firefox`): fixtures `index.html` with "Translate into" Spanish show Spanish
-   lines under the English ones. After the owner merges #6: clean up the branch, rebase
-   `feat/translation-cache` on `main`, ask the owner's OK to push it and open its PR.
+1. Owner's manual check of PRs #6-#9 with real engines (Chromium: browser translator; Firefox:
+   Bergamot, `make run-firefox`); each PR lists its check. Merge in order. After each squash
+   merge: delete the branch, rebase the next branch on `main` (`git rebase --onto main <old base>`),
+   force-push it with the owner's OK, and set its PR base to `main`.
 2. Phase 3 is complete once the stacked branches merge (owner's check on real engines); per PLAN
    order, Phase 4 (dubbing) is next. Firefox Cancel check still open (throttle the
    network in the inspector).
@@ -108,7 +107,7 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
   `feat/translation-cache` (ADR 0030): make check (336 unit) and 29 e2e green. Owner approved the
   Phase 3 states design (canvas); part 1, pairs and storage in Settings, on `feat/pair-list`;
   part 2, notices on the video, on `feat/translation-state`: make check (369 unit) and 32 e2e
-  green. Nothing pushed beyond PR #6. Next: "Next steps" 1.
+  green. Owner OK'd pushing: PRs #7, #8, #9 opened, CI green. Next: "Next steps" 1.
 
 ## ADR index
 
