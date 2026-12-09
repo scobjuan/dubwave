@@ -137,6 +137,24 @@ describe('startDubwave', () => {
     controller?.stop()
   })
 
+  it('sends lookahead batches to the translation host', async () => {
+    const send = vi
+      .spyOn(fakeBrowser.runtime, 'sendMessage')
+      .mockResolvedValue(undefined)
+    await saveSettings({ ...DEFAULT_SETTINGS, targetLanguage: 'es' })
+    const track = new FakeTrack('subtitles', 'en')
+    track.cues = [cue('Hello there', 1)]
+    document.body.append(makeVideo(document, [track]).video)
+    const controller = await startDubwave(window)
+    controller?.setActive(true)
+    expect(send).toHaveBeenCalledWith({
+      type: 'dubwave:translate',
+      pair: { source: 'en', target: 'es' },
+      texts: ['Hello there']
+    })
+    controller?.stop()
+  })
+
   it('never throws into the page and lets a later injection retry', async () => {
     vi.spyOn(settingsModule, 'loadSettings').mockRejectedValue(
       new Error('storage')

@@ -68,10 +68,12 @@ export class DownloadOffer {
   /**
    * @param card - the layer's download card
    * @param deps - availability question, download and interface language
+   * @param onReady - called once a download finished and the pair can be translated
    */
   constructor(
     private readonly card: CardView,
-    private readonly deps: OfferDeps
+    private readonly deps: OfferDeps,
+    private readonly onReady: () => void = () => undefined
   ) {}
 
   /**
@@ -153,6 +155,7 @@ export class DownloadOffer {
           if (!this.settle(controller)) return
           // Turned off meanwhile: the model is kept, there is just nothing to say.
           this.card.show(this.pair ? { kind: 'ready' } : { kind: 'hidden' })
+          this.onReady()
         },
         () => {
           // A cancelled download was settled by `cancel`, so this is a real failure.

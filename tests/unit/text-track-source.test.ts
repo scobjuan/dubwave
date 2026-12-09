@@ -41,6 +41,7 @@ describe('TextTrackSource', () => {
     expect(chapters.mode).toBe('hidden')
     expect(onUpdate).toHaveBeenLastCalledWith({
       text: '',
+      cues: [],
       lang: 'es',
       track: spanish
     })
@@ -48,6 +49,10 @@ describe('TextTrackSource', () => {
     spanish.say(cue('Hola', 1), cue('<b>amigos</b>', 0.5))
     expect(onUpdate).toHaveBeenLastCalledWith({
       text: 'amigos\nHola',
+      cues: [
+        { id: '1-3', start: 1, end: 3, text: 'Hola', lang: 'es' },
+        { id: '0.5-2.5', start: 0.5, end: 2.5, text: 'amigos', lang: 'es' }
+      ],
       lang: 'es',
       track: spanish
     })
@@ -71,7 +76,7 @@ describe('TextTrackSource', () => {
     list.dispatchEvent(new Event('change'))
     expect(spanish.mode).toBe('hidden')
     expect(english.mode).toBe('hidden')
-    const spanishUpdate = { text: '', lang: 'es', track: spanish }
+    const spanishUpdate = { text: '', cues: [], lang: 'es', track: spanish }
     expect(onUpdate).toHaveBeenLastCalledWith(spanishUpdate)
     english.say(cue('not read anymore'))
     expect(onUpdate).toHaveBeenLastCalledWith(spanishUpdate)
@@ -86,6 +91,7 @@ describe('TextTrackSource', () => {
     source.start()
     expect(onUpdate).toHaveBeenLastCalledWith({
       text: '',
+      cues: [],
       lang: null,
       track: null
     })
@@ -95,6 +101,7 @@ describe('TextTrackSource', () => {
     track.say(cue('Bonjour'))
     expect(onUpdate).toHaveBeenLastCalledWith({
       text: 'Bonjour',
+      cues: [{ id: '1-3', start: 1, end: 3, text: 'Bonjour', lang: 'fr' }],
       lang: 'fr',
       track
     })
@@ -130,5 +137,33 @@ describe('TextTrackSource', () => {
     source.stop()
     element.dispatchEvent(new Event('load'))
     expect(onUpdate).toHaveBeenCalledTimes(2)
+  })
+
+  it('lists the cues that overlap a time window, for the lookahead', () => {
+    const track = new FakeTrack('subtitles', 'en')
+    track.cues = [
+      cue('past', 0),
+      cue('now', 4),
+      cue('soon', 10),
+      cue('later', 40)
+    ]
+    const { video } = makeVideo(document, [track])
+    const source = new TextTrackSource(video, vi.fn())
+    expect(source.upcoming(5, 35)).toEqual([])
+    source.start()
+    expect(source.upcoming(5, 35).map((item) => item.text)).toEqual([
+      'now',
+      'soon'
+    ])
+    expect(source.upcoming(5, 35)[0]).toEqual({
+      id: '4-6',
+      start: 4,
+      end: 6,
+      text: 'now',
+      lang: 'en'
+    })
+    track.cues = null
+    expect(source.upcoming(5, 35)).toEqual([])
+    source.stop()
   })
 })

@@ -8,6 +8,7 @@ import {
   onTranslationMessage,
   routeTranslate
 } from '@/background/translation'
+import { translateLines } from '@/translate/client'
 import type { TranslationEngine } from '@/translate/engine'
 import { FakeEngine } from '@/translate/fake-engine'
 import { defaultEngines, TranslationHost } from '@/translate/host'
@@ -333,6 +334,42 @@ describe('background translation router', () => {
         ok: false,
         error: 'failed'
       })
+    })
+  })
+})
+
+describe('translateLines', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('lets content scripts send a batch and validates the answer', async () => {
+    const send = vi
+      .spyOn(fakeBrowser.runtime, 'sendMessage')
+      .mockResolvedValueOnce({
+        ok: true,
+        engine: 'fake',
+        texts: ['[es] Hello']
+      } as never)
+      .mockResolvedValueOnce({
+        ok: true,
+        engine: 'fake',
+        texts: ['one', 'too many']
+      } as never)
+      .mockRejectedValueOnce(new Error('no background'))
+    expect(await translateLines(pair, ['Hello'])).toEqual({
+      ok: true,
+      engine: 'fake',
+      texts: ['[es] Hello']
+    })
+    expect(send).toHaveBeenCalledWith(request())
+    expect(await translateLines(pair, ['Hello'])).toEqual({
+      ok: false,
+      error: 'failed'
+    })
+    expect(await translateLines(pair, ['Hello'])).toEqual({
+      ok: false,
+      error: 'failed'
     })
   })
 })

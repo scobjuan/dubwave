@@ -7,11 +7,12 @@ import {
 import { isOwnTrack } from '@/shared/own-tracks'
 
 /**
- * What a subtitle source reports: the text to show now, the language the track declares and the
- * track itself (an identity only: it changes when the source switches tracks).
+ * What a subtitle source reports: the cues active now and their text, the language the track
+ * declares and the track itself (an identity only: it changes when the source switches tracks).
  */
 export interface SubtitleUpdate {
   text: string
+  cues: Cue[]
   lang: string | null
   track: object | null
 }
@@ -29,18 +30,18 @@ const isSubtitleTrack = (track: TextTrack): boolean =>
 export function activeCues(track: TextTrack): Cue[] {
   const list = track.activeCues
   if (!list) return []
-  const cues: Cue[] = []
-  for (const item of list) {
-    const cue = item as TextTrackCue & { text?: string }
-    cues.push({
-      id: cue.id || `${String(cue.startTime)}-${String(cue.endTime)}`,
-      start: cue.startTime,
-      end: cue.endTime,
-      text: cleanCueText(cue.text ?? ''),
-      ...(track.language ? { lang: track.language } : {})
-    })
+  return [...list].map((item) => toCue(item, track))
+}
+
+const toCue = (item: TextTrackCue, track: TextTrack): Cue => {
+  const cue = item as TextTrackCue & { text?: string }
+  return {
+    id: cue.id || `${String(cue.startTime)}-${String(cue.endTime)}`,
+    start: cue.startTime,
+    end: cue.endTime,
+    text: cleanCueText(cue.text ?? ''),
+    ...(track.language ? { lang: track.language } : {})
   }
-  return cues
 }
 
 /**
@@ -121,6 +122,25 @@ export class TextTrackSource {
     return sampleLines(texts, limit)
   }
 
+  /**
+   * Cues of the chosen track that overlap a time window, for the translation lookahead.
+   * @param from - window start, in seconds of media time
+   * @param to - window end, in seconds of media time
+   * @returns the cues ordered by start time (empty without a track)
+   */
+  upcoming(from: number, to: number): Cue[] {
+    const track = this.track
+    const list = track?.cues
+    if (!track || !list) return []
+    const cues: Cue[] = []
+    for (const item of list) {
+      // The list is ordered by start time: nothing later can overlap the window.
+      if (item.startTime >= to) break
+      if (item.endTime > from) cues.push(toCue(item, track))
+    }
+    return cues
+  }
+
   private subtitleTracks(): TextTrack[] {
     return [...this.video.textTracks].filter(isSubtitleTrack)
   }
@@ -154,8 +174,10 @@ export class TextTrackSource {
 
   private emit(): void {
     const track = this.track
+    const cues = track ? activeCues(track) : []
     this.onUpdate({
-      text: track ? joinActiveCues(activeCues(track)) : '',
+      text: joinActiveCues(cues),
+      cues,
       lang: track && track.language !== '' ? track.language : null,
       track
     })

@@ -2,8 +2,10 @@
 
 Dubwave reads the subtitles the video already provides and shows them in its own layer over
 the player, in fullscreen too. The native subtitles of the player are hidden while Dubwave is
-on and come back when you turn it off. Translation arrives in a later version: until then the
-layer shows the original lines.
+on and come back when you turn it off. The lines are translated on your device, about 30
+seconds ahead of the video, so a translated line is usually ready before it is spoken. A line
+whose translation has not arrived yet (right after a jump in the video, for example) shows in
+the original language until it does.
 
 ## Turning it on
 

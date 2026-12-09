@@ -63,6 +63,18 @@ when the answer is unsure, and gives up after an unsure answer on 40 lines. The 
 reads the lines from the whole loaded track (`TextTrackSource.sample`) and reports again when a
 `<track>` element finishes loading, so detection runs before playback.
 
+Each video session translates ahead of playback with a `Lookahead`
+(`src/translate/lookahead.ts`). On every subtitle update, `timeupdate` and `seeked`, the session
+asks the adapter for the cues of the next 30 seconds (`TextTrackSource.upcoming`) and passes
+their texts, nearest first, to `want()`, which replaces the queue (a seek puts the new position
+first). The lookahead sends batches of up to 8 lines, one at a time, as `dubwave:translate`
+(`translateLines` in `src/translate/client.ts`), and keeps the translations in memory for the
+current pair; a new pair forgets them. A cue's lines go to the engine as one line. An
+`unavailable` answer pauses it until the download card reports a finished download or Dubwave
+is turned on again; a `failed` answer is retried after 2 s, doubling up to 30 s; lines the host
+refuses stay in the original language. The layer shows the translation once every active cue
+has one, with the original above it in dual mode, and the original alone until then.
+
 ### Bergamot engine
 
 Bergamot (ADR 0028) is Mozilla's translation engine, compiled to WebAssembly. Its build ships
