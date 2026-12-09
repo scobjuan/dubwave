@@ -32,18 +32,18 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 
 - Phase 3 merged so far: host (ADR 0027), browser engine, download card, Bergamot #1-#3,
   language detection #4, checking bar #5 (owner's Firefox check passed 2026-12-07).
-- Open stacked PRs (2026-12-08, CI green), each based on the previous branch: #6 lookahead,
-  #7 cache (ADR 0030), #8 pairs in Settings, #9 notices on the video. Waiting for the owner.
+- #6 lookahead merged 2026-12-09. #7-#9 were merged into their stacked bases, not `main`; the
+  same commits go to `main` through PR `feat/phase3-finish` (cache, pairs, notices).
 - Phase 3 states design approved 2026-12-08 (`docs/design/translation-states.html`): both parts
   done (pairs and storage in Settings; notices on the video).
 
 ## Next steps (max 20)
 
-1. Owner's manual check of PRs #6-#9 with real engines (Chromium: browser translator; Firefox:
-   Bergamot, `make run-firefox`); each PR lists its check. Merge in order. After each squash
-   merge: delete the branch, rebase the next branch on `main` (`git rebase --onto main <old base>`),
-   force-push it with the owner's OK, and set its PR base to `main`.
-2. Phase 3 is complete once the stacked branches merge (owner's check on real engines); per PLAN
+1. After the owner merges `feat/phase3-finish`: delete it and the old stacked branches
+   (`feat/lookahead-pipeline`, `feat/translation-cache`, `feat/pair-list`,
+   `feat/translation-state`), local and origin, and update `main`. Stacked PRs: retarget each to
+   `main` before merging, or use one PR (gotcha in KNOWLEDGE.md).
+2. Phase 3 is complete once that PR merges (owner's check on real engines); per PLAN
    order, Phase 4 (dubbing) is next. Firefox Cancel check still open (throttle the
    network in the inspector).
 3. GitHub settings, each with the owner's OK: Pages source "GitHub Actions" (docs.yml), protect
@@ -108,6 +108,10 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
   Phase 3 states design (canvas); part 1, pairs and storage in Settings, on `feat/pair-list`;
   part 2, notices on the video, on `feat/translation-state`: make check (369 unit) and 32 e2e
   green. Owner OK'd pushing: PRs #7, #8, #9 opened, CI green. Next: "Next steps" 1.
+
+- 2026-12-09 Owner merged #6-#9, but #7-#9 landed in their stacked bases, not `main`. Rebuilt them
+  on `main` as `feat/phase3-finish` (same tree that passed CI); owner OK'd pushing it and opening
+  its PR. Owner ended the session with a shutdown. Next: "Next steps" 1.
 
 ## ADR index
 

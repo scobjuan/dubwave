@@ -132,4 +132,5 @@ that become false. Format: `path` `signature` - purpose.
 - The attribution guard rejects tool-signature phrases (the "generated" plus "with" pair, for example) anywhere in the tree, even in docs about fixtures; reword them.
 - Debug scripts with Playwright outside `e2e/`: keep them in a scratch folder and run `node --input-type=module - <args> < script.mjs` from the repository root, so `@playwright/test` resolves.
 - Quick visual checks: `node --input-type=module -e "..."` from the repository root can import `@playwright/test` and screenshot extension pages or `docs/design/*.html`.
+- Stacked PRs: merging a lower PR does not retarget the ones above it in this repo (the branches are kept), so merging them puts their commits into the old base branch, not `main`. Retarget each to `main` (and rebase) before merging, or ship the stack as one PR.
 - Documentation and workflow lint run in containers (`make docs`, `make workflows`): mkdocs and actionlint are not installed on the host.
