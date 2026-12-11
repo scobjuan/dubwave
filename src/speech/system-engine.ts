@@ -71,6 +71,19 @@ const FAILURES: Record<string, SpeechFailure> = {
   'voice-unavailable': 'no-voice'
 }
 
+/** Prefix of Firefox's platform voices (Speech Dispatcher, SAPI, macOS): all on the device. */
+export const FIREFOX_VOICE_PREFIX = 'urn:moz-tts:'
+
+/**
+ * Tells whether a voice runs on the device. Firefox reports its Speech Dispatcher voices with
+ * `localService: false`, although Firefox has no network voices (ADR 0031).
+ * @param voice - system voice
+ * @returns true when speaking with it sends nothing over the network
+ */
+export function isOnDevice(voice: SystemVoice): boolean {
+  return voice.localService || voice.voiceURI.startsWith(FIREFOX_VOICE_PREFIX)
+}
+
 interface Line {
   utterance: SystemUtterance
   started: number | null
@@ -111,7 +124,7 @@ export class SystemSpeechEngine implements SpeechEngine {
     const all = await this.systemVoices()
     return all
       .filter(
-        (voice) => voice.localService && primaryLanguage(voice.lang) === wanted
+        (voice) => isOnDevice(voice) && primaryLanguage(voice.lang) === wanted
       )
       .map((voice) => ({
         id: voice.voiceURI,

@@ -122,10 +122,13 @@ downloaded again.
 The dub speaks through a `SpeechEngine` (`src/speech/engine.ts`, ADR 0005). The system engine
 (`SystemSpeechEngine`, `src/speech/system-engine.ts`, ADR 0031) uses the browser's
 `speechSynthesis` in the content script of the video's frame. It lists only voices that run on
-the device (`localService`), so subtitle text never reaches a network voice. It speaks one line
+the device (`localService`, or a Firefox platform voice, which Firefox reports as not local), so
+subtitle text never reaches a network voice. It speaks one line
 at a time, resolves with the spoken time and rejects with a reason (`interrupted`,
 `not-allowed`, `no-voice`, `failed`); a line with no end event is given up after a watchdog
-time that grows with its length. On Linux the browsers get their voices from Speech Dispatcher.
+time that grows with its length. On Linux the browsers get their voices from Speech Dispatcher; Chromium uses it only when started
+with `--enable-speech-dispatcher`. Chromium refuses to speak in a frame the user has not
+interacted with yet (`not-allowed`).
 
 ## Pipeline
 

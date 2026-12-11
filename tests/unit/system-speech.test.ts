@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { SpeechError } from '@/speech/engine'
 import {
+  FIREFOX_VOICE_PREFIX,
+  isOnDevice,
   MAX_RATE,
   MIN_RATE,
   SystemSpeechEngine,
@@ -148,6 +150,18 @@ describe('SystemSpeechEngine.voices', () => {
       voice('Online', 'es-ES', { localService: false })
     ])
     expect(await engine.voices('es')).toEqual([])
+  })
+
+  it('keeps Firefox platform voices, which report no local service', async () => {
+    const { engine } = setup([
+      voice('Spanish (Spain)+victor', 'es', {
+        localService: false,
+        voiceURI: `${FIREFOX_VOICE_PREFIX}speechd:Spanish%20(Spain)+victor?es`
+      })
+    ])
+    expect((await engine.voices('es')).map((v) => v.name)).toEqual([
+      'Spanish (Spain)+victor'
+    ])
   })
 
   it('answers nothing for a malformed language', async () => {
@@ -319,6 +333,23 @@ describe('SystemSpeechEngine.speak', () => {
     expect(synth.cancels).toBe(1)
     engine.cancel()
     expect(synth.cancels).toBe(1)
+  })
+})
+
+describe('isOnDevice', () => {
+  it('trusts the local flag and Firefox platform voices only', () => {
+    expect(isOnDevice(voice('A', 'es'))).toBe(true)
+    expect(
+      isOnDevice(voice('Google español', 'es', { localService: false }))
+    ).toBe(false)
+    expect(
+      isOnDevice(
+        voice('B', 'es', {
+          localService: false,
+          voiceURI: 'https://example.test/urn:moz-tts:'
+        })
+      )
+    ).toBe(false)
   })
 })
 
