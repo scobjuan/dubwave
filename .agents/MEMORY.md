@@ -72,39 +72,15 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 
 ## Session log (max 40)
 
-- 2026-11-30 to 12-02 Planning, Phase 0, Phase 1 on a design canvas (two-voices icon, ADR 0023) and
-  Phase 2 (ADRs 0021, 0024), with fixes from two manual checks by the owner.
-
-- 2026-12-03 Owner re-tested fullscreen: lines showed in video-element fullscreen but without the
-  Dubwave style. Spike proved a popover shown after fullscreen draws above the video (Chromium 157,
-  Firefox 159); implemented (ADR 0025), e2e now checks the top layer. make check and 15 e2e green.
-  Owner re-tested and confirmed it works, then passed a full Firefox manual run (permissions from
-  the popup, shortcut link, every fullscreen). Owner asked for an icon per toolbar theme before
-  Phase 3: light icon for dark Firefox toolbars (ADR 0026). Phase 3 spikes: ADR 0027 accepted,
-  ADR 0028 accepted after the owner-approved engine run. Translation host and engine interface
-  built (fake engine in e2e), then the browser Translator engine; then the full download card
-  (owner's option 1). make check and 20 e2e green. Next: "Next steps" 1.
-
-- 2026-12-04 Owner asked to pause Phase 3 and upload the work to GitHub: make check green, history
-  audited (owner-only authorship, no secrets), public repo created, `main` pushed; CI green (20 e2e),
-  Release failed (no token); owner added the token, then chose to disable Release until Phase 7.
-  Owner chose branches and PRs from now on. Next: "Next steps" 1.
-
-- 2026-12-04 (later) Owner checked the download card by hand. Started Bergamot PR 1 per PLAN order
-  (owner: do not ask which step is next). Engine files fetched and verified; the e2e found the
-  missing WASM CSP, fixed with ADR 0029 (accepted by the owner); branch pushed, PR opened. Next: "Next steps" 1.
-
-- 2026-12-04 (night) PRs #1, #2 and #3 merged by the owner (Bergamot engine, model manager,
-  wiring); I delete merged branches. make check, 24 e2e and CI green. Stopped at: owner ended the
-  session before the manual Firefox check of the Bergamot card. Next: "Next steps" 1.
-
 - 2026-12-07 Language detection per PLAN order on `feat/language-detection`: `SourceLanguage`,
   adapter sample and `<track>` load, controller wiring, docs, undeclared-language e2e. make check
   (303 unit) and 25 e2e green. Owner's Firefox run: detection and Bergamot download pass; the
   still checking bar looked frozen, so it now sweeps (`fix/checking-motion`, owner's choice).
   Next: "Next steps" 1.
+
 - 2026-12-07 (later) PRs #4 and #5 merged by the owner, branches deleted. Lookahead pipeline on
   `feat/lookahead-pipeline`: make check (318 unit) and 28 e2e green. Next: "Next steps" 1.
+
 - 2026-12-08 Owner OK'd pushing the lookahead: PR #6 opened. Translation cache per PLAN order on
   `feat/translation-cache` (ADR 0030): make check (336 unit) and 29 e2e green. Owner approved the
   Phase 3 states design (canvas); part 1, pairs and storage in Settings, on `feat/pair-list`;
@@ -114,10 +90,12 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 - 2026-12-09 Owner merged #6-#9, but #7-#9 landed in their stacked bases, not `main`. Rebuilt them
   on `main` as `feat/phase3-finish` (same tree that passed CI); owner OK'd pushing it and opening
   its PR. Owner ended the session with a shutdown. Next: "Next steps" 1.
+
 - 2026-12-10 Owner merged PR #10 (Phase 3 to `main`); deleted the merged and stacked branches.
   Phase 4 per PLAN order: system speech engine on `feat/speech-engine` (ADR 0031 proposed). Owner
   installed Speech Dispatcher; audible spike (owner's OK) found Firefox marks its voices not
-  local (fixed) and Chromium needs a switch on Linux. make check green. Next: "Next steps" 1.
+  local (fixed) and Chromium needs a switch on Linux. make check green. Owner ended the session with a shutdown before
+  answering on ADR 0031 and the push. Next: "Next steps" 1.
 
 ## ADR index
 
