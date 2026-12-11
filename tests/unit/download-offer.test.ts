@@ -3,10 +3,10 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   type CardView,
   DownloadOffer,
-  formatMegabytes,
   type OfferDeps
 } from '@/content/download-offer'
 import type { CardState } from '@/overlay/download-card'
+import { formatMegabytes } from '@/shared/format'
 import type { DownloadProgress } from '@/translate/engine'
 import type { AvailabilityResponse } from '@/translate/messages'
 
@@ -84,6 +84,28 @@ describe('DownloadOffer', () => {
     deps.ask.mockResolvedValueOnce({ ok: true, availability: 'available' })
     await offer.update(enEs)
     expect(card.current).toEqual({ kind: 'hidden' })
+  })
+
+  it('reports a pair no engine can translate, for the notice', async () => {
+    const onUnavailable = vi.fn()
+    const card = { current: { kind: 'hidden' } as CardState, show: vi.fn() }
+    const ask = vi.fn<OfferDeps['ask']>(() =>
+      Promise.resolve({ ok: true, availability: 'unavailable' })
+    )
+    const offer = new DownloadOffer(
+      card,
+      { ask, download: vi.fn(), uiLanguage: 'en' },
+      () => undefined,
+      onUnavailable
+    )
+    await offer.update(esEn)
+    expect(onUnavailable).toHaveBeenCalledWith(esEn)
+    // Without a callback nothing happens.
+    await new DownloadOffer(card, {
+      ask,
+      download: vi.fn(),
+      uiLanguage: 'en'
+    }).update(esEn)
   })
 
   it('does nothing for an unknown pair, the same language or a failed question', async () => {

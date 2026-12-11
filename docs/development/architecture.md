@@ -54,6 +54,16 @@ sends `dubwave:download` (`start`, `status`, `cancel`) through the background, f
 (`hostDownload` in `src/translate/client.ts`) reads its status every 250 ms, so the card shows
 megabytes, a Cancel button and the check step.
 
+The settings page lists every pair of the target languages (`TranslationPairs.vue`, logic in
+`src/ui/pair-list.ts`, approved mockup `docs/design/translation-states.html`): it asks the
+availability of each pair, downloads from its own click handler with the same plans
+(`downloadByPlan`, `src/translate/download.ts`), and sends `dubwave:storage` (`info`, `clear`,
+`remove`) for the saved translations and the local models. The background accepts storage
+requests only from extension pages (the sender URL is the extension's, never a web page) and
+forwards them as `dubwave:host-storage` on Chromium. Engines that keep models on the device
+list them (`storedModels`) and delete them (`remove`); Bergamot keeps the files another stored
+pair still uses, such as the shared English and Spanish vocabulary.
+
 The source language of each video comes from `SourceLanguage`
 (`src/translate/language-detection.ts`, ADR 0011 and 0027): the primary subtag of the language
 the track declares, or, when it declares none (or `und`, `zxx`, `mul`, `mis`), the browser's
@@ -74,6 +84,14 @@ current pair; a new pair forgets them. A cue's lines go to the engine as one lin
 is turned on again; a `failed` answer is retried after 2 s, doubling up to 30 s; lines the host
 refuses stay in the original language. The layer shows the translation once every active cue
 has one, with the original above it in dual mode, and the original alone until then.
+
+The translation host keeps a cache in front of the engines (ADR 0030, `src/translate/cache.ts`):
+each line of a request is looked up first in IndexedDB (`dubwave-translations`, keyed by the
+SHA-256 of the pair and the source text, which is not stored), and only the missing lines go to
+an engine. New translations are stored, up to 20,000 lines; the oldest written go first when it
+is full. A fully cached request is answered even when no engine has the pair. Requests from
+private windows read the cache but store nothing: the background takes the flag from the sender
+tab and forwards it as `privateWindow`. A failing cache never fails a translation.
 
 ### Bergamot engine
 
@@ -104,7 +122,7 @@ downloaded again.
 1. A site adapter turns the subtitles of the video into normalized cues
    (`start`, `end`, `text`, `lang`).
 2. The translation pipeline translates a window of about 30 seconds ahead of playback,
-   in batches, with a local cache.
+   in batches, with a local cache of translated lines.
 3. The overlay shows the translated cue (or both lines) for the current time.
 4. The dub scheduler speaks each cue at its start time, lowers the original volume while
    it speaks and speeds the voice up to fit the cue duration.

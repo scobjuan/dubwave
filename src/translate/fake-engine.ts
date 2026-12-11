@@ -11,6 +11,9 @@ export const FAKE_DOWNLOADABLE_SOURCE = 'es'
 /** Source language that the fake engine downloads inside the host, like Bergamot. */
 export const FAKE_HOST_SOURCE = 'fr'
 
+/** Source language that no fake engine handles, for the "not available yet" notice. */
+export const FAKE_UNAVAILABLE_SOURCE = 'ja'
+
 /** Size the fake host download reports, close to a real Bergamot pair. */
 export const FAKE_HOST_BYTES = 24_122_452
 
@@ -39,7 +42,8 @@ const pause = (ms: number, signal: AbortSignal): Promise<void> =>
  * Deterministic engine for the e2e build (ADR 0027): prefixes each line with the target
  * language, so tests can tell translated text from the original without downloading models.
  * Pairs from Spanish report `downloadable` through the page (the browser API path); pairs from
- * French download inside the host (the Bergamot path), in a few timed steps.
+ * French download inside the host (the Bergamot path), in a few timed steps. Pairs from Japanese
+ * are unavailable.
  */
 export class FakeEngine implements TranslationEngine {
   readonly id = 'fake'
@@ -52,11 +56,13 @@ export class FakeEngine implements TranslationEngine {
 
   /**
    * @param pair - languages
-   * @returns `unavailable` for one language, `downloadable` from Spanish and from French until
+   * @returns `unavailable` for one language and from Japanese, `downloadable` from Spanish and
+   *   from French until
    *   downloaded, else `available`
    */
   availability(pair: LanguagePair): Promise<Availability> {
-    if (pair.source === pair.target) return Promise.resolve('unavailable')
+    if (pair.source === pair.target || pair.source === FAKE_UNAVAILABLE_SOURCE)
+      return Promise.resolve('unavailable')
     const pending =
       pair.source === FAKE_DOWNLOADABLE_SOURCE ||
       (pair.source === FAKE_HOST_SOURCE && !this.stored.has(pair.target))

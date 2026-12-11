@@ -432,5 +432,245 @@
   "dlRetry": {
     "message": "Try again",
     "description": "Download card button that retries a failed download."
+  },
+  "pairsTitle": {
+    "message": "Language pairs",
+    "description": "Heading of the language pair list in the Translation settings."
+  },
+  "pairName": {
+    "message": "$FROM$ → $TO$",
+    "description": "A language pair in the settings list. FROM and TO are language names.",
+    "placeholders": {
+      "from": {
+        "content": "$1",
+        "example": "Spanish"
+      },
+      "to": {
+        "content": "$2",
+        "example": "English"
+      }
+    }
+  },
+  "pairBrowser": {
+    "message": "Built-in browser translator",
+    "description": "Pair row: the browser translator handles this pair."
+  },
+  "pairBrowserDownload": {
+    "message": "Built-in browser translator, downloaded once by your browser",
+    "description": "Pair row: the browser translator needs its language files."
+  },
+  "pairLocalStored": {
+    "message": "Local model, $SIZE$ MB, stored on this device",
+    "description": "Pair row: a local model is stored. SIZE is in megabytes.",
+    "placeholders": {
+      "size": {
+        "content": "$1",
+        "example": "26"
+      }
+    }
+  },
+  "pairLocalDownload": {
+    "message": "Local model, $SIZE$ MB to download",
+    "description": "Pair row: a local model can be downloaded. SIZE is in megabytes.",
+    "placeholders": {
+      "size": {
+        "content": "$1",
+        "example": "26"
+      }
+    }
+  },
+  "pairDownloadingMb": {
+    "message": "Downloading, $LOADED$ of $TOTAL$ MB",
+    "description": "Pair row while a local model downloads.",
+    "placeholders": {
+      "loaded": {
+        "content": "$1",
+        "example": "16.1"
+      },
+      "total": {
+        "content": "$2",
+        "example": "26"
+      }
+    }
+  },
+  "pairDownloadingPercent": {
+    "message": "Downloading, $PERCENT$%",
+    "description": "Pair row while the browser downloads its language files.",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "62"
+      }
+    }
+  },
+  "pairFailed": {
+    "message": "Download failed. Check your connection.",
+    "description": "Pair row after a failed download."
+  },
+  "pairUnavailable": {
+    "message": "This browser has no translator for this pair yet",
+    "description": "Pair row when no engine can translate the pair."
+  },
+  "pairLoading": {
+    "message": "Checking…",
+    "description": "Pair row while its state is read."
+  },
+  "badgeReady": {
+    "message": "Ready",
+    "description": "Badge of a pair that translates now."
+  },
+  "badgeUnavailable": {
+    "message": "Not available",
+    "description": "Badge of a pair no engine can translate."
+  },
+  "pairRemove": {
+    "message": "Remove",
+    "description": "Button that deletes the local model of a pair."
+  },
+  "pairRemoveLabel": {
+    "message": "Remove the $FROM$ → $TO$ model",
+    "description": "Accessible name of the Remove button of a pair.",
+    "placeholders": {
+      "from": {
+        "content": "$1",
+        "example": "Spanish"
+      },
+      "to": {
+        "content": "$2",
+        "example": "English"
+      }
+    }
+  },
+  "pairDownloadLabel": {
+    "message": "Download $FROM$ → $TO$",
+    "description": "Accessible name of the Download button of a pair.",
+    "placeholders": {
+      "from": {
+        "content": "$1",
+        "example": "Spanish"
+      },
+      "to": {
+        "content": "$2",
+        "example": "English"
+      }
+    }
+  },
+  "pairCancelLabel": {
+    "message": "Cancel the $FROM$ → $TO$ download",
+    "description": "Accessible name of the Cancel button of a pair.",
+    "placeholders": {
+      "from": {
+        "content": "$1",
+        "example": "Spanish"
+      },
+      "to": {
+        "content": "$2",
+        "example": "English"
+      }
+    }
+  },
+  "pairRetryLabel": {
+    "message": "Try the $FROM$ → $TO$ download again",
+    "description": "Accessible name of the Try again button of a pair.",
+    "placeholders": {
+      "from": {
+        "content": "$1",
+        "example": "Spanish"
+      },
+      "to": {
+        "content": "$2",
+        "example": "English"
+      }
+    }
+  },
+  "storedTitle": {
+    "message": "Stored on this device",
+    "description": "Heading of the storage list in the Translation settings."
+  },
+  "savedTitle": {
+    "message": "Saved translations",
+    "description": "Row of the saved translation lines."
+  },
+  "savedSummary": {
+    "message": "$LINES$ lines, about $SIZE$ MB. Videos you watch again show their translation at once.",
+    "description": "Size of the saved translations. LINES is a count, SIZE in megabytes.",
+    "placeholders": {
+      "lines": {
+        "content": "$1",
+        "example": "1,240"
+      },
+      "size": {
+        "content": "$2",
+        "example": "0.2"
+      }
+    }
+  },
+  "savedEmpty": {
+    "message": "No saved translations.",
+    "description": "Saved translations row when there are none."
+  },
+  "savedUnknown": {
+    "message": "The saved translations could not be read.",
+    "description": "Saved translations row when the storage cannot be read."
+  },
+  "savedClear": {
+    "message": "Clear",
+    "description": "Button that deletes the saved translations."
+  },
+  "storedNote": {
+    "message": "Lines from private windows are never saved. Removing the extension deletes everything.",
+    "description": "Note under the storage list."
+  },
+  "noticeUnavailableTitle": {
+    "message": "$FROM$ → $TO$ is not available yet",
+    "description": "Notice on the video when no translator handles the pair. FROM and TO are language names.",
+    "placeholders": {
+      "from": {
+        "content": "$1",
+        "example": "Japanese"
+      },
+      "to": {
+        "content": "$2",
+        "example": "Spanish"
+      }
+    }
+  },
+  "noticeUnavailableText": {
+    "message": "Subtitles stay in $SOURCE$. Dubwave translates $LANGUAGES$ for now.",
+    "description": "Notice text when the pair is not available. SOURCE is the subtitle language as it reads mid-sentence; LANGUAGES lists the supported languages.",
+    "placeholders": {
+      "source": {
+        "content": "$1",
+        "example": "Japanese"
+      },
+      "languages": {
+        "content": "$2",
+        "example": "English and Spanish"
+      }
+    }
+  },
+  "noticeUnknownTitle": {
+    "message": "Could not tell the subtitle language",
+    "description": "Notice on the video when the subtitle language cannot be detected."
+  },
+  "noticeUnknownText": {
+    "message": "The lines are too few or too mixed. Subtitles stay in the original language.",
+    "description": "Notice text when the subtitle language cannot be detected."
+  },
+  "noticePausedTitle": {
+    "message": "Translation paused",
+    "description": "Notice on the video when the translator keeps failing."
+  },
+  "noticePausedText": {
+    "message": "The translator is not answering. Dubwave keeps trying; the original lines show meanwhile.",
+    "description": "Notice text when the translator keeps failing."
+  },
+  "noticeOk": {
+    "message": "OK",
+    "description": "Button that closes a notice on the video."
+  },
+  "noticeHide": {
+    "message": "Hide",
+    "description": "Button that hides the translation paused notice."
   }
 }

@@ -92,6 +92,12 @@
         border-top: 1px solid var(--dw-color-border);
       }
 
+      .dw-subtitle {
+        margin: 0;
+        font-size: var(--dw-font-size-body);
+        font-weight: 600;
+      }
+
       .dw-badge {
         padding: var(--dw-space-1) var(--dw-space-3);
         border-radius: var(--dw-radius-pill);
@@ -294,6 +300,7 @@
                 <option>English</option>
               </select>
             </label>
+            <h3 class="dw-subtitle">Language pairs</h3>
             <ul class="dw-list">
               <li>
                 <span
@@ -311,11 +318,36 @@
                     >Local model, 26 MB, stored on this device</span
                   ></span
                 >
-                <button type="button" class="dw-button dw-button--primary">
-                  Download
-                </button>
+                <span class="dw-row">
+                  <span class="dw-badge">Ready</span>
+                  <button
+                    type="button"
+                    class="dw-button"
+                    aria-label="Remove the Spanish → English model"
+                  >
+                    Remove
+                  </button>
+                </span>
               </li>
             </ul>
+            <h3 class="dw-subtitle">Stored on this device</h3>
+            <ul class="dw-list">
+              <li>
+                <span
+                  ><strong>Saved translations</strong><br /><span
+                    class="dw-small dw-muted"
+                    role="status"
+                    >1,240 lines, about 0.2 MB. Videos you watch again show
+                    their translation at once.</span
+                  ></span
+                >
+                <button type="button" class="dw-button">Clear</button>
+              </li>
+            </ul>
+            <p class="dw-small dw-muted">
+              Lines from private windows are never saved. Removing the extension
+              deletes everything.
+            </p>
           </div>
         </section>
 

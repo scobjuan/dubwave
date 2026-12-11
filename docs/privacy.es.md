@@ -1,6 +1,6 @@
 # Política de privacidad
 
-Última actualización: 2026-12-03
+Última actualización: 2026-12-08
 
 Dubwave está construido para que tus datos nunca salgan de tu dispositivo.
 
@@ -18,7 +18,9 @@ Dubwave está construido para que tus datos nunca salgan de tu dispositivo.
   dentro de los sitios que visitas.
 - **Qué guarda.** Tu configuración y tus preferencias por sitio (sincronizadas por tu
   navegador si activaste la sincronización), una caché local de traducciones y los modelos
-  descargados. Puedes borrarlos desde la página de configuración o quitando la extensión.
+  descargados. La caché guarda las líneas traducidas bajo una huella de la línea original, no
+  el texto original, y nada de las ventanas privadas. Puedes borrarlos desde la página de
+  configuración o quitando la extensión.
 - **Qué envía.** Nada sobre ti ni sobre lo que ves. Las únicas peticiones de red que hace
   Dubwave son las descargas de modelos de idioma y voces, desde direcciones públicas, sin
   identificadores ni cookies, y solo después de que eliges **Descargar** en el video. Los

@@ -7,6 +7,9 @@ seconds ahead of the video, so a translated line is usually ready before it is s
 whose translation has not arrived yet (right after a jump in the video, for example) shows in
 the original language until it does.
 
+Translated lines are kept on your device, so a video you watch again, or reload, shows its
+translation at once. Videos watched in a private window are not kept.
+
 ## Turning it on
 
 - **Button on the video.** A round Dubwave button appears in the top right corner of each
@@ -38,7 +41,7 @@ Settings and pick it in **Translate into**. The language of the subtitles comes 
 video's subtitle track. When the track does not say which language it is in, Dubwave
 recognizes it on your device from the first lines of the subtitles (at least five); nothing
 is sent anywhere. If the lines are too few or too mixed to tell, the layer keeps showing the
-original lines.
+original lines and a short note on the video says so.
 
 The first time a language pair is needed, a card on the video asks before downloading it.
 The files are downloaded once and kept for next time: by your browser when it has its own
@@ -48,6 +51,19 @@ English and Spanish) and, while downloading, how many megabytes have arrived. Ch
 itself when they are ready. **Cancel** stops a Dubwave download and offers it again. **Not
 now** hides the card until you reload the page. If the download fails, the subtitles keep
 showing in the original language and **Try again** starts over.
+
+When the subtitles stay in the original language for a reason you cannot fix with a download,
+a short note on the video tells you why: the pair is not available yet (Dubwave translates
+English and Spanish for now), the subtitle language could not be told, or the translator stopped
+answering (**Translation paused**, shown after three failed tries in a row; Dubwave keeps trying
+and hides it once lines come back). Each note shows once per video and pair, closes by itself
+after a few seconds, and never covers the download card. **OK** or **Hide** closes it at once.
+
+Settings lists every language pair under **Language pairs**: whether it is ready and which
+translator handles it (the browser's own or a local model, with its size). You can download a
+pair there before watching anything, and **Remove** deletes a local model to free space; it
+can be downloaded again at any time. Under **Stored on this device**, **Saved translations**
+shows how many translated lines are kept and **Clear** deletes them.
 
 ## Display settings
 

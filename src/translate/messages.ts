@@ -18,6 +18,15 @@ export const DOWNLOAD = 'dubwave:download'
 /** The same request, forwarded by the background to the offscreen document (Chromium). */
 export const HOST_DOWNLOAD = 'dubwave:host-download'
 
+/** Read or free what the translation host keeps on the device: saved lines and local models. */
+export const STORAGE = 'dubwave:storage'
+
+/** The same request, forwarded by the background to the offscreen document (Chromium). */
+export const HOST_STORAGE = 'dubwave:host-storage'
+
+/** Most local models one storage answer lists (the pinned list is far shorter). */
+export const MAX_MODELS = 64
+
 /** Most lines in one request (a lookahead batch is far smaller). */
 export const MAX_BATCH = 64
 
@@ -29,6 +38,11 @@ export interface TranslateRequest {
   type: typeof TRANSLATE | typeof HOST_TRANSLATE
   pair: LanguagePair
   texts: string[]
+  /**
+   * Set by the background on a forwarded request from a private window: the host reads its
+   * cache but stores nothing (ADR 0030). Pages cannot set it.
+   */
+  privateWindow?: true
 }
 
 /** A validated availability question. */
@@ -70,6 +84,37 @@ export type DownloadStatus =
 /** Answer to a {@link DownloadRequest}. */
 export type DownloadResponse =
   { ok: true; status: DownloadStatus } | { ok: false; error: TranslateError }
+
+/**
+ * A validated storage request: read what is kept (`info`), delete the saved translations
+ * (`clear`) or the local model of a pair (`remove`).
+ */
+export type StorageRequest =
+  | { type: typeof STORAGE | typeof HOST_STORAGE; action: 'info' | 'clear' }
+  | {
+      type: typeof STORAGE | typeof HOST_STORAGE
+      action: 'remove'
+      pair: LanguagePair
+    }
+
+/** A local model kept on the device, with its compressed size in bytes. */
+export interface StoredModel {
+  pair: LanguagePair
+  bytes: number
+}
+
+/** What the translation host keeps on the device (ADR 0030). */
+export interface StorageInfo {
+  /** Saved translated lines. */
+  lines: number
+  /** Approximate size of the saved lines, in bytes. */
+  bytes: number
+  models: StoredModel[]
+}
+
+/** Answer to a {@link StorageRequest}: what is kept after the action. */
+export type StorageResponse =
+  { ok: true; info: StorageInfo } | { ok: false; error: TranslateError }
 
 /** Why a translation did not happen. */
 export type TranslateError = 'invalid' | 'unavailable' | 'failed'
@@ -135,13 +180,23 @@ export function parseTranslateRequest(
   type: TranslateRequest['type']
 ): TranslateRequest | null {
   if (!isPlain(raw) || raw.type !== type) return null
-  if (!hasOnlyKeys(raw, ['type', 'pair', 'texts'])) return null
+  const keys =
+    type === HOST_TRANSLATE
+      ? ['type', 'pair', 'texts', 'privateWindow']
+      : ['type', 'pair', 'texts']
+  if (!hasOnlyKeys(raw, keys)) return null
   const pair = parsePair(raw.pair)
-  const { texts } = raw
+  const { texts, privateWindow } = raw
   if (!pair || !Array.isArray(texts)) return null
   if (texts.length === 0 || texts.length > MAX_BATCH) return null
   if (!texts.every(isLine)) return null
-  return { type, pair, texts: [...texts] }
+  if (privateWindow !== undefined && privateWindow !== true) return null
+  return {
+    type,
+    pair,
+    texts: [...texts],
+    ...(privateWindow ? { privateWindow } : {})
+  }
 }
 
 /**
@@ -297,4 +352,61 @@ export function parseDownloadResponse(raw: unknown): DownloadResponse {
   if (raw.ok !== true || !hasOnlyKeys(raw, ['ok', 'status'])) return failed
   const status = parseStatus(raw.status)
   return status ? { ok: true, status } : failed
+}
+
+/**
+ * Validates a runtime message as a storage request of one type (trust boundary).
+ * @param raw - untrusted message
+ * @param type - expected message type
+ * @returns the request, or null when it is not one
+ */
+export function parseStorageRequest(
+  raw: unknown,
+  type: StorageRequest['type']
+): StorageRequest | null {
+  if (!isPlain(raw) || raw.type !== type) return null
+  const { action } = raw
+  if (action === 'info' || action === 'clear')
+    return hasOnlyKeys(raw, ['type', 'action']) ? { type, action } : null
+  if (action !== 'remove' || !hasOnlyKeys(raw, ['type', 'action', 'pair']))
+    return null
+  const pair = parsePair(raw.pair)
+  return pair ? { type, action, pair } : null
+}
+
+const parseModel = (raw: unknown): StoredModel | null => {
+  if (!isPlain(raw) || !hasOnlyKeys(raw, ['pair', 'bytes'])) return null
+  const pair = parsePair(raw.pair)
+  return pair && isCount(raw.bytes) ? { pair, bytes: raw.bytes } : null
+}
+
+const parseInfo = (raw: unknown): StorageInfo | null => {
+  if (!isPlain(raw) || !hasOnlyKeys(raw, ['lines', 'bytes', 'models']))
+    return null
+  const { lines, bytes, models } = raw
+  if (!isCount(lines) || !isCount(bytes) || !Array.isArray(models)) return null
+  if (models.length > MAX_MODELS) return null
+  const parsed = models.map(parseModel)
+  return parsed.every((model) => model !== null)
+    ? { lines, bytes, models: parsed }
+    : null
+}
+
+/**
+ * Validates a storage answer (trust boundary: it crosses contexts).
+ * @param raw - untrusted value
+ * @returns the answer; anything malformed becomes a `failed` error
+ */
+export function parseStorageResponse(raw: unknown): StorageResponse {
+  const failed: StorageResponse = { ok: false, error: 'failed' }
+  if (!isPlain(raw)) return failed
+  if (raw.ok === false) {
+    const { error } = raw
+    return hasOnlyKeys(raw, ['ok', 'error']) && isError(error)
+      ? { ok: false, error }
+      : failed
+  }
+  if (raw.ok !== true || !hasOnlyKeys(raw, ['ok', 'info'])) return failed
+  const info = parseInfo(raw.info)
+  return info ? { ok: true, info } : failed
 }

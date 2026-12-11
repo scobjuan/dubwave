@@ -250,6 +250,35 @@ describe('ModelManager', () => {
     ])
   })
 
+  it('lists the stored pairs with the size of their own files', async () => {
+    const manager = new ModelManager(new MemoryStore(), fakeDeps(), models)
+    expect(await manager.stored()).toEqual([])
+    await manager.download(pair, () => undefined)
+    expect(await manager.stored()).toEqual([{ pair, bytes: 9 }])
+    await manager.download(reverse, () => undefined)
+    // The shared lex and vocab count in both pairs.
+    expect(await manager.stored()).toEqual([
+      { pair, bytes: 9 },
+      { pair: reverse, bytes: 6 }
+    ])
+  })
+
+  it('removes a pair but keeps the files another stored pair uses', async () => {
+    const store = new MemoryStore()
+    const manager = new ModelManager(store, fakeDeps(), models)
+    await manager.download(pair, () => undefined)
+    await manager.download(reverse, () => undefined)
+    expect(store.files.size).toBe(4)
+    await manager.remove(pair)
+    expect(await manager.isStored(pair)).toBe(false)
+    expect(await manager.isStored(reverse)).toBe(true)
+    expect(store.files.size).toBe(3)
+    await manager.remove(reverse)
+    expect(store.files.size).toBe(0)
+    await manager.remove({ source: 'en', target: 'fr' })
+    expect(await manager.stored()).toEqual([])
+  })
+
   it('stores a file shared by two kinds of the same pair once', async () => {
     const lex = models[0]?.files.lex
     const model = models[0]?.files.model

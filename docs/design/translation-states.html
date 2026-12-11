@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dubwave translation states mockup</title>
+    <link rel="stylesheet" href="mockups.css" />
+    <style>
+      .dw-states {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+        gap: var(--dw-space-4);
+      }
+
+      .dw-states .dw-card {
+        display: grid;
+        align-content: start;
+        gap: var(--dw-space-3);
+      }
+
+      .dw-states--rows {
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem), 1fr));
+      }
+
+      .dw-states--rows .dw-card > .dw-row {
+        flex-wrap: wrap;
+      }
+
+      .dw-states--rows .dw-card > .dw-row > span:first-child {
+        flex: 1 1 14rem;
+      }
+
+      .dw-badge,
+      .dw-button {
+        white-space: nowrap;
+      }
+
+      .dw-card--danger {
+        border-color: var(--dw-color-danger);
+      }
+
+      .dw-danger {
+        color: var(--dw-color-danger);
+      }
+
+      .dw-section-title {
+        margin: var(--dw-space-6) 0 0;
+        font-size: var(--dw-font-size-title);
+      }
+
+      .dw-badge {
+        padding: var(--dw-space-1) var(--dw-space-3);
+        border-radius: var(--dw-radius-pill);
+        background: var(--dw-color-accent-soft);
+        color: var(--dw-color-accent-text);
+        font-size: var(--dw-font-size-caption);
+        font-weight: 600;
+      }
+
+      .dw-badge--off {
+        background: var(--dw-color-surface-raised);
+        color: var(--dw-color-text-muted);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="dw-sheet">
+      <div class="dw-sheet__bar">
+        <h1 class="dw-sheet__title">Translation states</h1>
+        <div class="dw-themes" aria-label="Theme">
+          <button
+            type="button"
+            class="dw-button"
+            data-set-theme="dark"
+            aria-pressed="true"
+          >
+            Dark
+          </button>
+          <button
+            type="button"
+            class="dw-button"
+            data-set-theme="light"
+            aria-pressed="false"
+          >
+            Light
+          </button>
+          <button
+            type="button"
+            class="dw-button"
+            data-set-theme="system"
+            aria-pressed="false"
+          >
+            System
+          </button>
+        </div>
+      </div>
+      <p class="dw-sheet__note">
+        Approved on 2026-12-08. Rows of the language pair list in Settings, and
+        the cards next to the player button when the lines cannot be translated
+        and there is nothing to download.
+      </p>
+
+      <h2 class="dw-section-title">Language pairs in Settings</h2>
+      <div class="dw-states dw-states--rows">
+        <section class="dw-card" aria-label="Ready, browser translator">
+          <p class="dw-caption">1. Ready, browser translator</p>
+          <div class="dw-row">
+            <span
+              ><strong>English → Spanish</strong><br /><span
+                class="dw-small dw-muted"
+                >Built-in browser translator</span
+              ></span
+            >
+            <span class="dw-badge">Ready</span>
+          </div>
+        </section>
+        <section class="dw-card" aria-label="Ready, local model">
+          <p class="dw-caption">2. Ready, local model</p>
+          <div class="dw-row">
+            <span
+              ><strong>Spanish → English</strong><br /><span
+                class="dw-small dw-muted"
+                >Local model, 26 MB, stored on this device</span
+              ></span
+            >
+            <span class="dw-row"
+              ><span class="dw-badge">Ready</span
+              ><button type="button" class="dw-button">Remove</button></span
+            >
+          </div>
+        </section>
+        <section
+          class="dw-card"
+          aria-label="Needs a download, browser translator"
+        >
+          <p class="dw-caption">3. Needs a download, browser translator</p>
+          <div class="dw-row">
+            <span
+              ><strong>English → Spanish</strong><br /><span
+                class="dw-small dw-muted"
+                >Built-in browser translator, downloaded once by your
+                browser</span
+              ></span
+            >
+            <button type="button" class="dw-button dw-button--primary">
+              Download
+            </button>
+          </div>
+        </section>
+        <section class="dw-card" aria-label="Needs a download, local model">
+          <p class="dw-caption">4. Needs a download, local model</p>
+          <div class="dw-row">
+            <span
+              ><strong>Spanish → English</strong><br /><span
+                class="dw-small dw-muted"
+                >Local model, 26 MB to download</span
+              ></span
+            >
+            <button type="button" class="dw-button dw-button--primary">
+              Download
+            </button>
+          </div>
+        </section>
+        <section class="dw-card" aria-label="Downloading">
+          <p class="dw-caption">5. Downloading</p>
+          <div class="dw-row">
+            <span
+              ><strong>Spanish → English</strong><br /><span
+                class="dw-small dw-muted"
+                >Downloading, 16.1 of 26 MB</span
+              ></span
+            >
+            <button type="button" class="dw-button">Cancel</button>
+          </div>
+          <div class="dw-progress" aria-hidden="true">
+            <div class="dw-progress__bar" style="width: 62%"></div>
+          </div>
+        </section>
+        <section class="dw-card" aria-label="Checking">
+          <p class="dw-caption">6. Checking</p>
+          <div class="dw-row">
+            <span
+              ><strong>Spanish → English</strong><br /><span
+                class="dw-small dw-muted"
+                >Checking the model</span
+              ></span
+            >
+            <span></span>
+          </div>
+          <div class="dw-progress" aria-hidden="true">
+            <div class="dw-progress__bar dw-progress__bar--checking"></div>
+          </div>
+        </section>
+        <section class="dw-card dw-card--danger" aria-label="Failed">
+          <p class="dw-caption">7. Failed</p>
+          <div class="dw-row">
+            <span
+              ><strong>Spanish → English</strong><br /><span
+                class="dw-small dw-danger"
+                >Download failed. Check your connection.</span
+              ></span
+            >
+            <button type="button" class="dw-button">Try again</button>
+          </div>
+        </section>
+        <section class="dw-card" aria-label="Not available">
+          <p class="dw-caption">8. Not available</p>
+          <div class="dw-row">
+            <span
+              ><strong>Spanish → English</strong><br /><span
+                class="dw-small dw-muted"
+                >This browser has no translator for this pair yet</span
+              ></span
+            >
+            <span class="dw-badge dw-badge--off">Not available</span>
+          </div>
+        </section>
+      </div>
+
+      <h2 class="dw-section-title">Translation state on the video</h2>
+      <p class="dw-sheet__note">
+        Same card as the model download. No card while lines are on their way:
+        the original shows until its translation arrives. One card at a time,
+        the download card first. Shown once per video and pair, closes by itself
+        after 8 seconds. "Translation paused" appears after three failed tries
+        in a row and goes away when lines come back. Subtitles already in the
+        target language show as they are, with no card. Announced politely to
+        screen readers.
+      </p>
+      <div class="dw-states">
+        <section class="dw-card" aria-label="Pair not available">
+          <p class="dw-caption">1. Pair not available</p>
+          <strong>Japanese → Spanish is not available yet</strong>
+          <span class="dw-small dw-muted"
+            >Subtitles stay in Japanese. Dubwave translates English and Spanish
+            for now.</span
+          >
+          <div><button type="button" class="dw-button">OK</button></div>
+        </section>
+        <section class="dw-card" aria-label="Language unknown">
+          <p class="dw-caption">2. Language unknown</p>
+          <strong>Could not tell the subtitle language</strong>
+          <span class="dw-small dw-muted"
+            >The lines are too few or too mixed. Subtitles stay in the original
+            language.</span
+          >
+          <div><button type="button" class="dw-button">OK</button></div>
+        </section>
+        <section
+          class="dw-card dw-card--danger"
+          aria-label="Translator not answering"
+        >
+          <p class="dw-caption">3. Translator not answering</p>
+          <strong class="dw-danger">Translation paused</strong>
+          <span class="dw-small dw-muted"
+            >The translator is not answering. Dubwave keeps trying; the original
+            lines show meanwhile.</span
+          >
+          <div><button type="button" class="dw-button">Hide</button></div>
+        </section>
+      </div>
+    </main>
+    <script src="mockups.js"></script>
+  </body>
+</html>

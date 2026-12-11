@@ -432,5 +432,245 @@
   "dlRetry": {
     "message": "Reintentar",
     "description": "Download card button that retries a failed download."
+  },
+  "pairsTitle": {
+    "message": "Pares de idiomas",
+    "description": "Heading of the language pair list in the Translation settings."
+  },
+  "pairName": {
+    "message": "$FROM$ → $TO$",
+    "description": "A language pair in the settings list. FROM and TO are language names.",
+    "placeholders": {
+      "from": {
+        "content": "$1",
+        "example": "Spanish"
+      },
+      "to": {
+        "content": "$2",
+        "example": "English"
+      }
+    }
+  },
+  "pairBrowser": {
+    "message": "Traductor integrado del navegador",
+    "description": "Pair row: the browser translator handles this pair."
+  },
+  "pairBrowserDownload": {
+    "message": "Traductor integrado del navegador, tu navegador lo descarga una vez",
+    "description": "Pair row: the browser translator needs its language files."
+  },
+  "pairLocalStored": {
+    "message": "Modelo local, $SIZE$ MB, guardado en este dispositivo",
+    "description": "Pair row: a local model is stored. SIZE is in megabytes.",
+    "placeholders": {
+      "size": {
+        "content": "$1",
+        "example": "26"
+      }
+    }
+  },
+  "pairLocalDownload": {
+    "message": "Modelo local, $SIZE$ MB por descargar",
+    "description": "Pair row: a local model can be downloaded. SIZE is in megabytes.",
+    "placeholders": {
+      "size": {
+        "content": "$1",
+        "example": "26"
+      }
+    }
+  },
+  "pairDownloadingMb": {
+    "message": "Descargando, $LOADED$ de $TOTAL$ MB",
+    "description": "Pair row while a local model downloads.",
+    "placeholders": {
+      "loaded": {
+        "content": "$1",
+        "example": "16.1"
+      },
+      "total": {
+        "content": "$2",
+        "example": "26"
+      }
+    }
+  },
+  "pairDownloadingPercent": {
+    "message": "Descargando, $PERCENT$ %",
+    "description": "Pair row while the browser downloads its language files.",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "62"
+      }
+    }
+  },
+  "pairFailed": {
+    "message": "La descarga falló. Revisa tu conexión.",
+    "description": "Pair row after a failed download."
+  },
+  "pairUnavailable": {
+    "message": "Este navegador aún no tiene traductor para este par",
+    "description": "Pair row when no engine can translate the pair."
+  },
+  "pairLoading": {
+    "message": "Comprobando…",
+    "description": "Pair row while its state is read."
+  },
+  "badgeReady": {
+    "message": "Listo",
+    "description": "Badge of a pair that translates now."
+  },
+  "badgeUnavailable": {
+    "message": "No disponible",
+    "description": "Badge of a pair no engine can translate."
+  },
+  "pairRemove": {
+    "message": "Quitar",
+    "description": "Button that deletes the local model of a pair."
+  },
+  "pairRemoveLabel": {
+    "message": "Quitar el modelo $FROM$ → $TO$",
+    "description": "Accessible name of the Remove button of a pair.",
+    "placeholders": {
+      "from": {
+        "content": "$1",
+        "example": "Spanish"
+      },
+      "to": {
+        "content": "$2",
+        "example": "English"
+      }
+    }
+  },
+  "pairDownloadLabel": {
+    "message": "Descargar $FROM$ → $TO$",
+    "description": "Accessible name of the Download button of a pair.",
+    "placeholders": {
+      "from": {
+        "content": "$1",
+        "example": "Spanish"
+      },
+      "to": {
+        "content": "$2",
+        "example": "English"
+      }
+    }
+  },
+  "pairCancelLabel": {
+    "message": "Cancelar la descarga $FROM$ → $TO$",
+    "description": "Accessible name of the Cancel button of a pair.",
+    "placeholders": {
+      "from": {
+        "content": "$1",
+        "example": "Spanish"
+      },
+      "to": {
+        "content": "$2",
+        "example": "English"
+      }
+    }
+  },
+  "pairRetryLabel": {
+    "message": "Reintentar la descarga $FROM$ → $TO$",
+    "description": "Accessible name of the Try again button of a pair.",
+    "placeholders": {
+      "from": {
+        "content": "$1",
+        "example": "Spanish"
+      },
+      "to": {
+        "content": "$2",
+        "example": "English"
+      }
+    }
+  },
+  "storedTitle": {
+    "message": "Guardado en este dispositivo",
+    "description": "Heading of the storage list in the Translation settings."
+  },
+  "savedTitle": {
+    "message": "Traducciones guardadas",
+    "description": "Row of the saved translation lines."
+  },
+  "savedSummary": {
+    "message": "$LINES$ líneas, unos $SIZE$ MB. Los videos que vuelves a ver muestran su traducción al instante.",
+    "description": "Size of the saved translations. LINES is a count, SIZE in megabytes.",
+    "placeholders": {
+      "lines": {
+        "content": "$1",
+        "example": "1,240"
+      },
+      "size": {
+        "content": "$2",
+        "example": "0.2"
+      }
+    }
+  },
+  "savedEmpty": {
+    "message": "No hay traducciones guardadas.",
+    "description": "Saved translations row when there are none."
+  },
+  "savedUnknown": {
+    "message": "No se pudieron leer las traducciones guardadas.",
+    "description": "Saved translations row when the storage cannot be read."
+  },
+  "savedClear": {
+    "message": "Borrar",
+    "description": "Button that deletes the saved translations."
+  },
+  "storedNote": {
+    "message": "Las líneas de las ventanas privadas nunca se guardan. Quitar la extensión lo borra todo.",
+    "description": "Note under the storage list."
+  },
+  "noticeUnavailableTitle": {
+    "message": "$FROM$ → $TO$ aún no está disponible",
+    "description": "Notice on the video when no translator handles the pair. FROM and TO are language names.",
+    "placeholders": {
+      "from": {
+        "content": "$1",
+        "example": "Japanese"
+      },
+      "to": {
+        "content": "$2",
+        "example": "Spanish"
+      }
+    }
+  },
+  "noticeUnavailableText": {
+    "message": "Los subtítulos se quedan en $SOURCE$. Por ahora Dubwave traduce $LANGUAGES$.",
+    "description": "Notice text when the pair is not available. SOURCE is the subtitle language as it reads mid-sentence; LANGUAGES lists the supported languages.",
+    "placeholders": {
+      "source": {
+        "content": "$1",
+        "example": "Japanese"
+      },
+      "languages": {
+        "content": "$2",
+        "example": "English and Spanish"
+      }
+    }
+  },
+  "noticeUnknownTitle": {
+    "message": "No se pudo reconocer el idioma de los subtítulos",
+    "description": "Notice on the video when the subtitle language cannot be detected."
+  },
+  "noticeUnknownText": {
+    "message": "Hay pocas líneas o están muy mezcladas. Los subtítulos se quedan en el idioma original.",
+    "description": "Notice text when the subtitle language cannot be detected."
+  },
+  "noticePausedTitle": {
+    "message": "Traducción en pausa",
+    "description": "Notice on the video when the translator keeps failing."
+  },
+  "noticePausedText": {
+    "message": "El traductor no responde. Dubwave sigue intentándolo; mientras tanto se muestran las líneas originales.",
+    "description": "Notice text when the translator keeps failing."
+  },
+  "noticeOk": {
+    "message": "Entendido",
+    "description": "Button that closes a notice on the video."
+  },
+  "noticeHide": {
+    "message": "Ocultar",
+    "description": "Button that hides the translation paused notice."
   }
 }

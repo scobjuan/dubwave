@@ -50,6 +50,16 @@ export interface TranslationEngine {
     onProgress: (progress: DownloadProgress) => void,
     signal: AbortSignal
   ) => Promise<void>
+  /**
+   * Engines that keep models on the device (Bergamot) list them, for the settings page.
+   * @returns the stored models with their compressed size
+   */
+  storedModels?: () => Promise<{ pair: LanguagePair; bytes: number }[]>
+  /**
+   * Deletes the stored model of a pair; files another stored pair still needs are kept.
+   * @param pair - languages
+   */
+  remove?: (pair: LanguagePair) => Promise<void>
 }
 
 /** Progress of a download in the translation host: bytes received, then the integrity check. */

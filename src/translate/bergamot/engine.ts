@@ -43,6 +43,15 @@ export interface ModelSource {
     onProgress: (progress: DownloadProgress) => void,
     signal?: AbortSignal
   ) => Promise<void>
+  /**
+   * @returns the pairs whose files are stored, with their compressed size
+   */
+  stored: () => Promise<{ pair: LanguagePair; bytes: number }[]>
+  /**
+   * Deletes the stored files of a pair, keeping those another stored pair uses.
+   * @param pair - languages
+   */
+  remove: (pair: LanguagePair) => Promise<void>
 }
 
 /** The part of {@link EngineWorkerClient} the engine uses. */
@@ -109,6 +118,22 @@ export class BergamotEngine implements TranslationEngine {
     signal: AbortSignal
   ): Promise<void> {
     return this.models.download(pair, onProgress, signal)
+  }
+
+  /**
+   * @returns the models stored on the device, with their compressed size
+   */
+  storedModels(): Promise<{ pair: LanguagePair; bytes: number }[]> {
+    return this.models.stored()
+  }
+
+  /**
+   * Deletes the stored model of a pair (model manager).
+   * @param pair - languages
+   * @returns a promise that settles once the files are deleted
+   */
+  remove(pair: LanguagePair): Promise<void> {
+    return this.models.remove(pair)
   }
 
   /**

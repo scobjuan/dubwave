@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Unavailable pair fixture</title>
+  </head>
+  <body>
+    <main>
+      <h1>Unavailable pair fixture</h1>
+      <video id="video" src="sync.webm" width="640" height="360" controls preload="auto">
+        <track kind="subtitles" srclang="ja" label="日本語" src="sync.vtt" default />
+      </video>
+      <p>
+        The timing sample with its track declared as Japanese. The e2e build has no translator
+        for Japanese, so Dubwave says the pair is not available yet and keeps the original lines.
+        The fake engine never reads the text, so the track keeps the English lines.
+      </p>
+    </main>
+  </body>
+</html>

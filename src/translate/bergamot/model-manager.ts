@@ -76,6 +76,14 @@ const ownBuffer = (view: Uint8Array): ArrayBuffer =>
     ? (view.buffer as ArrayBuffer)
     : view.slice().buffer
 
+/** Compressed size of a pair's distinct files. */
+const pairBytes = (model: PairModel): number => {
+  const seen = new Map<string, number>()
+  for (const kind of FILE_KINDS)
+    seen.set(model.files[kind].sha256, model.files[kind].size)
+  return [...seen.values()].reduce((sum, size) => sum + size, 0)
+}
+
 /**
  * The Bergamot model manager (ADR 0028): downloads the pinned files of a pair from Mozilla's CDN,
  * checks size and SHA-256 before and after decompression, and keeps the compressed bytes in a
@@ -141,6 +149,36 @@ export class ModelManager implements ModelSource {
   async missingBytes(pair: LanguagePair): Promise<number> {
     const missing = await this.missing(pair)
     return missing.reduce((sum, file) => sum + file.size, 0)
+  }
+
+  /**
+   * @returns the pairs whose files are all stored, with the compressed size of each pair's files
+   *   (a shared vocabulary counts in both pairs)
+   */
+  async stored(): Promise<{ pair: LanguagePair; bytes: number }[]> {
+    const stored: { pair: LanguagePair; bytes: number }[] = []
+    for (const model of this.models)
+      if (await this.isStored(model.pair))
+        stored.push({ pair: model.pair, bytes: pairBytes(model) })
+    return stored
+  }
+
+  /**
+   * Deletes the stored files of a pair, keeping those another stored pair uses (the shared
+   * vocabulary).
+   * @param pair - languages
+   */
+  async remove(pair: LanguagePair): Promise<void> {
+    const model = findModel(pair, this.models)
+    if (!model) return
+    const kept = new Set<string>()
+    for (const other of this.models)
+      if (other !== model && (await this.isStored(other.pair)))
+        for (const kind of FILE_KINDS) kept.add(other.files[kind].sha256)
+    for (const kind of FILE_KINDS) {
+      const key = model.files[kind].sha256
+      if (!kept.has(key)) await this.store.delete(key)
+    }
   }
 
   /**

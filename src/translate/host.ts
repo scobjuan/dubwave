@@ -1,5 +1,6 @@
 import { createBergamotEngine } from './bergamot/create'
 import { BrowserTranslatorEngine } from './browser-engine'
+import { IndexedDbTranslationCache, type TranslationCache } from './cache'
 import type { Availability, LanguagePair, TranslationEngine } from './engine'
 import { FakeEngine } from './fake-engine'
 import {
@@ -11,7 +12,11 @@ import {
   type DownloadStatus,
   parseAvailabilityRequest,
   parseDownloadRequest,
+  parseStorageRequest,
   parseTranslateRequest,
+  type StorageInfo,
+  type StorageRequest,
+  type StorageResponse,
   type TranslateRequest,
   type TranslateResponse
 } from './messages'
@@ -34,6 +39,17 @@ export function defaultEngines(): TranslationEngine[] {
     : [new BrowserTranslatorEngine(), createBergamotEngine()]
 }
 
+/** Engine name reported when every line of a request came from the cache. */
+export const CACHE_ENGINE = 'cache'
+
+/**
+ * The translation host of this build: its engines and the IndexedDB translation cache.
+ * @returns a new host
+ */
+export function createHost(): TranslationHost {
+  return new TranslationHost(defaultEngines(), new IndexedDbTranslationCache())
+}
+
 const keyOf = (pair: LanguagePair): string => `${pair.source}>${pair.target}`
 
 /** A download running (or finished) in this host. */
@@ -50,38 +66,65 @@ const isRunning = (status: DownloadStatus): boolean =>
  * the pair available. Runs in the offscreen document (Chromium) or the background page (Firefox).
  */
 export class TranslationHost {
-  /**
-   * @param engines - engines in order of preference
-   */
   private readonly jobs = new Map<string, DownloadJob>()
 
   /**
    * @param engines - engines in order of preference
+   * @param cache - translated lines kept across requests and tabs (ADR 0030); none in tests
    */
-  constructor(private readonly engines: readonly TranslationEngine[]) {}
+  constructor(
+    private readonly engines: readonly TranslationEngine[],
+    private readonly cache?: TranslationCache
+  ) {}
 
   /**
-   * Validates and answers a request. Never throws.
+   * Validates and answers a request: lines in the cache come from there, the rest from the first
+   * engine that has the pair available. Never throws.
    * @param raw - untrusted message
    * @param type - message type this context accepts
+   * @param privateWindow - the request comes from a private window: store nothing (ADR 0030)
    * @returns the translations or the reason they are missing
    */
   async handle(
     raw: unknown,
-    type: TranslateRequest['type']
+    type: TranslateRequest['type'],
+    privateWindow = false
   ): Promise<TranslateResponse> {
     const request = parseTranslateRequest(raw, type)
     if (!request) return { ok: false, error: 'invalid' }
+    const { pair } = request
     try {
+      const found = await this.cached(pair, request.texts)
+      const missing = request.texts.filter(
+        (_, index) => found[index] === undefined
+      )
+      if (missing.length === 0)
+        return { ok: true, engine: CACHE_ENGINE, texts: found as string[] }
       const engine = await this.pick(request)
       if (!engine) return { ok: false, error: 'unavailable' }
-      const texts = await engine.translate(request.pair, request.texts)
-      if (texts.length !== request.texts.length)
-        return { ok: false, error: 'failed' }
+      const fresh = await engine.translate(pair, missing)
+      if (fresh.length !== missing.length) return { ok: false, error: 'failed' }
+      if (!privateWindow && !request.privateWindow)
+        void this.cache?.putMany(pair, missing, fresh).catch(() => undefined)
+      let next = 0
+      const texts = found.map((text) => text ?? fresh[next++] ?? '')
       return { ok: true, engine: engine.id, texts }
     } catch {
       return { ok: false, error: 'failed' }
     }
+  }
+
+  /** Cached translations of the lines; a cache that fails counts as empty. */
+  private async cached(
+    pair: LanguagePair,
+    texts: readonly string[]
+  ): Promise<(string | undefined)[]> {
+    try {
+      if (this.cache) return await this.cache.getMany(pair, texts)
+    } catch {
+      // Translate everything again rather than fail.
+    }
+    return texts.map(() => undefined)
   }
 
   /**
@@ -140,6 +183,40 @@ export class TranslationHost {
     const engine = await this.downloader(request.pair)
     if (!engine?.download) return { ok: false, error: 'unavailable' }
     return { ok: true, status: this.start(engine, request.pair).status }
+  }
+
+  /**
+   * Validates and answers a storage request from the settings page: what is kept on the device,
+   * after clearing the saved translations or removing the local model of a pair. Never throws.
+   * @param raw - untrusted message
+   * @param type - message type this context accepts
+   * @returns what is kept after the action, or why it is unknown
+   */
+  async storage(
+    raw: unknown,
+    type: StorageRequest['type']
+  ): Promise<StorageResponse> {
+    const request = parseStorageRequest(raw, type)
+    if (!request) return { ok: false, error: 'invalid' }
+    try {
+      if (request.action === 'clear') await this.cache?.clear()
+      if (request.action === 'remove')
+        for (const engine of this.engines) await engine.remove?.(request.pair)
+      return { ok: true, info: await this.info() }
+    } catch {
+      return { ok: false, error: 'failed' }
+    }
+  }
+
+  private async info(): Promise<StorageInfo> {
+    const { lines, bytes } = (await this.cache?.stats()) ?? {
+      lines: 0,
+      bytes: 0
+    }
+    const models: StorageInfo['models'] = []
+    for (const engine of this.engines)
+      models.push(...((await engine.storedModels?.()) ?? []))
+    return { lines, bytes, models }
   }
 
   private start(engine: TranslationEngine, pair: LanguagePair): DownloadJob {

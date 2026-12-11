@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeBrowser } from 'wxt/testing/fake-browser'
 
-import { downloadByPlan, startDubwave, topHost } from '@/content/start'
+import { startDubwave, topHost } from '@/content/start'
 import * as settingsModule from '@/shared/settings'
 import { DEFAULT_SETTINGS, saveSettings } from '@/shared/settings'
 import * as browserEngine from '@/translate/browser-engine'
 import * as client from '@/translate/client'
+import { downloadByPlan } from '@/translate/download'
 
 import { mockI18n } from './support/i18n'
 import { cue, FakeTrack, makeVideo } from './support/media'

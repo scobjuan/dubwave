@@ -1,6 +1,6 @@
 # Privacy policy
 
-Last updated: 2026-12-03
+Last updated: 2026-12-08
 
 Dubwave is built so that your data never leaves your device.
 
@@ -17,7 +17,9 @@ Dubwave is built so that your data never leaves your device.
   hidden page of the extension (the "offscreen" permission), never inside the sites you visit.
 - **What it stores.** Your settings and per-site preferences (synchronized by your browser
   if you enabled browser sync), a local cache of translations and the downloaded models.
-  You can clear them from the settings page or by removing the extension.
+  The cache keeps translated lines under a fingerprint of the original line, not the original
+  text, and nothing from private windows. You can clear them from the settings page or by
+  removing the extension.
 - **What it sends.** Nothing about you or what you watch. The only network requests
   Dubwave makes are the downloads of language models and voices, from public addresses,
   without identifiers or cookies, and only after you choose **Download** on the video.

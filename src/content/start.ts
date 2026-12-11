@@ -1,34 +1,12 @@
 import { browser } from 'wxt/browser'
 
 import { Controller } from '@/content/controller'
-import type { OfferDeps } from '@/content/download-offer'
 import { FRAME_CHANGED } from '@/shared/frame-api'
 import { t } from '@/shared/i18n'
 import { loadSettings, watchSettings } from '@/shared/settings'
 import { hostOf } from '@/shared/sites'
-import { downloadPair } from '@/translate/browser-engine'
-import {
-  askAvailability,
-  hostDownload,
-  translateLines
-} from '@/translate/client'
-
-/**
- * Runs the download the translation host planned: a local model downloads inside the host and
- * can be cancelled; the browser's own model downloads here, from the click (ADR 0027), and
- * reports a fraction.
- */
-export const downloadByPlan: OfferDeps['download'] = (
-  pair,
-  plan,
-  onProgress,
-  signal
-) =>
-  plan.where === 'host'
-    ? hostDownload(pair, onProgress, signal)
-    : downloadPair(pair, (fraction) => {
-        onProgress({ phase: 'download', loaded: fraction, total: 1 })
-      })
+import { askAvailability, translateLines } from '@/translate/client'
+import { downloadByPlan } from '@/translate/download'
 
 /**
  * Host of the top page, used for the "always on" rule so that an embedded player follows the
