@@ -117,6 +117,16 @@ decoder each time a pair is loaded. Downloads report progress, can be cancelled 
 cookies. A stored file that no longer decompresses to its size is removed, so the pair can be
 downloaded again.
 
+## Speech
+
+The dub speaks through a `SpeechEngine` (`src/speech/engine.ts`, ADR 0005). The system engine
+(`SystemSpeechEngine`, `src/speech/system-engine.ts`, ADR 0031) uses the browser's
+`speechSynthesis` in the content script of the video's frame. It lists only voices that run on
+the device (`localService`), so subtitle text never reaches a network voice. It speaks one line
+at a time, resolves with the spoken time and rejects with a reason (`interrupted`,
+`not-allowed`, `no-voice`, `failed`); a line with no end event is given up after a watchdog
+time that grows with its length. On Linux the browsers get their voices from Speech Dispatcher.
+
 ## Pipeline
 
 1. A site adapter turns the subtitles of the video into normalized cues
