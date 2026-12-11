@@ -1,6 +1,6 @@
 # Project memory (max 250 lines, prune every session)
 
-Updated: 2026-12-08 | Version: 0.0.0 (unreleased) | Phase: 3 in progress (cache)
+Updated: 2026-12-10 | Version: 0.0.0 (unreleased) | Phase: 4 in progress (speech engine)
 
 Live state for the next session. Keep it short and current; git keeps the history.
 Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.md`.
@@ -30,24 +30,25 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 
 ## In progress (max 10)
 
-- Phase 3 merged so far: host (ADR 0027), browser engine, download card, Bergamot #1-#3,
-  language detection #4, checking bar #5 (owner's Firefox check passed 2026-12-07).
-- #6 lookahead merged 2026-12-09. #7-#9 were merged into their stacked bases, not `main`; the
-  same commits go to `main` through PR `feat/phase3-finish` (cache, pairs, notices).
-- Phase 3 states design approved 2026-12-08 (`docs/design/translation-states.html`): both parts
-  done (pairs and storage in Settings; notices on the video).
+- Phase 3 (translation) merged to `main` on 2026-12-10 (PR #10). Owner's Firefox Cancel check of
+  the host download is still open (throttle the network in the inspector).
+- Phase 4 step 1, system speech engine, on `feat/speech-engine`: `SpeechEngine` interface and
+  `SystemSpeechEngine` (ADR 0031, proposed), unit tested, not wired yet. Not pushed.
 
 ## Next steps (max 20)
 
-1. After the owner merges `feat/phase3-finish`: delete it and the old stacked branches
-   (`feat/lookahead-pipeline`, `feat/translation-cache`, `feat/pair-list`,
-   `feat/translation-state`), local and origin, and update `main`. Stacked PRs: retarget each to
-   `main` before merging, or use one PR (gotcha in KNOWLEDGE.md).
-2. Phase 3 is complete once that PR merges (owner's check on real engines); per PLAN
-   order, Phase 4 (dubbing) is next. Firefox Cancel check still open (throttle the
-   network in the inspector).
+1. Owner installs system voices (`sudo pacman -S speech-dispatcher espeak-ng`), then run the
+   real-voice spike in Chromium 157 and Firefox 160 (scratch script: list voices, `speak()` with
+   and without user activation, end events, spoken time per character at rate 1 and 1.5) and
+   accept ADR 0031 with the results. Then, with the owner's OK, push `feat/speech-engine` and open
+   its PR.
+2. Phase 4 per PLAN order after the engine: voice picker (settings `voice` per target language,
+   "Test voice", popup Voice and Dub/Both mode, per the Phase 1 mockups), scheduler (fit up to
+   1.5x, chaining, stale lines dropped, ADR 0007; duration estimate calibrated from spoken
+   times), ducking (ADR 0006, 15% default, level setting), seek/pause/rate/buffering. Notices:
+   no local voice for the language; "click the video to hear the voice" on `not-allowed`.
 3. GitHub settings, each with the owner's OK: Pages source "GitHub Actions" (docs.yml), protect
-   `main` (squash only, required CI), topics. Then ADR 0020 applies: short branches and PRs.
+   `main` (squash only, required CI), topics.
 4. Phase 7: re-enable the Release workflow (`gh workflow enable release.yml`); the owner disabled
    it on 2026-12-04 so no 0.1.0 release PR opens early. `RELEASE_PLEASE_TOKEN` is already set
    (owner's fine-grained token, check its expiry). Onboarding offers "Allow on all sites" (ADR 0021).
@@ -55,7 +56,8 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 
 ## Blockers and waiting on owner (max 10)
 
-- Nothing.
+- No system voices on the owner's host: Speech Dispatcher is not installed, so the real-voice
+  check of Phase 4 waits for the owner to install it (needs sudo).
 
 ## Open questions (max 10)
 
@@ -64,6 +66,7 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 ## Environment status (max 15)
 
 - Host: Arch Linux, Node 24.22, pnpm 12.16.1, podman; Playwright Chromium installed on the host.
+- No `speech-dispatcher` on the host (2026-12-10): browsers list no system voices.
 - No mkdocs or actionlint on the host: `make docs` and `make workflows` use containers.
 - Remote `origin` on GitHub; secret `RELEASE_PLEASE_TOKEN`; Release workflow disabled; no other
   settings or store accounts yet. Dependabot is active and opens update PRs.
@@ -112,6 +115,9 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 - 2026-12-09 Owner merged #6-#9, but #7-#9 landed in their stacked bases, not `main`. Rebuilt them
   on `main` as `feat/phase3-finish` (same tree that passed CI); owner OK'd pushing it and opening
   its PR. Owner ended the session with a shutdown. Next: "Next steps" 1.
+- 2026-12-10 Owner merged PR #10 (Phase 3 to `main`); deleted the merged and stacked branches.
+  Phase 4 per PLAN order: system speech engine on `feat/speech-engine` (ADR 0031 proposed). Spike
+  found no system voices on the host (no Speech Dispatcher). Next: "Next steps" 1.
 
 ## ADR index
 
