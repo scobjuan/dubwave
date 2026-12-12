@@ -32,24 +32,21 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 
 - Phase 3 (translation) merged to `main` on 2026-12-10 (PR #10). Owner's Firefox Cancel check of
   the host download is still open (throttle the network in the inspector).
-- Phase 4 step 1, system speech engine (ADR 0031, accepted), merged to `main` on 2026-12-12
-  (PR #13); Dependabot #11 and #12 merged too.
-- Phase 4 step 2, voice picker, on `feat/voice-picker`: settings `mode` (subtitles, dub, both;
-  default both) and `voices` per target language; Settings "Voice and audio" (voice list, variant
-  list, "Test voice", no-voice notice with docs link) and popup Mode + voice (hidden for subtitles
-  only), per the owner's choice of voice + variant (2026-12-12). make check (426 unit) and 34 e2e
-  green. Not pushed. `mode` has no effect on the video until the scheduler lands.
+- Phase 4 steps 1 and 2 (speech engine, ADR 0031; voice picker) merged to `main` on 2026-12-12
+  (PRs #13, #14).
+- Phase 4 step 3, dub scheduler, on `feat/dub-scheduler`: `DubScheduler` wired in each video
+  session (ADR 0032, proposed), mode effects (dub hides subtitles while the voice can speak),
+  voice notices (click to hear, no voice), docs and README status. make check (454 unit) and the
+  dub e2e green. Not pushed.
 
 ## Next steps (max 20)
 
-1. Owner OKs pushing `feat/voice-picker` and opening its PR; then the scheduler on a new branch
-   from `main` after the merge.
-2. Phase 4 per PLAN order after the picker: scheduler (fit up to 1.5x, chaining, stale lines
-   dropped, ADR 0007; duration estimate calibrated from spoken times; voice id from
-   `settings.voices`, `mode` hides the subtitles for `dub` and mutes for `subtitles`), ducking
-   (ADR 0006, 15% default, level setting in Settings and popup per the mockups),
-   seek/pause/rate/buffering. Notices: no local voice for the language; "click the video to hear
-   the voice" on `not-allowed`. Then the Settings note "The voice speeds up to 1.5x...".
+1. Owner accepts ADR 0032 (explain it plainly, in Spanish) and OKs pushing `feat/dub-scheduler`
+   and opening its PR; owner's manual check with real voices (Chromium with
+   `--enable-speech-dispatcher`, and Firefox: `make run-firefox`) on `e2e/site/player.html`.
+2. Phase 4 per PLAN order after the scheduler: ducking (ADR 0006, 15% default, level and mute in
+   Settings and popup per the mockups, driven by `DubScheduler` `onSpeaking`), then the remaining
+   seek/pause/rate/buffering cases found in manual runs.
 3. GitHub settings, each with the owner's OK: Pages source "GitHub Actions" (docs.yml), protect
    `main` (squash only, required CI), topics.
 4. Phase 7: re-enable the Release workflow (`gh workflow enable release.yml`); the owner disabled
@@ -103,7 +100,8 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 
 - 2026-12-12 Owner accepted ADR 0031 and OK'd PR #13; merged #11, #12 (rebased by Dependabot after
   a lockfile conflict, on the owner's OK) and #13. Voice picker on `feat/voice-picker` (owner
-  chose voice + variant lists). Next: "Next steps" 1.
+  chose voice + variant lists). Owner merged #14; dub scheduler on `feat/dub-scheduler`
+  (ADR 0032 proposed). Next: "Next steps" 1.
 
 ## ADR index
 
