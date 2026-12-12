@@ -37,13 +37,15 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 - Phase 4 step 3, dub scheduler, on `feat/dub-scheduler`: `DubScheduler` wired in each video
   session (ADR 0032, proposed), mode effects (dub hides subtitles while the voice can speak),
   voice notices (click to hear, no voice), docs and README status. make check (454 unit) and the
-  dub e2e green. Not pushed.
+  dub e2e green. Owner's manual run in Chromium 157 with real espeak-ng voices passed on
+  2026-12-12 (lines in time, pause, seek, modes, voice change, Test voice); it found the 2 s
+  voice-list wait too short (fixed: 10 s). Not pushed.
 
 ## Next steps (max 20)
 
 1. Owner accepts ADR 0032 (explain it plainly, in Spanish) and OKs pushing `feat/dub-scheduler`
-   and opening its PR; owner's manual check with real voices (Chromium with
-   `--enable-speech-dispatcher`, and Firefox: `make run-firefox`) on `e2e/site/player.html`.
+   and opening its PR. Firefox manual check of the dub still open (`make run-firefox`,
+   `make fixtures`, `player.html`).
 2. Phase 4 per PLAN order after the scheduler: ducking (ADR 0006, 15% default, level and mute in
    Settings and popup per the mockups, driven by `DubScheduler` `onSpeaking`), then the remaining
    seek/pause/rate/buffering cases found in manual runs.

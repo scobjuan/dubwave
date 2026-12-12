@@ -46,6 +46,10 @@ the system rate range is 0.1 to 10.
   once per language and stops the dub for that language until the settings change. Other failures
   move on to the next line.
 - The frame's engine is created on first use (`lazySystemSpeechEngine`).
+- The engine waits up to 10 s for the first voice list, instead of the 2 s of ADR 0031: with
+  Speech Dispatcher, Chromium 157 listed its 14,805 voices 2.3 to 3 s after the page loaded
+  (measured 2026-12-12), so the settings page said there was no voice. The wait ends when the
+  list arrives.
 
 ## Alternatives considered
 
