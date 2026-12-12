@@ -6,3 +6,45 @@ back between lines. When a translated line is longer than the original, the voic
 up (up to 1.5x) instead of pausing the video.
 
 This page is completed in Phase 4 of the roadmap.
+
+## Mode
+
+The popup chooses what Dubwave gives you on the video:
+
+- **Subtitles**: translated subtitles only, no voice.
+- **Dub**: the translated voice only.
+- **Both** (default): translated subtitles and the voice.
+
+## Choosing a voice
+
+Dubwave keeps one voice per language it translates into. Choose it in Settings, under
+**Voice and audio**, or in the popup; it follows the language set in **Translate into**.
+**Test voice** in Settings reads a short sentence with the chosen voice.
+
+Some systems offer many versions of one voice. espeak-ng on Linux, for example, has about
+a hundred variants of each voice (different pitch and timbre). When the chosen voice has
+variants, a second list, **Variant**, picks one; **Standard** is the voice as the system
+ships it.
+
+Only voices that run on your device are listed. Network voices, such as Chrome's "Google"
+voices or Edge's "Online (Natural)" voices, send the text to a server, so Dubwave does not
+use them.
+
+Settings sync between your browsers. When a chosen voice does not exist on another device,
+Dubwave uses the first voice of the language there.
+
+## Voices
+
+Dubwave speaks with the voices installed in your operating system. When a language has no
+voice, Settings says so and the video cannot be dubbed into that language.
+
+- **Windows**: Settings, Time and language, Speech, Manage voices, Add voices.
+- **macOS**: System Settings, Accessibility, Spoken Content, System voice, Manage voices.
+- **Linux**: install Speech Dispatcher and a voice, for example espeak-ng. On Arch Linux:
+  `sudo pacman -S speech-dispatcher espeak-ng`; on Debian and Ubuntu:
+  `sudo apt install speech-dispatcher espeak-ng`. Firefox uses them right away. Chromium
+  and Chrome use them only when started with `--enable-speech-dispatcher`; on Arch Linux,
+  add that line to `~/.config/chromium-flags.conf` (Chromium) or
+  `~/.config/chrome-flags.conf` (Chrome), then restart the browser.
+
+Restart the browser after adding voices so it lists them.

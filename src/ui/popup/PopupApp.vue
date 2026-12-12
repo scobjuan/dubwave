@@ -5,7 +5,17 @@ import { type Browser, browser } from 'wxt/browser'
 import { TOGGLE_COMMAND } from '@/background/commands'
 import { isFrameChanged, type TabStatus } from '@/shared/frame-api'
 import { t } from '@/shared/i18n'
-import { isAlwaysOn, withAlwaysOn } from '@/shared/settings'
+import {
+  isTargetLanguage,
+  languageNameInText,
+  resolveTarget
+} from '@/shared/languages'
+import {
+  type DubMode,
+  isAlwaysOn,
+  withAlwaysOn,
+  withVoice
+} from '@/shared/settings'
 import { hostOf } from '@/shared/sites'
 import {
   ensureInjected,
@@ -13,7 +23,9 @@ import {
   setTabActive
 } from '@/shared/tab-control'
 import DwMark from '@/ui/components/DwMark.vue'
+import DwSegmented from '@/ui/components/DwSegmented.vue'
 import DwSwitch from '@/ui/components/DwSwitch.vue'
+import DwVoicePicker from '@/ui/components/DwVoicePicker.vue'
 import { useSettings } from '@/ui/composables/use-settings'
 import {
   hasAllSites,
@@ -29,6 +41,34 @@ const host = ref<string | null>(null)
 const status = ref<TabStatus>({ injected: false, videos: 0, active: false })
 const access = ref(false)
 const shortcut = ref('')
+
+const uiLanguage = browser.i18n.getUILanguage()
+
+const modeOptions = computed(() => [
+  { value: 'subtitles' as const, label: t('modeSubtitles') },
+  { value: 'dub' as const, label: t('modeDub') },
+  { value: 'both' as const, label: t('modeBoth') }
+])
+
+const setMode = (mode: DubMode): Promise<void> =>
+  update((current) => ({ ...current, mode }))
+
+// The voice of the language Dubwave translates into (Settings keeps one per language).
+const voiceLanguage = computed(() => {
+  const tag = settings.value
+    ? resolveTarget(settings.value.targetLanguage, uiLanguage)
+    : null
+  return isTargetLanguage(tag) ? tag : null
+})
+
+const voiceLabel = computed(() =>
+  t('voiceLabel', languageNameInText(voiceLanguage.value ?? '', uiLanguage))
+)
+
+const setVoice = (id: string): Promise<void> =>
+  update((current) =>
+    voiceLanguage.value ? withVoice(current, voiceLanguage.value, id) : current
+  )
 
 const alwaysOn = computed(() =>
   settings.value ? isAlwaysOn(settings.value, host.value) : false
@@ -163,6 +203,27 @@ const openSettings = (): Promise<void> => browser.runtime.openOptionsPage()
           </div>
         </section>
 
+        <template v-if="settings">
+          <div class="dw-popup__field">
+            <span id="dw-mode-label" class="dw-popup__label">{{
+              t('mode')
+            }}</span>
+            <DwSegmented
+              :model-value="settings.mode"
+              :options="modeOptions"
+              labelledby="dw-mode-label"
+              @update:model-value="setMode"
+            />
+          </div>
+          <DwVoicePicker
+            v-if="voiceLanguage && settings.mode !== 'subtitles'"
+            :language="voiceLanguage"
+            :voice-id="settings.voices[voiceLanguage] ?? null"
+            :label="voiceLabel"
+            @choose="setVoice"
+          />
+        </template>
+
         <div class="dw-popup__row">
           <span id="dw-always-label" class="dw-popup__status-text">
             <span class="dw-popup__label">{{ t('popupAlwaysOn') }}</span>
@@ -285,6 +346,11 @@ const openSettings = (): Promise<void> => browser.runtime.openOptionsPage()
   align-items: center;
   justify-content: space-between;
   gap: var(--dw-space-3);
+}
+
+.dw-popup__field {
+  display: grid;
+  gap: var(--dw-space-1);
 }
 
 .dw-popup__label {

@@ -3,6 +3,7 @@ import { browser } from 'wxt/browser'
 import {
   AUTO_TARGET,
   TARGET_LANGUAGES,
+  type TargetLanguage,
   type TargetSetting
 } from '@/shared/languages'
 import { isValidHost } from '@/shared/sites'
@@ -19,12 +20,20 @@ export interface SubtitleSettings {
   position: 'bottom' | 'top'
 }
 
+/** What Dubwave gives the viewer: translated subtitles, the dubbed voice, or both. */
+export type DubMode = 'subtitles' | 'dub' | 'both'
+
+/** Chosen voice id per target language (ADR 0005); a missing language uses the first voice. */
+export type VoiceSettings = Partial<Record<TargetLanguage, string>>
+
 /** Every user setting, stored in `storage.sync` under {@link SETTINGS_KEY}. */
 export interface Settings {
   theme: Theme
   subtitles: SubtitleSettings
   /** Language to translate into: the browser language or a chosen one (ADR 0011). */
   targetLanguage: TargetSetting
+  mode: DubMode
+  voices: VoiceSettings
   floatingButton: boolean
   announce: boolean
   alwaysOnSites: string[]
@@ -35,6 +44,9 @@ export const SETTINGS_KEY = 'settings'
 
 /** Maximum number of sites in the "always on" list (keeps the sync quota safe). */
 export const MAX_SITES = 200
+
+/** Longest voice id kept (Firefox voice URIs are about 70 characters). */
+export const MAX_VOICE_ID = 512
 
 /** Settings of a fresh install. */
 export const DEFAULT_SETTINGS: Settings = {
@@ -47,6 +59,8 @@ export const DEFAULT_SETTINGS: Settings = {
     position: 'bottom'
   },
   targetLanguage: AUTO_TARGET,
+  mode: 'both',
+  voices: {},
   floatingButton: true,
   announce: false,
   alwaysOnSites: []
@@ -70,6 +84,17 @@ const percent = (value: unknown, fallback: number): number =>
   value <= 100
     ? value
     : fallback
+
+const voiceIds = (value: unknown): VoiceSettings => {
+  const input = isPlain(value) ? value : {}
+  const voices: VoiceSettings = {}
+  for (const language of TARGET_LANGUAGES) {
+    const id = input[language]
+    if (typeof id === 'string' && id.length > 0 && id.length <= MAX_VOICE_ID)
+      voices[language] = id
+  }
+  return voices
+}
 
 const flag = (value: unknown, fallback: boolean): boolean =>
   typeof value === 'boolean' ? value : fallback
@@ -103,6 +128,8 @@ export function parseSettings(raw: unknown): Settings {
       [AUTO_TARGET, ...TARGET_LANGUAGES],
       DEFAULT_SETTINGS.targetLanguage
     ),
+    mode: pick(input.mode, ['subtitles', 'dub', 'both'], DEFAULT_SETTINGS.mode),
+    voices: voiceIds(input.voices),
     floatingButton: flag(input.floatingButton, DEFAULT_SETTINGS.floatingButton),
     announce: flag(input.announce, DEFAULT_SETTINGS.announce),
     alwaysOnSites: [
@@ -183,5 +210,23 @@ export function withAlwaysOn(
   return parseSettings({
     ...settings,
     alwaysOnSites: on ? [...others, host] : others
+  })
+}
+
+/**
+ * Chooses the voice of a target language.
+ * @param settings - current settings
+ * @param language - target language
+ * @param id - voice id from the speech engine
+ * @returns new settings
+ */
+export function withVoice(
+  settings: Settings,
+  language: TargetLanguage,
+  id: string
+): Settings {
+  return parseSettings({
+    ...settings,
+    voices: { ...settings.voices, [language]: id }
   })
 }

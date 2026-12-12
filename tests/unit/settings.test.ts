@@ -6,11 +6,13 @@ import {
   isAlwaysOn,
   loadSettings,
   MAX_SITES,
+  MAX_VOICE_ID,
   parseSettings,
   saveSettings,
   SETTINGS_KEY,
   watchSettings,
-  withAlwaysOn
+  withAlwaysOn,
+  withVoice
 } from '@/shared/settings'
 
 describe('parseSettings', () => {
@@ -31,6 +33,8 @@ describe('parseSettings', () => {
         position: 'top'
       },
       targetLanguage: 'es',
+      mode: 'dub',
+      voices: { es: 'Spanish (Spain)+Max', en: 7, fr: 'French' },
       floatingButton: 'yes',
       announce: true,
       alwaysOnSites: ['videos.example.com', 'BAD HOST', 7, 'videos.example.com']
@@ -45,6 +49,8 @@ describe('parseSettings', () => {
         position: 'top'
       },
       targetLanguage: 'es',
+      mode: 'dub',
+      voices: { es: 'Spanish (Spain)+Max' },
       floatingButton: true,
       announce: true,
       alwaysOnSites: ['videos.example.com']
@@ -66,6 +72,24 @@ describe('parseSettings', () => {
     expect(parseSettings({ targetLanguage: 'en' }).targetLanguage).toBe('en')
     for (const bad of ['fr', 'EN', '', 7, null])
       expect(parseSettings({ targetLanguage: bad }).targetLanguage).toBe('auto')
+  })
+
+  it('accepts the three modes only, both by default', () => {
+    expect(parseSettings({}).mode).toBe('both')
+    for (const mode of ['subtitles', 'dub', 'both'])
+      expect(parseSettings({ mode }).mode).toBe(mode)
+    for (const bad of ['voice', '', 1, null])
+      expect(parseSettings({ mode: bad }).mode).toBe('both')
+  })
+
+  it('keeps voice ids of target languages within the length limit', () => {
+    expect(parseSettings({ voices: 'x' }).voices).toEqual({})
+    expect(parseSettings({ voices: ['x'] }).voices).toEqual({})
+    const long = 'v'.repeat(MAX_VOICE_ID)
+    expect(
+      parseSettings({ voices: { en: long, es: `${long}v` } }).voices
+    ).toEqual({ en: long })
+    expect(parseSettings({ voices: { en: '' } }).voices).toEqual({})
   })
 
   it('rejects background values that are not whole percentages', () => {
@@ -111,6 +135,19 @@ describe('settings storage', () => {
     stop()
     await saveSettings(DEFAULT_SETTINGS)
     expect(listener).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('voices', () => {
+  it('chooses a voice per target language', () => {
+    const spanish = withVoice(DEFAULT_SETTINGS, 'es', 'urn:moz-tts:speechd:a')
+    const both = withVoice(spanish, 'en', 'English (America)')
+    expect(both.voices).toEqual({
+      es: 'urn:moz-tts:speechd:a',
+      en: 'English (America)'
+    })
+    expect(withVoice(both, 'es', 'b').voices.es).toBe('b')
+    expect(DEFAULT_SETTINGS.voices).toEqual({})
   })
 })
 
