@@ -7,6 +7,7 @@ import * as client from '@/translate/client'
 import * as downloadModule from '@/translate/download'
 import OptionsApp from '@/ui/options/OptionsApp.vue'
 import * as siteAccess from '@/ui/site-access'
+import * as picker from '@/ui/voice-picker'
 
 import { mockI18n } from './support/i18n'
 
@@ -113,6 +114,58 @@ describe('OptionsApp', () => {
         .findAll('option')
         .map((o) => o.text())
     ).toEqual(['English (browser language)', 'English', 'Spanish'])
+  })
+
+  it('picks the voice of the target language and keeps one per language', async () => {
+    const voices = vi.fn(async (language: string) =>
+      ['English (America)', 'Spanish (Spain)']
+        .filter((name) => name.startsWith(language === 'es' ? 'S' : 'E'))
+        .flatMap((name) => [name, `${name}+Max`])
+        .map((name) => ({
+          id: `id:${name}`,
+          name,
+          lang: language,
+          isDefault: false
+        }))
+    )
+    vi.spyOn(picker, 'pageSpeechEngine').mockReturnValue({
+      id: 'fake',
+      voices,
+      speak: vi.fn(async () => 1),
+      cancel: vi.fn()
+    })
+    vi.spyOn(picker, 'voiceSample').mockResolvedValue('Hello.')
+    const wrapper = await open()
+    expect(wrapper.get('#voice').text()).toContain('English voice')
+    await wrapper
+      .findAll('#voice select')[1]
+      ?.setValue('id:English (America)+Max')
+    await flushPromises()
+    expect((await loadSettings()).voices).toEqual({
+      en: 'id:English (America)+Max'
+    })
+
+    await wrapper.get('#translation select').setValue('es')
+    await flushPromises()
+    expect(wrapper.get('#voice').text()).toContain('Spanish voice')
+    await wrapper
+      .findAll('#voice select')[1]
+      ?.setValue('id:Spanish (Spain)+Max')
+    await flushPromises()
+    expect((await loadSettings()).voices).toEqual({
+      en: 'id:English (America)+Max',
+      es: 'id:Spanish (Spain)+Max'
+    })
+    expect(wrapper.get('#voice button').text()).toBe('Test voice')
+  })
+
+  it('lists the dubbed languages when the browser language has no voice setting', async () => {
+    vi.spyOn(fakeBrowser.i18n, 'getUILanguage').mockReturnValue('fr')
+    const wrapper = await open()
+    expect(wrapper.get('#voice').text()).toContain(
+      'Voices are available for: anglais et espagnol.'
+    )
+    expect(wrapper.find('#voice select').exists()).toBe(false)
   })
 
   it('saves the theme and the screen reader option', async () => {

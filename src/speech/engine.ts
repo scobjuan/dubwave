@@ -52,7 +52,7 @@ export interface SpeechEngine {
   /**
    * Lists the voices on the device for a language.
    * @param language - BCP 47 tag; only its primary language is compared
-   * @returns voices, the default first, then by name
+   * @returns voices, the default first, then by voice with its variants after it
    */
   voices: (language: string) => Promise<VoiceInfo[]>
   /**

@@ -6,17 +6,22 @@ import { TOGGLE_COMMAND } from '@/background/commands'
 import { t } from '@/shared/i18n'
 import {
   AUTO_TARGET,
+  isTargetLanguage,
   languageName,
+  languageNameInText,
   primaryLanguage,
+  resolveTarget,
   TARGET_LANGUAGES,
+  targetLanguagesInText,
   type TargetSetting
 } from '@/shared/languages'
 import type { Settings, SubtitleSettings, Theme } from '@/shared/settings'
-import { withAlwaysOn } from '@/shared/settings'
+import { withAlwaysOn, withVoice } from '@/shared/settings'
 import { parseSiteInput } from '@/shared/sites'
 import DwMark from '@/ui/components/DwMark.vue'
 import DwSegmented from '@/ui/components/DwSegmented.vue'
 import DwSwitch from '@/ui/components/DwSwitch.vue'
+import DwVoicePicker from '@/ui/components/DwVoicePicker.vue'
 import { useSettings } from '@/ui/composables/use-settings'
 import TranslationPairs from '@/ui/options/TranslationPairs.vue'
 import {
@@ -60,6 +65,7 @@ onMounted(async () => {
 
 const sections = computed(() => [
   { id: 'subtitles', label: t('sectionSubtitles') },
+  { id: 'voice', label: t('sectionVoice') },
   { id: 'translation', label: t('sectionTranslation') },
   { id: 'sites', label: t('sectionSites') },
   { id: 'appearance', label: t('sectionAppearance') },
@@ -102,6 +108,19 @@ const setTarget = (value: string): Promise<void> =>
     ...current,
     targetLanguage: value as TargetSetting
   }))
+
+// The voice follows the language Dubwave translates into; voices are kept per language.
+const voiceLanguage = computed(() => {
+  const tag = settings.value
+    ? resolveTarget(settings.value.targetLanguage, uiLanguage)
+    : null
+  return isTargetLanguage(tag) ? tag : null
+})
+
+const setVoice = (id: string): Promise<void> =>
+  update((current) =>
+    voiceLanguage.value ? withVoice(current, voiceLanguage.value, id) : current
+  )
 
 const previewColor = computed(
   () =>
@@ -342,6 +361,25 @@ const changeShortcut = async (): Promise<void> => {
               @update:model-value="setField('floatingButton', $event)"
             />
           </div>
+        </section>
+
+        <section id="voice" class="dw-card" aria-labelledby="dw-voice-title">
+          <h2 id="dw-voice-title" class="dw-card__title">
+            {{ t('sectionVoice') }}
+          </h2>
+          <DwVoicePicker
+            v-if="voiceLanguage"
+            :language="voiceLanguage"
+            :voice-id="settings.voices[voiceLanguage] ?? null"
+            :label="
+              t('voiceLabel', languageNameInText(voiceLanguage, uiLanguage))
+            "
+            testable
+            @choose="setVoice"
+          />
+          <p v-else class="dw-muted dw-flush">
+            {{ t('voiceNoTarget', targetLanguagesInText(uiLanguage)) }}
+          </p>
         </section>
 
         <section

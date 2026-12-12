@@ -672,5 +672,83 @@
   "noticeHide": {
     "message": "Ocultar",
     "description": "Button that hides the translation paused notice."
+  },
+  "sectionVoice": {
+    "message": "Voz y audio",
+    "description": "Settings section heading."
+  },
+  "voiceLabel": {
+    "message": "Voz en $LANGUAGE$",
+    "description": "Label of the voice list for one target language in the settings.",
+    "placeholders": {
+      "language": {
+        "content": "$1",
+        "example": "español"
+      }
+    }
+  },
+  "voiceVariant": {
+    "message": "Variante",
+    "description": "Label of the list of variants of the chosen voice (pitch and timbre versions of one system voice)."
+  },
+  "voiceStandard": {
+    "message": "Estándar",
+    "description": "Variant option: the voice as the system ships it, without a variant."
+  },
+  "voiceTest": {
+    "message": "Probar voz",
+    "description": "Button that speaks a sample sentence with the chosen voice."
+  },
+  "voiceLoading": {
+    "message": "Buscando voces…",
+    "description": "Shown while the system voices load."
+  },
+  "voiceNone": {
+    "message": "No hay ninguna voz en $LANGUAGE$ en este dispositivo. El doblaje necesita una voz instalada en el sistema.",
+    "description": "Shown when the system has no local voice for the target language.",
+    "placeholders": {
+      "language": {
+        "content": "$1",
+        "example": "español"
+      }
+    }
+  },
+  "voiceHelp": {
+    "message": "Cómo añadir voces",
+    "description": "Link to the documentation that explains how to install system voices."
+  },
+  "voiceTestFailed": {
+    "message": "No se pudo reproducir la voz.",
+    "description": "Shown when the voice test fails."
+  },
+  "voiceNoTarget": {
+    "message": "Hay voces disponibles para: $LANGUAGES$.",
+    "description": "Shown instead of the voice list when the target language is not one Dubwave dubs into.",
+    "placeholders": {
+      "languages": {
+        "content": "$1",
+        "example": "inglés y español"
+      }
+    }
+  },
+  "voiceSample": {
+    "message": "Hola. Así suena Dubwave con esta voz.",
+    "description": "Sentence spoken by the voice test, in the language of the voice."
+  },
+  "mode": {
+    "message": "Modo",
+    "description": "Label of the choice between subtitles, dub or both."
+  },
+  "modeSubtitles": {
+    "message": "Subtítulos",
+    "description": "Mode option: translated subtitles only, no voice."
+  },
+  "modeDub": {
+    "message": "Doblaje",
+    "description": "Mode option: the dubbed voice only, no subtitles."
+  },
+  "modeBoth": {
+    "message": "Ambos",
+    "description": "Mode option: translated subtitles and the dubbed voice."
   }
 }

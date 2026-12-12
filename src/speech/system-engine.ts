@@ -6,6 +6,7 @@ import {
   type SpeechFailure,
   type VoiceInfo
 } from '@/speech/engine'
+import { compareVoices } from '@/speech/voice-groups'
 
 /** The part of a system voice the engine reads (`SpeechSynthesisVoice`). */
 export interface SystemVoice {
@@ -91,9 +92,6 @@ interface Line {
   settle: (failure: SpeechFailure | null) => void
 }
 
-const byDefaultThenName = (a: VoiceInfo, b: VoiceInfo): number =>
-  Number(b.isDefault) - Number(a.isDefault) || a.name.localeCompare(b.name)
-
 const clampRate = (rate: number): number =>
   Number.isFinite(rate) ? Math.min(MAX_RATE, Math.max(MIN_RATE, rate)) : 1
 
@@ -116,7 +114,7 @@ export class SystemSpeechEngine implements SpeechEngine {
   /**
    * Lists the device voices of a language.
    * @param language - BCP 47 tag
-   * @returns local voices, the default first, then by name
+   * @returns local voices in {@link compareVoices} order
    */
   async voices(language: string): Promise<VoiceInfo[]> {
     const wanted = primaryLanguage(language)
@@ -132,7 +130,7 @@ export class SystemSpeechEngine implements SpeechEngine {
         lang: voice.lang,
         isDefault: voice.default
       }))
-      .sort(byDefaultThenName)
+      .sort(compareVoices)
   }
 
   /**

@@ -6,6 +6,7 @@ import { loadSettings } from '@/shared/settings'
 import * as tabControl from '@/shared/tab-control'
 import PopupApp from '@/ui/popup/PopupApp.vue'
 import * as siteAccess from '@/ui/site-access'
+import * as picker from '@/ui/voice-picker'
 
 import { mockI18n } from './support/i18n'
 
@@ -167,6 +168,46 @@ describe('PopupApp', () => {
     expect(refused.find('[aria-label="Dubwave on this tab"]').exists()).toBe(
       false
     )
+  })
+
+  it('saves the mode and the voice, hiding the voice for subtitles only', async () => {
+    vi.spyOn(picker, 'pageSpeechEngine').mockReturnValue({
+      id: 'fake',
+      voices: vi.fn(async () =>
+        ['English (America)', 'English (Great Britain)'].map((name) => ({
+          id: `id:${name}`,
+          name,
+          lang: 'en',
+          isDefault: false
+        }))
+      ),
+      speak: vi.fn(async () => 1),
+      cancel: vi.fn()
+    })
+    vi.spyOn(picker, 'voiceSample').mockResolvedValue('Hello.')
+    const wrapper = await open()
+    const mode = wrapper.get('[aria-labelledby="dw-mode-label"]')
+    expect(mode.get('[aria-checked="true"]').text()).toBe('Both')
+    expect(wrapper.text()).toContain('English voice')
+    expect(wrapper.findAll('button').map((b) => b.text())).not.toContain(
+      'Test voice'
+    )
+    await wrapper.get('select').setValue('1')
+    await flushPromises()
+    expect((await loadSettings()).voices).toEqual({
+      en: 'id:English (Great Britain)'
+    })
+
+    const option = (text: string) =>
+      mode.findAll('button').find((b) => b.text() === text)
+    await option('Subtitles')?.trigger('click')
+    await flushPromises()
+    expect((await loadSettings()).mode).toBe('subtitles')
+    expect(wrapper.find('select').exists()).toBe(false)
+    await option('Dub')?.trigger('click')
+    await flushPromises()
+    expect((await loadSettings()).mode).toBe('dub')
+    expect(wrapper.find('select').exists()).toBe(true)
   })
 
   it('opens the settings page', async () => {

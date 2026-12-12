@@ -130,6 +130,14 @@ time that grows with its length. On Linux the browsers get their voices from Spe
 with `--enable-speech-dispatcher`. Chromium refuses to speak in a frame the user has not
 interacted with yet (`not-allowed`).
 
+The voice of each target language is stored in the settings (`voices`, voice id = `voiceURI`).
+Extension pages list the same system voices as the video's frame, so the settings page and the
+popup pick voices with their own `SystemSpeechEngine`. `src/speech/voice-groups.ts` groups the
+voices by voice and variant (espeak-ng names variants `Voice+Variant`) and fixes one order,
+`compareVoices`, shared by the engine and the picker: with no voice chosen, the engine speaks
+with the voice the picker shows. The "Test voice" sentence is read from the `_locales` catalog of
+the voice's language, not of the interface.
+
 ## Pipeline
 
 1. A site adapter turns the subtitles of the video into normalized cues

@@ -4,9 +4,11 @@ export const TARGET_LANGUAGES = ['en', 'es'] as const
 /** Setting value that follows the browser language (ADR 0011 default). */
 export const AUTO_TARGET = 'auto'
 
+/** One of the languages Dubwave translates into. */
+export type TargetLanguage = (typeof TARGET_LANGUAGES)[number]
+
 /** A target language setting: the browser language or one of {@link TARGET_LANGUAGES}. */
-export type TargetSetting =
-  typeof AUTO_TARGET | (typeof TARGET_LANGUAGES)[number]
+export type TargetSetting = typeof AUTO_TARGET | TargetLanguage
 
 const PRIMARY = /^([a-z]{2,3})(?:[-_][A-Za-z0-9]{1,8})*$/
 
@@ -31,6 +33,15 @@ export function resolveTarget(
   uiLanguage: string
 ): string | null {
   return setting === AUTO_TARGET ? primaryLanguage(uiLanguage) : setting
+}
+
+/**
+ * Tells whether a tag is one of the languages Dubwave translates into.
+ * @param tag - primary language tag, or null
+ * @returns true for a member of {@link TARGET_LANGUAGES}
+ */
+export function isTargetLanguage(tag: string | null): tag is TargetLanguage {
+  return TARGET_LANGUAGES.includes(tag as TargetLanguage)
 }
 
 /**

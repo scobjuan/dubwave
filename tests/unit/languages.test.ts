@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   AUTO_TARGET,
+  isTargetLanguage,
   languageName,
   languageNameInText,
   primaryLanguage,
@@ -13,6 +14,13 @@ import {
 describe('languages', () => {
   it('starts with English and Spanish as target languages', () => {
     expect(TARGET_LANGUAGES).toEqual(['en', 'es'])
+  })
+
+  it('tells the target languages apart from other tags', () => {
+    expect(isTargetLanguage('en')).toBe(true)
+    expect(isTargetLanguage('es')).toBe(true)
+    for (const other of ['fr', 'es-419', '', null])
+      expect(isTargetLanguage(other)).toBe(false)
   })
 
   it('reduces language tags to their primary language', () => {
