@@ -231,5 +231,20 @@ describe('DownloadCard', () => {
     expect(q('.dw-dl__title').textContent).toBe('Translation paused')
     expect(visibleButtons()).toEqual(['Hide'])
     expect(card.element.classList.contains('dw-dl--failed')).toBe(true)
+
+    card.show({ kind: 'notice', notice: 'voice-blocked' })
+    expect(q('.dw-dl__title').textContent).toBe(
+      'Click the video to hear the voice'
+    )
+    expect(visibleButtons()).toEqual(['OK'])
+    expect(card.element.classList.contains('dw-dl--failed')).toBe(false)
+
+    card.show({ kind: 'notice', notice: 'no-voice', language: 'Spanish' })
+    expect(q('.dw-dl__title').textContent).toBe(
+      'No Spanish voice on this device'
+    )
+    expect(q('.dw-dl__text').textContent).toBe(
+      'Install a Spanish voice in your system to hear the dub. Subtitles keep working; see Settings, Voice and audio.'
+    )
   })
 })

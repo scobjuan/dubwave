@@ -73,4 +73,24 @@ describe('Notices', () => {
     notices.translator(enEs, 0)
     expect(card.current).toEqual({ kind: 'notice', notice: 'unknown' })
   })
+
+  it('says why the voice is silent, once per reason and language', () => {
+    const card = fakeCard()
+    const notices = new Notices(card, 'es')
+    notices.voiceBlocked()
+    expect(card.current).toEqual({ kind: 'notice', notice: 'voice-blocked' })
+    card.current = { kind: 'hidden' }
+    notices.voiceBlocked()
+    notices.noVoice('es')
+    expect(card.current).toEqual({
+      kind: 'notice',
+      notice: 'no-voice',
+      language: 'español'
+    })
+    card.current = { kind: 'hidden' }
+    notices.noVoice('es')
+    expect(card.shown).toHaveLength(2)
+    notices.noVoice('en')
+    expect(card.shown).toHaveLength(3)
+  })
 })

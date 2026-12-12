@@ -1,10 +1,17 @@
 import { TextTrackSource } from '@/adapters/text-track-source'
 import { VideoFinder } from '@/detect/video-finder'
+import {
+  type DubFailure,
+  type DubLine,
+  DubScheduler,
+  type DubVoice
+} from '@/dub/scheduler'
 import { Layer } from '@/overlay/layer'
 import { type Cue, orderedCues } from '@/shared/cue'
 import type { FrameStatus } from '@/shared/frame-api'
-import { resolveTarget } from '@/shared/languages'
+import { isTargetLanguage, resolveTarget } from '@/shared/languages'
 import { isAlwaysOn, type Settings } from '@/shared/settings'
+import type { SpeechEngine } from '@/speech/engine'
 import type { LanguagePair } from '@/translate/engine'
 import { type DetectFn, SourceLanguage } from '@/translate/language-detection'
 import { Lookahead, LOOKAHEAD_S, type TranslateFn } from '@/translate/lookahead'
@@ -26,6 +33,8 @@ export interface ControllerOptions {
   detectLanguage: DetectFn
   /** Sends a batch of lines to the translation host. */
   translateLines: TranslateFn
+  /** The frame's speech engine, created on first use; null without speech synthesis (default). */
+  speech?: () => SpeechEngine | null
   /** Called after the frame state (videos or on/off) changes. */
   onChange?: () => void
 }
@@ -37,9 +46,26 @@ interface SessionDeps {
   translation: OfferDeps
   detect: DetectFn
   translateLines: TranslateFn
+  speech: () => SpeechEngine | null
 }
 
-/** One video with its layer, subtitle source, download offer and translation lookahead. */
+/** Video events that stop the voice, and the ones after which it looks for the current line. */
+const PAUSE_EVENTS = ['pause', 'waiting'] as const
+const TICK_EVENTS = [
+  'timeupdate',
+  'play',
+  'playing',
+  'seeked',
+  'ratechange',
+  'canplay'
+] as const
+
+const noSpeech = (): null => null
+
+const lineKey = (cue: Cue): string =>
+  `${String(cue.start)}|${String(cue.end)}|${cue.text}`
+
+/** One video with its layer, subtitle source, download offer, translation lookahead and dub. */
 class VideoSession {
   readonly layer: Layer
   private readonly source: TextTrackSource
@@ -47,11 +73,24 @@ class VideoSession {
   private readonly notices: Notices
   private readonly language: SourceLanguage
   private readonly lookahead: Lookahead
+  private readonly dub: DubScheduler
+  private dubVoice: DubVoice | null = null
+  /** Target language found to have no local voice; cleared when the settings change. */
+  private silentLanguage: string | null = null
   private reading = false
   private track: object | null = null
   private cues: Cue[] = []
   private readonly onTime = (): void => {
     this.plan()
+  }
+  private readonly onPause = (): void => {
+    this.dub.pause()
+  }
+  private readonly onSeeking = (): void => {
+    this.dub.seek()
+  }
+  private readonly onTick = (): void => {
+    this.dub.tick()
   }
 
   constructor(
@@ -82,6 +121,22 @@ class VideoSession {
     })
     this.lookahead = new Lookahead(deps.translateLines, () => {
       this.render()
+      this.dub.tick()
+    })
+    const win = video.ownerDocument.defaultView ?? window
+    this.dub = new DubScheduler({
+      clock: video,
+      engine: deps.speech,
+      lines: (from, to) => this.dubLines(from, to),
+      timers: {
+        setTimeout: (callback, ms) => win.setTimeout(callback, ms),
+        clearTimeout: (id) => {
+          win.clearTimeout(id)
+        }
+      },
+      onFailure: (reason) => {
+        this.onDubFailure(reason)
+      }
     })
     this.notices = new Notices(this.layer.card, deps.translation.uiLanguage)
     this.offer = new DownloadOffer(
@@ -115,6 +170,11 @@ class VideoSession {
     if (active && !this.reading) {
       this.video.addEventListener('timeupdate', this.onTime)
       this.video.addEventListener('seeked', this.onTime)
+      for (const type of PAUSE_EVENTS)
+        this.video.addEventListener(type, this.onPause)
+      for (const type of TICK_EVENTS)
+        this.video.addEventListener(type, this.onTick)
+      this.video.addEventListener('seeking', this.onSeeking)
       this.source.start()
     }
     if (!active && this.reading) this.stopReading()
@@ -126,6 +186,7 @@ class VideoSession {
 
   applySettings(settings: Settings): void {
     this.settings = settings
+    this.silentLanguage = null
     this.layer.applySettings(settings)
     this.refreshPair()
     this.render()
@@ -134,6 +195,7 @@ class VideoSession {
   destroy(): void {
     if (this.reading) this.stopReading()
     this.reading = false
+    this.dub.stop()
     this.lookahead.setPair(null)
     this.layer.destroy()
   }
@@ -141,6 +203,11 @@ class VideoSession {
   private stopReading(): void {
     this.video.removeEventListener('timeupdate', this.onTime)
     this.video.removeEventListener('seeked', this.onTime)
+    for (const type of PAUSE_EVENTS)
+      this.video.removeEventListener(type, this.onPause)
+    for (const type of TICK_EVENTS)
+      this.video.removeEventListener(type, this.onTick)
+    this.video.removeEventListener('seeking', this.onSeeking)
     this.source.stop()
   }
 
@@ -162,8 +229,48 @@ class VideoSession {
     const pair = this.pair()
     this.lookahead.setPair(pair)
     void this.offer.update(this.reading ? pair : null)
+    this.updateDub(pair)
     this.render()
     this.plan()
+  }
+
+  /**
+   * Follows the mode and the voice: the dub speaks while Dubwave is on, the mode includes the
+   * voice and the target language has a voice.
+   */
+  private updateDub(pair: LanguagePair | null): void {
+    const target = pair?.target ?? null
+    const speaks =
+      this.reading &&
+      this.settings.mode !== 'subtitles' &&
+      isTargetLanguage(target) &&
+      target !== this.silentLanguage
+    this.dubVoice = speaks
+      ? { id: this.settings.voices[target] ?? null, lang: target }
+      : null
+    this.dub.setVoice(this.dubVoice)
+  }
+
+  /** Translated lines of the window, for the dub (lines still being translated are left out). */
+  private dubLines(from: number, to: number): DubLine[] {
+    if (!this.dubVoice) return []
+    return this.source.upcoming(from, to).flatMap((cue) => {
+      const text = this.lookahead.get(cue.text)
+      return text === undefined
+        ? []
+        : [{ key: lineKey(cue), start: cue.start, end: cue.end, text }]
+    })
+  }
+
+  /** The voice is silent: say why on the video (approved notice card). */
+  private onDubFailure(reason: DubFailure): void {
+    if (reason === 'not-allowed') this.notices.voiceBlocked()
+    if (reason !== 'no-voice' || !this.dubVoice) return
+    const language = this.dubVoice.lang
+    this.silentLanguage = language
+    this.notices.noVoice(language)
+    this.updateDub(this.pair())
+    this.render()
   }
 
   /** Asks the lookahead for the cues from now to {@link LOOKAHEAD_S} seconds ahead. */
@@ -184,6 +291,12 @@ class VideoSession {
     const original = cues.map((cue) => cue.text).join('\n')
     const translated = cues.map((cue) => this.lookahead.get(cue.text))
     const ready = translated.every((text) => text !== undefined)
+    // Dub mode: the voice replaces the subtitles while it can speak, else the subtitles stay.
+    if (this.settings.mode === 'dub' && this.dubVoice) {
+      this.layer.show({ text: '', original: '' })
+      this.updateNotices()
+      return
+    }
     this.layer.show({
       text: cues.length > 0 && ready ? translated.join('\n') : original,
       original
@@ -286,7 +399,8 @@ export class Controller {
         },
         translation: this.options.translation,
         detect: this.options.detectLanguage,
-        translateLines: this.options.translateLines
+        translateLines: this.options.translateLines,
+        speech: this.options.speech ?? noSpeech
       })
       this.sessions.set(video, session)
       session.setActive(this.active)

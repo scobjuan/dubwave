@@ -4,6 +4,7 @@ import { Controller } from '@/content/controller'
 import type { OfferDeps } from '@/content/download-offer'
 import { SCAN_DELAY_MS } from '@/detect/video-finder'
 import { DEFAULT_SETTINGS, type Settings } from '@/shared/settings'
+import { type SpeechEngine, SpeechError } from '@/speech/engine'
 import type { DetectFn } from '@/translate/language-detection'
 import type { TranslateFn } from '@/translate/lookahead'
 
@@ -557,5 +558,131 @@ describe('Controller', () => {
     await settle()
     expect(translateLines).toHaveBeenCalledTimes(2)
     expect(line()).toBe('[en] Hola')
+  })
+
+  describe('dub', () => {
+    /** A playing video at `time` with one English cue at 1 s, translated into Spanish. */
+    const playing = (time = 1) => {
+      const track = new FakeTrack('subtitles', 'en')
+      track.cues = [cue('Hello there', 1)]
+      const { video } = makeVideo(document, [track])
+      Object.defineProperty(video, 'paused', { value: false, writable: true })
+      Object.defineProperty(video, 'readyState', { value: 4, writable: true })
+      video.currentTime = time
+      document.body.append(video)
+      return { track, video }
+    }
+
+    const engineOf = (speak: SpeechEngine['speak']) => ({
+      id: 'fake',
+      voices: vi.fn(async () => []),
+      speak: vi.fn(speak),
+      cancel: vi.fn()
+    })
+
+    const start = (
+      engine: SpeechEngine | null,
+      settings: Partial<Settings> = {}
+    ) => {
+      controller = new Controller({
+        doc: document,
+        settings: {
+          ...DEFAULT_SETTINGS,
+          targetLanguage: 'es',
+          voices: { es: 'voice-es' },
+          ...settings
+        },
+        host: null,
+        buttonLabel: 'Dubwave subtitles',
+        translation: quiet,
+        detectLanguage: unsure,
+        translateLines: prefixing,
+        speech: () => engine
+      })
+      controller.start()
+      controller.setActive(true)
+      return controller
+    }
+
+    const cardTitle = (root: ShadowRoot | undefined) =>
+      root?.querySelector('.dw-dl__title')?.textContent
+
+    it('speaks the translated line with the chosen voice and stops on pause', async () => {
+      mockI18n('en')
+      const { video } = playing()
+      const engine = engineOf(() => new Promise<number>(() => undefined))
+      start(engine)
+      await settle()
+      expect(engine.speak).toHaveBeenCalledWith('[es] Hello there', {
+        voice: 'voice-es',
+        lang: 'es',
+        rate: 1
+      })
+      video.dispatchEvent(new Event('pause'))
+      expect(engine.cancel).toHaveBeenCalled()
+
+      // Off: the voice stops and the video events are no longer followed.
+      controller?.setActive(false)
+      engine.speak.mockClear()
+      video.dispatchEvent(new Event('seeking'))
+      video.dispatchEvent(new Event('play'))
+      expect(engine.speak).not.toHaveBeenCalled()
+    })
+
+    it('hides the subtitles in dub mode and stays silent in subtitles mode', async () => {
+      mockI18n('en')
+      const roots = captureRoots()
+      const { track, video } = playing()
+      const engine = engineOf(() => new Promise<number>(() => undefined))
+      start(engine, { mode: 'dub' })
+      await settle()
+      track.say(cue('Hello there', 1))
+      const subs = () => roots[0]?.querySelector<HTMLElement>('.dw-subs')
+      expect(subs()?.hidden).toBe(true)
+      expect(engine.speak).toHaveBeenCalledOnce()
+
+      controller?.applySettings({
+        ...DEFAULT_SETTINGS,
+        targetLanguage: 'es',
+        mode: 'subtitles'
+      })
+      expect(engine.cancel).toHaveBeenCalled()
+      track.say(cue('Hello there', 1))
+      expect(subs()?.hidden).toBe(false)
+      video.dispatchEvent(new Event('seeking'))
+      video.dispatchEvent(new Event('timeupdate'))
+      expect(engine.speak).toHaveBeenCalledOnce()
+    })
+
+    it('asks for a click when the browser refuses to speak', async () => {
+      mockI18n('en')
+      const roots = captureRoots()
+      playing()
+      start(engineOf(() => Promise.reject(new SpeechError('not-allowed'))))
+      await settle()
+      expect(cardTitle(roots[0])).toBe('Click the video to hear the voice')
+    })
+
+    it('says there is no voice and brings the subtitles back in dub mode', async () => {
+      mockI18n('en')
+      const roots = captureRoots()
+      const { track } = playing()
+      start(null, { mode: 'dub' })
+      await settle()
+      expect(cardTitle(roots[0])).toBe('No Spanish voice on this device')
+      track.say(cue('Hello there', 1))
+      expect(roots[0]?.querySelector('.dw-subs__line')?.textContent).toBe(
+        '[es] Hello there'
+      )
+    })
+
+    it('does not speak when the subtitles are already in the target language', async () => {
+      mockI18n('en')
+      playing()
+      const engine = engineOf(() => Promise.resolve(1))
+      start(engine, { targetLanguage: 'auto' })
+      await settle()
+      expect(engine.speak).not.toHaveBeenCalled()
+    })
   })
 })

@@ -138,6 +138,17 @@ voices by voice and variant (espeak-ng names variants `Voice+Variant`) and fixes
 with the voice the picker shows. The "Test voice" sentence is read from the `_locales` catalog of
 the voice's language, not of the interface.
 
+## Dub
+
+`DubScheduler` (`src/dub/scheduler.ts`, ADR 0032) speaks the translated lines of one video
+through the speech engine. A timer on the video clock starts each line 100 ms before its cue;
+the rate fits the line in the time left, between the playback rate and 1.5 times it. A line
+that starts while another is spoken waits; once late, it is spoken only if it can end within
+1 s of its cue at full speed. Pause, buffering and seek stop the voice. The duration estimate
+starts from the measured espeak-ng times and is calibrated with the spoken times. The video
+session (`src/content/controller.ts`) gives it the translated cues, sets the voice from the mode
+and the settings, hides the subtitles in dub mode and shows the voice notices.
+
 ## Pipeline
 
 1. A site adapter turns the subtitles of the video into normalized cues

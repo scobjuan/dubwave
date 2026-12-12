@@ -1,18 +1,25 @@
 # Dubbing
 
 While the video plays, Dubwave reads each translated line aloud with a voice of your
-system. The original audio is lowered while the voice speaks (15% by default) and comes
-back between lines. When a translated line is longer than the original, the voice speeds
-up (up to 1.5x) instead of pausing the video.
+system, starting with its subtitle. When a translated line is longer than the original,
+the voice speeds up (up to 1.5x, on top of the video speed) instead of pausing the video.
+A line that still runs long delays the next one a little; a line that could no longer be
+said near its subtitle is skipped, so the voice never falls behind. Pausing, seeking or
+buffering stops the voice; it picks up again with the current line.
 
-This page is completed in Phase 4 of the roadmap.
+The original audio will be lowered while the voice speaks (15% by default); that part of
+Phase 4 is not done yet.
+
+Your browser may refuse to speak until you interact with the page. The video then says
+**Click the video to hear the voice**; one click is enough for the rest of the visit.
 
 ## Mode
 
 The popup chooses what Dubwave gives you on the video:
 
 - **Subtitles**: translated subtitles only, no voice.
-- **Dub**: the translated voice only.
+- **Dub**: the translated voice only. When the voice cannot speak (no voice for the
+  language, or the line is not translated yet), the subtitles show instead.
 - **Both** (default): translated subtitles and the voice.
 
 ## Choosing a voice

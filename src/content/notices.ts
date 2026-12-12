@@ -15,7 +15,7 @@ const keyOf = (pair: LanguagePair): string => `${pair.source}>${pair.target}`
 
 /**
  * The notices of one video (approved mockup `docs/design/translation-states.html`): why the lines
- * stay in the original language when there is nothing to download. Each shows once per video and
+ * stay in the original language when there is nothing to download, and why the voice is silent. Each shows once per video and
  * pair, only while the card is free (the download card comes first), and closes by itself.
  */
 export class Notices {
@@ -64,6 +64,23 @@ export class Notices {
     const current = this.card.current
     if (current.kind === 'notice' && current.notice === 'paused')
       this.card.show({ kind: 'hidden' })
+  }
+
+  /** The browser refused to speak: the viewer has not interacted with the page yet. */
+  voiceBlocked(): void {
+    this.once('voice-blocked', { kind: 'notice', notice: 'voice-blocked' })
+  }
+
+  /**
+   * The system has no local voice for the language of the dub.
+   * @param language - target language tag
+   */
+  noVoice(language: string): void {
+    this.once(`no-voice:${language}`, {
+      kind: 'notice',
+      notice: 'no-voice',
+      language: languageNameInText(language, this.uiLanguage)
+    })
   }
 
   private once(key: string, state: CardState): void {

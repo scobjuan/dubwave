@@ -4,6 +4,7 @@ import { SpeechError } from '@/speech/engine'
 import {
   FIREFOX_VOICE_PREFIX,
   isOnDevice,
+  lazySystemSpeechEngine,
   MAX_RATE,
   MIN_RATE,
   SystemSpeechEngine,
@@ -177,6 +178,14 @@ describe('SystemSpeechEngine.voices', () => {
     synth.fireVoicesChanged(VOICES)
     expect((await pending).length).toBe(2)
     expect(synth.listening).toBe(0)
+  })
+
+  it('waits for Speech Dispatcher, which lists its voices after about 3 s in Chromium', async () => {
+    const { synth, engine } = setup([])
+    const pending = engine.voices('es')
+    await vi.advanceTimersByTimeAsync(3000)
+    synth.fireVoicesChanged(VOICES)
+    expect((await pending).length).toBe(2)
   })
 
   it('gives up waiting when the system has no voices', async () => {
@@ -389,5 +398,25 @@ describe('systemSpeechEngine', () => {
 
   it('answers null where the browser has no speech synthesis', () => {
     expect(systemSpeechEngine({} as Window)).toBeNull()
+  })
+})
+
+describe('lazySystemSpeechEngine', () => {
+  it('creates the engine on first use and keeps it', () => {
+    const win = {} as Record<string, unknown>
+    const engine = lazySystemSpeechEngine(win as unknown as Window)
+    win.speechSynthesis = new FakeSynthesis(VOICES)
+    win.SpeechSynthesisUtterance = vi.fn()
+    const first = engine()
+    expect(first).toBeInstanceOf(SystemSpeechEngine)
+    expect(engine()).toBe(first)
+  })
+
+  it('keeps null where the browser has no speech synthesis', () => {
+    const win = {} as Record<string, unknown>
+    const engine = lazySystemSpeechEngine(win as unknown as Window)
+    expect(engine()).toBeNull()
+    win.speechSynthesis = new FakeSynthesis(VOICES)
+    expect(engine()).toBeNull()
   })
 })

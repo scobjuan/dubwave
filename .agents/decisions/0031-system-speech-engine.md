@@ -46,7 +46,7 @@ Dispatcher 0.12 and espeak-ng 1.52; Playwright's Firefox build for Firefox):
   (start event to end event), which the scheduler uses to calibrate its duration estimate, and
   rejects with a `SpeechError` reason: `interrupted`, `not-allowed`, `no-voice` or `failed`. A
   line without an end event is given up after 4 s plus 250 ms per character at rate 1.
-- The engine waits up to 2 s for the first voice list, resumes a paused synthesis before
+- The engine waits up to 2 s (10 s since ADR 0032) for the first voice list, resumes a paused synthesis before
   speaking, keeps the utterance referenced until it settles, and ignores events of a line it has
   stopped. The chosen voice falls back to the first voice of the language when it is gone.
 
