@@ -149,6 +149,13 @@ starts from the measured espeak-ng times and is calibrated with the spoken times
 session (`src/content/controller.ts`) gives it the translated cues, sets the voice from the mode
 and the settings, hides the subtitles in dub mode and shows the voice notices.
 
+`Ducking` (`src/dub/ducking.ts`, ADR 0006) follows the scheduler's speaking signal: it sets the
+video's own `volume` to the chosen share (`duckLevel`, 15% by default) when a line starts and
+restores it 300 ms after a line ends, so chained lines do not pump the volume. A `volumechange`
+that Dubwave did not cause (the viewer or the page) ends the duck and that volume is kept.
+Turning Dubwave off, leaving the dub mode or removing the video restores the volume at once.
+Web Audio is never used: cross-origin media would go silent.
+
 ## Pipeline
 
 1. A site adapter turns the subtitles of the video into normalized cues

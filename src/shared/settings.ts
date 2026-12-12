@@ -34,6 +34,8 @@ export interface Settings {
   targetLanguage: TargetSetting
   mode: DubMode
   voices: VoiceSettings
+  /** Original volume kept while the voice speaks, in percent; 0 mutes it (ADR 0006). */
+  duckLevel: number
   floatingButton: boolean
   announce: boolean
   alwaysOnSites: string[]
@@ -61,6 +63,7 @@ export const DEFAULT_SETTINGS: Settings = {
   targetLanguage: AUTO_TARGET,
   mode: 'both',
   voices: {},
+  duckLevel: 15,
   floatingButton: true,
   announce: false,
   alwaysOnSites: []
@@ -130,6 +133,7 @@ export function parseSettings(raw: unknown): Settings {
     ),
     mode: pick(input.mode, ['subtitles', 'dub', 'both'], DEFAULT_SETTINGS.mode),
     voices: voiceIds(input.voices),
+    duckLevel: percent(input.duckLevel, DEFAULT_SETTINGS.duckLevel),
     floatingButton: flag(input.floatingButton, DEFAULT_SETTINGS.floatingButton),
     announce: flag(input.announce, DEFAULT_SETTINGS.announce),
     alwaysOnSites: [

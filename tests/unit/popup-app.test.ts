@@ -200,10 +200,15 @@ describe('PopupApp', () => {
 
     const option = (text: string) =>
       mode.findAll('button').find((b) => b.text() === text)
+    await wrapper.get('input[type="range"]').setValue('30')
+    await flushPromises()
+    expect((await loadSettings()).duckLevel).toBe(30)
+
     await option('Subtitles')?.trigger('click')
     await flushPromises()
     expect((await loadSettings()).mode).toBe('subtitles')
     expect(wrapper.find('select').exists()).toBe(false)
+    expect(wrapper.find('input[type="range"]').exists()).toBe(false)
     await option('Dub')?.trigger('click')
     await flushPromises()
     expect((await loadSettings()).mode).toBe('dub')

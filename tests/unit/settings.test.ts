@@ -35,6 +35,7 @@ describe('parseSettings', () => {
       targetLanguage: 'es',
       mode: 'dub',
       voices: { es: 'Spanish (Spain)+Max', en: 7, fr: 'French' },
+      duckLevel: 101,
       floatingButton: 'yes',
       announce: true,
       alwaysOnSites: ['videos.example.com', 'BAD HOST', 7, 'videos.example.com']
@@ -51,6 +52,7 @@ describe('parseSettings', () => {
       targetLanguage: 'es',
       mode: 'dub',
       voices: { es: 'Spanish (Spain)+Max' },
+      duckLevel: 15,
       floatingButton: true,
       announce: true,
       alwaysOnSites: ['videos.example.com']
@@ -80,6 +82,14 @@ describe('parseSettings', () => {
       expect(parseSettings({ mode }).mode).toBe(mode)
     for (const bad of ['voice', '', 1, null])
       expect(parseSettings({ mode: bad }).mode).toBe('both')
+  })
+
+  it('keeps the original volume while dubbing as a whole percentage, 15 by default', () => {
+    expect(parseSettings({}).duckLevel).toBe(15)
+    expect(parseSettings({ duckLevel: 0 }).duckLevel).toBe(0)
+    expect(parseSettings({ duckLevel: 100 }).duckLevel).toBe(100)
+    for (const bad of [-5, 7.5, '20', null])
+      expect(parseSettings({ duckLevel: bad }).duckLevel).toBe(15)
   })
 
   it('keeps voice ids of target languages within the length limit', () => {

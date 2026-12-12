@@ -782,5 +782,13 @@
   "voiceSpeedNote": {
     "message": "The voice speeds up to 1.5x to fit each line. The video never pauses and delay never builds up.",
     "description": "Note under the voice settings on how the dub keeps in time with the video."
+  },
+  "duckLevel": {
+    "message": "Original volume while dubbing",
+    "description": "Label of the slider for the video's own volume while the voice speaks."
+  },
+  "duckLevelHint": {
+    "message": "Restored between lines. 0% mutes the original.",
+    "description": "Hint under the original volume slider in the settings."
   }
 }

@@ -207,7 +207,13 @@ test('the dub speaks each translated line at its cue with the chosen voice', asy
   // The subtitles stay in "Both" mode.
   await expect(page.locator('.dw-subs__line')).toHaveText(/^\[es\] /)
 
+  // The original audio is lowered to 15% while a line is spoken (ADR 0006).
+  const volume = () =>
+    page.evaluate(() => document.querySelector('video')?.volume)
+  await expect.poll(volume).toBeCloseTo(0.15)
+
   await video(page, 'pause')
+  await expect.poll(volume).toBe(1)
   await expect
     .poll(
       async () => ((await isolated(background, '__cancels')) as number[]).length

@@ -629,6 +629,38 @@ describe('Controller', () => {
       expect(engine.speak).not.toHaveBeenCalled()
     })
 
+    it('lowers the original volume while the voice speaks', async () => {
+      mockI18n('en')
+      const { video } = playing()
+      video.volume = 1
+      const spoken = Promise.withResolvers<number>()
+      const finish = spoken.resolve
+      const engine = engineOf(() => spoken.promise)
+      start(engine, { duckLevel: 20 })
+      await settle()
+      expect(video.volume).toBeCloseTo(0.2)
+      controller?.applySettings({
+        ...DEFAULT_SETTINGS,
+        targetLanguage: 'es',
+        duckLevel: 40
+      })
+      expect(video.volume).toBeCloseTo(0.4)
+      finish(800)
+      await new Promise((resolve) => setTimeout(resolve, 400))
+      expect(video.volume).toBe(1)
+    })
+
+    it('brings the volume back at once when Dubwave turns off', async () => {
+      mockI18n('en')
+      const { video } = playing()
+      video.volume = 1
+      start(engineOf(() => new Promise<number>(() => undefined)))
+      await settle()
+      expect(video.volume).toBeCloseTo(0.15)
+      controller?.setActive(false)
+      expect(video.volume).toBe(1)
+    })
+
     it('hides the subtitles in dub mode and stays silent in subtitles mode', async () => {
       mockI18n('en')
       const roots = captureRoots()

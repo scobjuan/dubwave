@@ -7,8 +7,10 @@ A line that still runs long delays the next one a little; a line that could no l
 said near its subtitle is skipped, so the voice never falls behind. Pausing, seeking or
 buffering stops the voice; it picks up again with the current line.
 
-The original audio will be lowered while the voice speaks (15% by default); that part of
-Phase 4 is not done yet.
+The original audio is lowered while the voice speaks and comes back between lines, so
+music and effects stay. **Original volume while dubbing** (Settings, Voice and audio, or the
+popup) sets how much of it is kept: 15% by default, 0% mutes it. If you change the video
+volume while the voice speaks, your volume is kept.
 
 Your browser may refuse to speak until you interact with the page. The video then says
 **Click the video to hear the voice**; one click is enough for the rest of the visit.

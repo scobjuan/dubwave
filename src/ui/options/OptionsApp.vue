@@ -122,6 +122,9 @@ const setVoice = (id: string): Promise<void> =>
     voiceLanguage.value ? withVoice(current, voiceLanguage.value, id) : current
   )
 
+const setDuckLevel = (duckLevel: number): Promise<void> =>
+  update((current) => ({ ...current, duckLevel }))
+
 const previewColor = computed(
   () =>
     ({ white: '#ffffff', yellow: '#ffe14d', cyan: '#7ff3ff' })[
@@ -380,6 +383,27 @@ const changeShortcut = async (): Promise<void> => {
           <p v-else class="dw-muted dw-flush">
             {{ t('voiceNoTarget', targetLanguagesInText(uiLanguage)) }}
           </p>
+          <label class="dw-field dw-field--narrow dw-spaced">
+            <span class="dw-field__row">
+              <span>{{ t('duckLevel') }}</span>
+              <span class="dw-muted">{{ settings.duckLevel }}%</span>
+            </span>
+            <input
+              class="dw-range"
+              type="range"
+              min="0"
+              max="100"
+              step="5"
+              :value="settings.duckLevel"
+              aria-describedby="dw-duck-hint"
+              @change="
+                setDuckLevel(Number(($event.target as HTMLInputElement).value))
+              "
+            />
+            <span id="dw-duck-hint" class="dw-muted dw-small dw-hint">{{
+              t('duckLevelHint')
+            }}</span>
+          </label>
           <p class="dw-muted dw-small dw-note">{{ t('voiceSpeedNote') }}</p>
         </section>
 
@@ -764,6 +788,10 @@ const changeShortcut = async (): Promise<void> => {
 
 .dw-flush {
   margin: 0;
+}
+
+.dw-hint {
+  font-weight: var(--dw-font-weight-regular);
 }
 
 .dw-note {
