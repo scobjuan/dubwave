@@ -34,3 +34,4 @@ One decision per file. Never edit an accepted ADR to change its decision: write 
 | [0028](0028-bergamot-models-and-engine.md)             | Bergamot model source, license, size and engine build                   | accepted           |
 | [0029](0029-wasm-content-security-policy.md)           | Allow WebAssembly compilation in extension pages                        | accepted           |
 | [0030](0030-translation-cache.md)                      | Translation cache in the host, keyed by a hash of pair and text         | accepted           |
+| [0031](0031-system-speech-engine.md)                   | System voices speak in the content script, on-device voices only        | accepted           |

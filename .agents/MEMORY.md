@@ -1,6 +1,6 @@
 # Project memory (max 250 lines, prune every session)
 
-Updated: 2026-12-08 | Version: 0.0.0 (unreleased) | Phase: 3 in progress (cache)
+Updated: 2026-12-12 | Version: 0.0.0 (unreleased) | Phase: 4 in progress (speech engine)
 
 Live state for the next session. Keep it short and current; git keeps the history.
 Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.md`.
@@ -30,24 +30,24 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 
 ## In progress (max 10)
 
-- Phase 3 merged so far: host (ADR 0027), browser engine, download card, Bergamot #1-#3,
-  language detection #4, checking bar #5 (owner's Firefox check passed 2026-12-07).
-- #6 lookahead merged 2026-12-09. #7-#9 were merged into their stacked bases, not `main`; the
-  same commits go to `main` through PR `feat/phase3-finish` (cache, pairs, notices).
-- Phase 3 states design approved 2026-12-08 (`docs/design/translation-states.html`): both parts
-  done (pairs and storage in Settings; notices on the video).
+- Phase 3 (translation) merged to `main` on 2026-12-10 (PR #10). Owner's Firefox Cancel check of
+  the host download is still open (throttle the network in the inspector).
+- Phase 4 step 1, system speech engine, on `feat/speech-engine`: `SpeechEngine` interface and
+  `SystemSpeechEngine` (ADR 0031, accepted 2026-12-12; real-voice measurements in the ADR), unit
+  tested, not wired yet. PR #13 open, waiting on CI and the owner's merge.
 
 ## Next steps (max 20)
 
-1. After the owner merges `feat/phase3-finish`: delete it and the old stacked branches
-   (`feat/lookahead-pipeline`, `feat/translation-cache`, `feat/pair-list`,
-   `feat/translation-state`), local and origin, and update `main`. Stacked PRs: retarget each to
-   `main` before merging, or use one PR (gotcha in KNOWLEDGE.md).
-2. Phase 3 is complete once that PR merges (owner's check on real engines); per PLAN
-   order, Phase 4 (dubbing) is next. Firefox Cancel check still open (throttle the
-   network in the inspector).
+1. Owner merges PR #13; then delete the branch, update `main` and start the voice picker there.
+2. Phase 4 per PLAN order after the engine: voice picker (settings `voice` per target language,
+   "Test voice", popup Voice and Dub/Both mode, per the Phase 1 mockups), scheduler (fit up to
+   1.5x, chaining, stale lines dropped, ADR 0007; duration estimate calibrated from spoken
+   times), ducking (ADR 0006, 15% default, level setting), seek/pause/rate/buffering. Notices:
+   no local voice for the language; "click the video to hear the voice" on `not-allowed`. User
+   docs: voices on Linux (Speech Dispatcher, Chromium `--enable-speech-dispatcher`). Picker must
+   handle hundreds of espeak-ng variants per language.
 3. GitHub settings, each with the owner's OK: Pages source "GitHub Actions" (docs.yml), protect
-   `main` (squash only, required CI), topics. Then ADR 0020 applies: short branches and PRs.
+   `main` (squash only, required CI), topics.
 4. Phase 7: re-enable the Release workflow (`gh workflow enable release.yml`); the owner disabled
    it on 2026-12-04 so no 0.1.0 release PR opens early. `RELEASE_PLEASE_TOKEN` is already set
    (owner's fine-grained token, check its expiry). Onboarding offers "Allow on all sites" (ADR 0021).
@@ -64,45 +64,23 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 ## Environment status (max 15)
 
 - Host: Arch Linux, Node 24.22, pnpm 12.16.1, podman; Playwright Chromium installed on the host.
+- `speech-dispatcher` + `espeak-ng` installed on the host 2026-12-10; Chromium needs
+  `--enable-speech-dispatcher` to see the voices (the owner's own Chromium too).
 - No mkdocs or actionlint on the host: `make docs` and `make workflows` use containers.
 - Remote `origin` on GitHub; secret `RELEASE_PLEASE_TOKEN`; Release workflow disabled; no other
   settings or store accounts yet. Dependabot is active and opens update PRs.
 
 ## Session log (max 40)
 
-- 2026-11-30 to 12-02 Planning, Phase 0, Phase 1 on a design canvas (two-voices icon, ADR 0023) and
-  Phase 2 (ADRs 0021, 0024), with fixes from two manual checks by the owner.
-
-- 2026-12-03 Owner re-tested fullscreen: lines showed in video-element fullscreen but without the
-  Dubwave style. Spike proved a popover shown after fullscreen draws above the video (Chromium 157,
-  Firefox 159); implemented (ADR 0025), e2e now checks the top layer. make check and 15 e2e green.
-  Owner re-tested and confirmed it works, then passed a full Firefox manual run (permissions from
-  the popup, shortcut link, every fullscreen). Owner asked for an icon per toolbar theme before
-  Phase 3: light icon for dark Firefox toolbars (ADR 0026). Phase 3 spikes: ADR 0027 accepted,
-  ADR 0028 accepted after the owner-approved engine run. Translation host and engine interface
-  built (fake engine in e2e), then the browser Translator engine; then the full download card
-  (owner's option 1). make check and 20 e2e green. Next: "Next steps" 1.
-
-- 2026-12-04 Owner asked to pause Phase 3 and upload the work to GitHub: make check green, history
-  audited (owner-only authorship, no secrets), public repo created, `main` pushed; CI green (20 e2e),
-  Release failed (no token); owner added the token, then chose to disable Release until Phase 7.
-  Owner chose branches and PRs from now on. Next: "Next steps" 1.
-
-- 2026-12-04 (later) Owner checked the download card by hand. Started Bergamot PR 1 per PLAN order
-  (owner: do not ask which step is next). Engine files fetched and verified; the e2e found the
-  missing WASM CSP, fixed with ADR 0029 (accepted by the owner); branch pushed, PR opened. Next: "Next steps" 1.
-
-- 2026-12-04 (night) PRs #1, #2 and #3 merged by the owner (Bergamot engine, model manager,
-  wiring); I delete merged branches. make check, 24 e2e and CI green. Stopped at: owner ended the
-  session before the manual Firefox check of the Bergamot card. Next: "Next steps" 1.
-
 - 2026-12-07 Language detection per PLAN order on `feat/language-detection`: `SourceLanguage`,
   adapter sample and `<track>` load, controller wiring, docs, undeclared-language e2e. make check
   (303 unit) and 25 e2e green. Owner's Firefox run: detection and Bergamot download pass; the
   still checking bar looked frozen, so it now sweeps (`fix/checking-motion`, owner's choice).
   Next: "Next steps" 1.
+
 - 2026-12-07 (later) PRs #4 and #5 merged by the owner, branches deleted. Lookahead pipeline on
   `feat/lookahead-pipeline`: make check (318 unit) and 28 e2e green. Next: "Next steps" 1.
+
 - 2026-12-08 Owner OK'd pushing the lookahead: PR #6 opened. Translation cache per PLAN order on
   `feat/translation-cache` (ADR 0030): make check (336 unit) and 29 e2e green. Owner approved the
   Phase 3 states design (canvas); part 1, pairs and storage in Settings, on `feat/pair-list`;
@@ -112,6 +90,12 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 - 2026-12-09 Owner merged #6-#9, but #7-#9 landed in their stacked bases, not `main`. Rebuilt them
   on `main` as `feat/phase3-finish` (same tree that passed CI); owner OK'd pushing it and opening
   its PR. Owner ended the session with a shutdown. Next: "Next steps" 1.
+
+- 2026-12-10 Owner merged PR #10 (Phase 3 to `main`); deleted the merged and stacked branches.
+  Phase 4 per PLAN order: system speech engine on `feat/speech-engine` (ADR 0031 proposed). Owner
+  installed Speech Dispatcher; audible spike (owner's OK) found Firefox marks its voices not
+  local (fixed) and Chromium needs a switch on Linux. make check green. Owner ended the session with a shutdown before
+  answering on ADR 0031 and the push. Next: "Next steps" 1.
 
 ## ADR index
 
