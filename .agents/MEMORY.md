@@ -32,20 +32,24 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 
 - Phase 3 (translation) merged to `main` on 2026-12-10 (PR #10). Owner's Firefox Cancel check of
   the host download is still open (throttle the network in the inspector).
-- Phase 4 step 1, system speech engine, on `feat/speech-engine`: `SpeechEngine` interface and
-  `SystemSpeechEngine` (ADR 0031, accepted 2026-12-12; real-voice measurements in the ADR), unit
-  tested, not wired yet. PR #13 open, waiting on CI and the owner's merge.
+- Phase 4 step 1, system speech engine (ADR 0031, accepted), merged to `main` on 2026-12-12
+  (PR #13); Dependabot #11 and #12 merged too.
+- Phase 4 step 2, voice picker, on `feat/voice-picker`: settings `mode` (subtitles, dub, both;
+  default both) and `voices` per target language; Settings "Voice and audio" (voice list, variant
+  list, "Test voice", no-voice notice with docs link) and popup Mode + voice (hidden for subtitles
+  only), per the owner's choice of voice + variant (2026-12-12). make check (426 unit) and 34 e2e
+  green. Not pushed. `mode` has no effect on the video until the scheduler lands.
 
 ## Next steps (max 20)
 
-1. Owner merges PR #13; then delete the branch, update `main` and start the voice picker there.
-2. Phase 4 per PLAN order after the engine: voice picker (settings `voice` per target language,
-   "Test voice", popup Voice and Dub/Both mode, per the Phase 1 mockups), scheduler (fit up to
-   1.5x, chaining, stale lines dropped, ADR 0007; duration estimate calibrated from spoken
-   times), ducking (ADR 0006, 15% default, level setting), seek/pause/rate/buffering. Notices:
-   no local voice for the language; "click the video to hear the voice" on `not-allowed`. User
-   docs: voices on Linux (Speech Dispatcher, Chromium `--enable-speech-dispatcher`). Picker must
-   handle hundreds of espeak-ng variants per language.
+1. Owner OKs pushing `feat/voice-picker` and opening its PR; then the scheduler on a new branch
+   from `main` after the merge.
+2. Phase 4 per PLAN order after the picker: scheduler (fit up to 1.5x, chaining, stale lines
+   dropped, ADR 0007; duration estimate calibrated from spoken times; voice id from
+   `settings.voices`, `mode` hides the subtitles for `dub` and mutes for `subtitles`), ducking
+   (ADR 0006, 15% default, level setting in Settings and popup per the mockups),
+   seek/pause/rate/buffering. Notices: no local voice for the language; "click the video to hear
+   the voice" on `not-allowed`. Then the Settings note "The voice speeds up to 1.5x...".
 3. GitHub settings, each with the owner's OK: Pages source "GitHub Actions" (docs.yml), protect
    `main` (squash only, required CI), topics.
 4. Phase 7: re-enable the Release workflow (`gh workflow enable release.yml`); the owner disabled
@@ -96,6 +100,10 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
   installed Speech Dispatcher; audible spike (owner's OK) found Firefox marks its voices not
   local (fixed) and Chromium needs a switch on Linux. make check green. Owner ended the session with a shutdown before
   answering on ADR 0031 and the push. Next: "Next steps" 1.
+
+- 2026-12-12 Owner accepted ADR 0031 and OK'd PR #13; merged #11, #12 (rebased by Dependabot after
+  a lockfile conflict, on the owner's OK) and #13. Voice picker on `feat/voice-picker` (owner
+  chose voice + variant lists). Next: "Next steps" 1.
 
 ## ADR index
 
