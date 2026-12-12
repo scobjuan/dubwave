@@ -22,6 +22,10 @@ export type Notice =
     }
   | { notice: 'unknown' }
   | { notice: 'paused' }
+  /** The browser refused to speak before the viewer interacted with the page (ADR 0031). */
+  | { notice: 'voice-blocked' }
+  /** No local voice for the language, named as it reads mid-sentence. */
+  | { notice: 'no-voice'; language: string }
 
 /** What the card shows (approved mockups `model-download.html` and `translation-states.html`). */
 export type CardState =
@@ -40,6 +44,38 @@ export type CardState =
   | { kind: 'ready' }
   | { kind: 'failed' }
   | ({ kind: 'notice' } & Notice)
+
+/**
+ * Title, text and close button of a notice.
+ * @param notice - the notice
+ * @returns the three texts
+ */
+function noticeTexts(notice: Notice): [string, string, string] {
+  switch (notice.notice) {
+    case 'unavailable':
+      return [
+        t('noticeUnavailableTitle', [notice.from, notice.to]),
+        t('noticeUnavailableText', [notice.source, notice.languages]),
+        t('noticeOk')
+      ]
+    case 'unknown':
+      return [t('noticeUnknownTitle'), t('noticeUnknownText'), t('noticeOk')]
+    case 'paused':
+      return [t('noticePausedTitle'), t('noticePausedText'), t('noticeHide')]
+    case 'voice-blocked':
+      return [
+        t('noticeVoiceBlockedTitle'),
+        t('noticeVoiceBlockedText'),
+        t('noticeOk')
+      ]
+    case 'no-voice':
+      return [
+        t('noticeNoVoiceTitle', notice.language),
+        t('noticeNoVoiceText', notice.language),
+        t('noticeOk')
+      ]
+  }
+}
 
 /** What the card's buttons do. */
 export interface CardActions {
@@ -229,16 +265,7 @@ export class DownloadCard {
         this.live.textContent = t('dlFailed')
         break
       case 'notice': {
-        const [title, text, close] =
-          state.notice === 'unavailable'
-            ? [
-                t('noticeUnavailableTitle', [state.from, state.to]),
-                t('noticeUnavailableText', [state.source, state.languages]),
-                t('noticeOk')
-              ]
-            : state.notice === 'unknown'
-              ? [t('noticeUnknownTitle'), t('noticeUnknownText'), t('noticeOk')]
-              : [t('noticePausedTitle'), t('noticePausedText'), t('noticeHide')]
+        const [title, text, close] = noticeTexts(state)
         set(title, text, '', close)
         this.live.textContent = title
         this.readyTimer = setTimeout(() => {

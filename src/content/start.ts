@@ -5,6 +5,7 @@ import { FRAME_CHANGED } from '@/shared/frame-api'
 import { t } from '@/shared/i18n'
 import { loadSettings, watchSettings } from '@/shared/settings'
 import { hostOf } from '@/shared/sites'
+import { lazySystemSpeechEngine } from '@/speech/system-engine'
 import { askAvailability, translateLines } from '@/translate/client'
 import { downloadByPlan } from '@/translate/download'
 
@@ -65,6 +66,7 @@ export async function startDubwave(win: Window): Promise<Controller | null> {
       },
       detectLanguage: (text) => browser.i18n.detectLanguage(text),
       translateLines,
+      speech: lazySystemSpeechEngine(win),
       // Lets an open popup follow changes made with the button, the shortcut or settings.
       onChange: () => {
         browser.runtime

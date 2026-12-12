@@ -750,5 +750,37 @@
   "modeBoth": {
     "message": "Both",
     "description": "Mode option: translated subtitles and the dubbed voice."
+  },
+  "noticeVoiceBlockedTitle": {
+    "message": "Click the video to hear the voice",
+    "description": "Notice on the video when the browser refuses to speak before the viewer interacts with the page."
+  },
+  "noticeVoiceBlockedText": {
+    "message": "Your browser plays the voice only after you interact with the page. Subtitles keep working.",
+    "description": "Text of the notice shown when the browser refuses to speak."
+  },
+  "noticeNoVoiceTitle": {
+    "message": "No $LANGUAGE$ voice on this device",
+    "description": "Notice on the video when the system has no local voice for the target language.",
+    "placeholders": {
+      "language": {
+        "content": "$1",
+        "example": "Spanish"
+      }
+    }
+  },
+  "noticeNoVoiceText": {
+    "message": "Install a $LANGUAGE$ voice in your system to hear the dub. Subtitles keep working; see Settings, Voice and audio.",
+    "description": "Text of the notice shown when the target language has no local voice.",
+    "placeholders": {
+      "language": {
+        "content": "$1",
+        "example": "Spanish"
+      }
+    }
+  },
+  "voiceSpeedNote": {
+    "message": "The voice speeds up to 1.5x to fit each line. The video never pauses and delay never builds up.",
+    "description": "Note under the voice settings on how the dub keeps in time with the video."
   }
 }

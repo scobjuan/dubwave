@@ -137,6 +137,9 @@ describe('OptionsApp', () => {
     vi.spyOn(picker, 'voiceSample').mockResolvedValue('Hello.')
     const wrapper = await open()
     expect(wrapper.get('#voice').text()).toContain('English voice')
+    expect(wrapper.get('#voice').text()).toContain(
+      'The voice speeds up to 1.5x to fit each line.'
+    )
     await wrapper
       .findAll('#voice select')[1]
       ?.setValue('id:English (America)+Max')

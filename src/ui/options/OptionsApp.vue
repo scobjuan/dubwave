@@ -380,6 +380,7 @@ const changeShortcut = async (): Promise<void> => {
           <p v-else class="dw-muted dw-flush">
             {{ t('voiceNoTarget', targetLanguagesInText(uiLanguage)) }}
           </p>
+          <p class="dw-muted dw-small dw-note">{{ t('voiceSpeedNote') }}</p>
         </section>
 
         <section
@@ -763,6 +764,10 @@ const changeShortcut = async (): Promise<void> => {
 
 .dw-flush {
   margin: 0;
+}
+
+.dw-note {
+  margin: var(--dw-space-4) 0 0;
 }
 
 .dw-muted {

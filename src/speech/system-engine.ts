@@ -247,3 +247,14 @@ export function systemSpeechEngine(win: Window): SystemSpeechEngine | null {
     }
   })
 }
+
+/**
+ * The system engine of a window, created on first use: a page can define `speechSynthesis`
+ * late, and frames that never dub never create one.
+ * @param win - the window of the video's frame
+ * @returns a function that gives the same engine, or null, on every call
+ */
+export function lazySystemSpeechEngine(win: Window): () => SpeechEngine | null {
+  let engine: SpeechEngine | null | undefined
+  return () => (engine ??= systemSpeechEngine(win))
+}
