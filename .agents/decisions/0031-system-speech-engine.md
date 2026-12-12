@@ -1,7 +1,7 @@
 ---
 id: 0031
 title: System voices speak in the content script, on-device voices only
-status: proposed
+status: accepted
 date: 2026-12-10
 ---
 

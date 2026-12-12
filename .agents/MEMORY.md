@@ -1,6 +1,6 @@
 # Project memory (max 250 lines, prune every session)
 
-Updated: 2026-12-10 | Version: 0.0.0 (unreleased) | Phase: 4 in progress (speech engine)
+Updated: 2026-12-12 | Version: 0.0.0 (unreleased) | Phase: 4 in progress (speech engine)
 
 Live state for the next session. Keep it short and current; git keeps the history.
 Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.md`.
@@ -33,12 +33,12 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 - Phase 3 (translation) merged to `main` on 2026-12-10 (PR #10). Owner's Firefox Cancel check of
   the host download is still open (throttle the network in the inspector).
 - Phase 4 step 1, system speech engine, on `feat/speech-engine`: `SpeechEngine` interface and
-  `SystemSpeechEngine` (ADR 0031, proposed; real-voice spike done 2026-12-10, results in the
-  ADR), unit tested, not wired yet. Not pushed.
+  `SystemSpeechEngine` (ADR 0031, accepted 2026-12-12; real-voice measurements in the ADR), unit
+  tested, not wired yet. PR #13 open, waiting on CI and the owner's merge.
 
 ## Next steps (max 20)
 
-1. Owner accepts ADR 0031 and OKs pushing `feat/speech-engine` and opening its PR.
+1. Owner merges PR #13; then delete the branch, update `main` and start the voice picker there.
 2. Phase 4 per PLAN order after the engine: voice picker (settings `voice` per target language,
    "Test voice", popup Voice and Dub/Both mode, per the Phase 1 mockups), scheduler (fit up to
    1.5x, chaining, stale lines dropped, ADR 0007; duration estimate calibrated from spoken
