@@ -180,6 +180,14 @@ describe('SystemSpeechEngine.voices', () => {
     expect(synth.listening).toBe(0)
   })
 
+  it('waits for Speech Dispatcher, which lists its voices after about 3 s in Chromium', async () => {
+    const { synth, engine } = setup([])
+    const pending = engine.voices('es')
+    await vi.advanceTimersByTimeAsync(3000)
+    synth.fireVoicesChanged(VOICES)
+    expect((await pending).length).toBe(2)
+  })
+
   it('gives up waiting when the system has no voices', async () => {
     const { synth, engine } = setup([])
     const pending = engine.voices('es')

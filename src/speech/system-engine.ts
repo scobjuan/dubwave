@@ -47,8 +47,12 @@ export interface SystemSpeechDeps {
   clearTimeout: (id: number) => void
 }
 
-/** Longest wait for the first voice list: Chromium fills it after `voiceschanged`. */
-export const VOICES_WAIT_MS = 2000
+/**
+ * Longest wait for the first voice list: Chromium fills it after `voiceschanged`, and with Speech
+ * Dispatcher on Linux that came 2.3 to 3 s after the page loaded (ADR 0032). The wait ends as soon
+ * as the list arrives; only a system without voices waits it out.
+ */
+export const VOICES_WAIT_MS = 10_000
 
 /** Watchdog base: a line with no end event by then is given up as `failed`. */
 export const WATCHDOG_BASE_MS = 4000
