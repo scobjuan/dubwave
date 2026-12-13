@@ -37,14 +37,14 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
   dub passed on 2026-12-12.
 - Phase 4 step 4, ducking (ADR 0006), on `feat/ducking`: `Ducking` driven by the scheduler,
   setting `duckLevel` (15% default, 0 mutes), sliders in Settings and popup per the mockups, docs,
-  README status. Not pushed.
+  README status. Not pushed. Owner's manual run of the dub and ducking passed in Chromium and
+  Firefox on 2026-12-12 (Firefox in a prepared profile, KNOWLEDGE.md).
 
 ## Next steps (max 20)
 
 1. Owner OKs pushing `feat/ducking` and opening its PR; owner's answer on ADR 0032 (proposed;
    explain plainly in Spanish when asking).
-2. After the merge Phase 4 is complete per PLAN: owner's Firefox manual check of the dub and
-   ducking (`make run-firefox`, `make fixtures`, `player.html`), then Phase 5 (site adapters:
+2. After the merge Phase 4 is complete per PLAN, then Phase 5 (site adapters:
    YouTube, Vimeo, Coursera, Udemy with fixtures; YouTube volume reset spike for ducking).
 3. GitHub settings, each with the owner's OK: Pages source "GitHub Actions" (docs.yml), protect
    `main` (squash only, required CI), topics.
