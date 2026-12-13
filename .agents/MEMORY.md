@@ -33,17 +33,16 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 - Phase 3 (translation) merged to `main` on 2026-12-10 (PR #10). Owner's Firefox Cancel check of
   the host download is still open (throttle the network in the inspector).
 - Phase 4 steps 1-3 merged to `main` on 2026-12-12: speech engine (ADR 0031), voice picker,
-  dub scheduler (ADR 0032, still proposed; PRs #13, #14, #15). Owner's Chromium manual run of the
+  dub scheduler (ADR 0032, accepted by the owner on 2026-12-12; PRs #13, #14, #15). Owner's Chromium manual run of the
   dub passed on 2026-12-12.
 - Phase 4 step 4, ducking (ADR 0006), on `feat/ducking`: `Ducking` driven by the scheduler,
   setting `duckLevel` (15% default, 0 mutes), sliders in Settings and popup per the mockups, docs,
-  README status. Not pushed. Owner's manual run of the dub and ducking passed in Chromium and
+  README status. Owner OK'd pushing it and opening its PR on 2026-12-12. Owner's manual run of the dub and ducking passed in Chromium and
   Firefox on 2026-12-12 (Firefox in a prepared profile, KNOWLEDGE.md).
 
 ## Next steps (max 20)
 
-1. Owner OKs pushing `feat/ducking` and opening its PR; owner's answer on ADR 0032 (proposed;
-   explain plainly in Spanish when asking).
+1. Owner merges the `feat/ducking` PR (CI green first); then delete the branch and update `main`.
 2. After the merge Phase 4 is complete per PLAN, then Phase 5 (site adapters:
    YouTube, Vimeo, Coursera, Udemy with fixtures; YouTube volume reset spike for ducking).
 3. GitHub settings, each with the owner's OK: Pages source "GitHub Actions" (docs.yml), protect
@@ -101,7 +100,8 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
   a lockfile conflict, on the owner's OK) and #13. Voice picker on `feat/voice-picker` (owner
   chose voice + variant lists). Owner merged #14; dub scheduler on `feat/dub-scheduler`
   (ADR 0032 proposed). Owner tested the dub in a Chromium I prepared, merged #15; ducking on
-  `feat/ducking`. Next: "Next steps" 1.
+  `feat/ducking`. Owner's manual runs passed in Chromium and Firefox; owner accepted ADR 0032 and
+  OK'd pushing `feat/ducking` with its PR. Next: "Next steps" 1.
 
 ## ADR index
 
