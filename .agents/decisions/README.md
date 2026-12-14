@@ -36,3 +36,4 @@ One decision per file. Never edit an accepted ADR to change its decision: write 
 | [0030](0030-translation-cache.md)                      | Translation cache in the host, keyed by a hash of pair and text         | accepted           |
 | [0031](0031-system-speech-engine.md)                   | System voices speak in the content script, on-device voices only        | accepted           |
 | [0032](0032-dub-scheduler.md)                          | Dub scheduler timing, late lines, calibration and mode                  | accepted           |
+| [0033](0033-site-adapters-and-youtube.md)              | Site adapter registry and YouTube subtitles from the player's requests  | proposed           |

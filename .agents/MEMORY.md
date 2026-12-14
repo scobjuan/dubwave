@@ -1,6 +1,6 @@
 # Project memory (max 250 lines, prune every session)
 
-Updated: 2026-12-12 | Version: 0.0.0 (unreleased) | Phase: 4 in progress (speech engine)
+Updated: 2026-12-14 | Version: 0.0.0 (unreleased) | Phase: 5 in progress (site adapters)
 
 Live state for the next session. Keep it short and current; git keeps the history.
 Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.md`.
@@ -32,25 +32,29 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 
 - Phase 3 (translation) merged to `main` on 2026-12-10 (PR #10). Owner's Firefox Cancel check of
   the host download is still open (throttle the network in the inspector).
-- Phase 4 steps 1-3 merged to `main` on 2026-12-12: speech engine (ADR 0031), voice picker,
-  dub scheduler (ADR 0032, accepted by the owner on 2026-12-12; PRs #13, #14, #15). Owner's Chromium manual run of the
-  dub passed on 2026-12-12.
-- Phase 4 step 4, ducking (ADR 0006), on `feat/ducking`: `Ducking` driven by the scheduler,
-  setting `duckLevel` (15% default, 0 mutes), sliders in Settings and popup per the mockups, docs,
-  README status. Owner OK'd pushing it and opening its PR on 2026-12-12. Owner's manual run of the dub and ducking passed in Chromium and
-  Firefox on 2026-12-12 (Firefox in a prepared profile, KNOWLEDGE.md).
+- Phase 4 (dubbing) complete: speech engine, voice picker, scheduler and ducking merged to `main`
+  by 2026-12-14 (PRs #13-#16); owner's manual runs passed in Chromium and Firefox.
+- Phase 5 step 1, YouTube, on `feat/youtube-adapter`: ADR 0033 proposed (registry, subtitles from
+  the player's own json3 request through a main-world script, captions turned on through the
+  player API, volume hook if the player resets the volume). Done: `SubtitleSource` interface and
+  registry (`createSource`), controller wired, make check green. Not pushed.
 
 ## Next steps (max 20)
 
-1. Owner merges the `feat/ducking` PR (CI green first); then delete the branch and update `main`.
-2. After the merge Phase 4 is complete per PLAN, then Phase 5 (site adapters:
-   YouTube, Vimeo, Coursera, Udemy with fixtures; YouTube volume reset spike for ducking).
-3. GitHub settings, each with the owner's OK: Pages source "GitHub Actions" (docs.yml), protect
+1. YouTube adapter per ADR 0033: main-world interception script and its `world: 'MAIN'`
+   registration (background + activeTab injection), `json3` parser (manual and automatic
+   captions), `YoutubeSource` with navigation handling and hidden native captions, fixture page
+   `e2e/site/youtube/` with a stub player and a written payload, e2e spec, docs
+   (`supported-sites.md`, manual checklist).
+2. Owner's manual run on real YouTube: captions read, dub, and whether the player puts the volume
+   back while ducking (ADR 0033 point 6); then the owner decides on ADR 0033 and the push.
+3. Then Vimeo, Coursera, Udemy (Phase 5 order).
+4. GitHub settings, each with the owner's OK: Pages source "GitHub Actions" (docs.yml), protect
    `main` (squash only, required CI), topics.
-4. Phase 7: re-enable the Release workflow (`gh workflow enable release.yml`); the owner disabled
+5. Phase 7: re-enable the Release workflow (`gh workflow enable release.yml`); the owner disabled
    it on 2026-12-04 so no 0.1.0 release PR opens early. `RELEASE_PLEASE_TOKEN` is already set
    (owner's fine-grained token, check its expiry). Onboarding offers "Allow on all sites" (ADR 0021).
-5. Spikes still open: Firefox e2e with Playwright, YouTube volume reset (Phase 4/5).
+6. Spike still open: Firefox e2e with Playwright.
 
 ## Blockers and waiting on owner (max 10)
 
@@ -102,6 +106,10 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
   (ADR 0032 proposed). Owner tested the dub in a Chromium I prepared, merged #15; ducking on
   `feat/ducking`. Owner's manual runs passed in Chromium and Firefox; owner accepted ADR 0032 and
   OK'd pushing `feat/ducking` with its PR. Next: "Next steps" 1.
+
+- 2026-12-14 Owner merged #16 (ducking); branch deleted, `main` updated over HTTPS. Phase 5 per
+  PLAN order: YouTube spike (player's timedtext needs `pot`), ADR 0033 proposed, adapter registry
+  on `feat/youtube-adapter`. Next: "Next steps" 1.
 
 ## ADR index
 
