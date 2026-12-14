@@ -74,7 +74,9 @@ A spike on 2026-12-14 (headless Chromium 157, public video) found:
 ## Consequences
 
 - YouTube captions work only after the player has requested them, which happens a moment after
-  Dubwave turns on.
+  Dubwave turns on. If the page script arrives after the player already downloaded the captions
+  (captions on before an `activeTab` injection), the viewer turns them off and on once; the
+  documentation says so.
 - A change in YouTube's timedtext path or `json3` format breaks the adapter. The fixture and the
   manual release checklist catch that.
 - The `world: 'MAIN'` registration is the first page-context code. Netflix, Prime Video and

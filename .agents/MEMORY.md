@@ -34,20 +34,20 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
   the host download is still open (throttle the network in the inspector).
 - Phase 4 (dubbing) complete: speech engine, voice picker, scheduler and ducking merged to `main`
   by 2026-12-14 (PRs #13-#16); owner's manual runs passed in Chromium and Firefox.
-- Phase 5 step 1, YouTube, on `feat/youtube-adapter`: ADR 0033 proposed (registry, subtitles from
-  the player's own json3 request through a main-world script, captions turned on through the
-  player API, volume hook if the player resets the volume). Done: `SubtitleSource` interface and
-  registry (`createSource`), controller wired, make check green. Not pushed.
+- Phase 5 step 1, YouTube, on `feat/youtube-adapter` (not pushed): ADR 0033 proposed; adapter
+  registry; YouTube page script (main world, json3 from the player's own requests, captions on and
+  off through the player API, navigation), `YoutubeSource`, page script registration and
+  `activeTab` injection, YouTube-like fixture and e2e spec, docs and manual checklist. make check
+  green (505 unit); full e2e green except the host-download checking specs, which also fail on
+  `main` under load (load average about 5 on 2026-12-14).
 
 ## Next steps (max 20)
 
-1. YouTube adapter per ADR 0033: main-world interception script and its `world: 'MAIN'`
-   registration (background + activeTab injection), `json3` parser (manual and automatic
-   captions), `YoutubeSource` with navigation handling and hidden native captions, fixture page
-   `e2e/site/youtube/` with a stub player and a written payload, e2e spec, docs
-   (`supported-sites.md`, manual checklist).
-2. Owner's manual run on real YouTube: captions read, dub, and whether the player puts the volume
-   back while ducking (ADR 0033 point 6); then the owner decides on ADR 0033 and the push.
+1. Owner's manual run on real YouTube with the production build: captions read and hidden,
+   automatic captions, next video, dub, and whether the player puts the volume back while
+   ducking (ADR 0033 point 6; if it does, add the `volumechange` re-apply). Then the owner decides
+   on ADR 0033 and the push of `feat/youtube-adapter`.
+2. Rerun the host-download specs on a quiet machine before the push.
 3. Then Vimeo, Coursera, Udemy (Phase 5 order).
 4. GitHub settings, each with the owner's OK: Pages source "GitHub Actions" (docs.yml), protect
    `main` (squash only, required CI), topics.
@@ -109,7 +109,7 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 
 - 2026-12-14 Owner merged #16 (ducking); branch deleted, `main` updated over HTTPS. Phase 5 per
   PLAN order: YouTube spike (player's timedtext needs `pot`), ADR 0033 proposed, adapter registry
-  on `feat/youtube-adapter`. Next: "Next steps" 1.
+  and the YouTube adapter on `feat/youtube-adapter`. Next: "Next steps" 1.
 
 ## ADR index
 
