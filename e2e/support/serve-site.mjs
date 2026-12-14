@@ -19,8 +19,12 @@ createServer((request, response) => {
   let path = decodeURIComponent(url.pathname)
   // YouTube-like timed text route of the YouTube fixture (e2e/site/youtube/).
   if (path === '/api/timedtext') {
+    const video = url.searchParams.get('v') ?? ''
     const lang = url.searchParams.get('lang') ?? ''
-    path = /^[a-z]{2}$/.test(lang) ? `/youtube/timedtext.${lang}.json` : '/none'
+    path =
+      /^[a-z0-9]+$/.test(video) && /^[a-z]{2}$/.test(lang)
+        ? `/youtube/timedtext.${video}.${lang}.json`
+        : '/none'
   }
   const file = normalize(join(ROOT, path === '/' ? 'index.html' : path))
   if (!file.startsWith(ROOT) || !existsSync(file) || !statSync(file).isFile()) {

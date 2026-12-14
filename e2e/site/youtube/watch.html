@@ -60,6 +60,7 @@
         { languageCode: 'en', kind: 'asr' },
         { languageCode: 'en', vssId: '.en' }
       ]
+      let videoId = 'fixture01'
       let moduleLoaded = false
       let track = {}
       let events = []
@@ -80,7 +81,7 @@
 
       const load = async (chosen) => {
         const query = new URLSearchParams({
-          v: 'fixture01',
+          v: videoId,
           lang: chosen.languageCode,
           fmt: 'json3',
           pot: 'fixture-token',
@@ -111,7 +112,19 @@
         draw()
         if (value.languageCode) void load(value)
       }
-      player.getVideoData = () => ({ video_id: 'fixture01' })
+      player.getVideoData = () => ({ video_id: videoId })
+      // Moves to the next video the way YouTube does: the navigation event comes first, and the
+      // player reports the new video only when it loads it, keeping the captions track on.
+      window.fixtureNext = () => {
+        document.dispatchEvent(new Event('yt-navigate-finish'))
+        setTimeout(() => {
+          videoId = 'fixture02'
+          events = []
+          draw()
+          video.src = '/sync.webm?video=fixture02'
+          if (track.languageCode) void load(track)
+        }, 300)
+      }
       player.getPlayerResponse = () => ({
         captions: {
           playerCaptionsTracklistRenderer: { captionTracks: tracks }

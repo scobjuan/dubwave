@@ -44,6 +44,9 @@ export const KEPT_PAYLOADS = 6
 
 const HOOKED = Symbol.for('dubwave.youtube.page')
 
+/** Media events (captured on the document) after which the player may hold another video. */
+export const SYNC_EVENTS = ['loadedmetadata', 'playing'] as const
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null
 
@@ -152,6 +155,8 @@ export function preferredTrack(
 /** State of the page script in one page. */
 class PageScript {
   private enabled = false
+  /** Video the player had at the last sync. */
+  private current: string | null = null
   /** Whether the script turned the captions on, so it turns them off again. */
   private turnedOn = false
   private attempt: number | null = null
@@ -167,11 +172,16 @@ class PageScript {
         this.onMessage(event)
       })
     })
-    this.win.document.addEventListener('yt-navigate-finish', () => {
+    // The player reports the new video only once it loads it: `yt-navigate-finish` can come
+    // first, so every new media load syncs again (media events do not bubble: capture them).
+    const sync = (): void => {
       this.safely(() => {
-        this.onNavigate()
+        this.sync(false)
       })
-    })
+    }
+    this.win.document.addEventListener('yt-navigate-finish', sync)
+    for (const type of SYNC_EVENTS)
+      this.win.document.addEventListener(type, sync, true)
   }
 
   private safely(run: () => void): void {
@@ -206,12 +216,24 @@ class PageScript {
 
   private enable(): void {
     this.enabled = true
+    this.sync(true)
+  }
+
+  /**
+   * Tells the extension which video the player has and resends what is kept for it. A new video
+   * also gets its captions turned on.
+   * @param force - turn the captions on even when the video did not change
+   */
+  private sync(force: boolean): void {
     const videoId = this.videoId()
+    const changed = videoId !== this.current
+    this.current = videoId
+    if (!this.enabled) return
     this.post({ tag: PAGE_TAG, kind: 'video', videoId })
     for (const message of this.kept.values())
       if (message.kind === 'captions' && message.videoId === videoId)
         this.post(message)
-    this.startCaptions()
+    if (changed || force) this.startCaptions()
   }
 
   private disable(): void {
@@ -222,12 +244,6 @@ class PageScript {
     const player = this.player()
     player?.setOption?.('captions', 'track', {})
     player?.unloadModule?.('captions')
-  }
-
-  private onNavigate(): void {
-    if (!this.enabled) return
-    this.post({ tag: PAGE_TAG, kind: 'video', videoId: this.videoId() })
-    this.startCaptions()
   }
 
   /** Turns the captions on, retrying while the player or its track list is still loading. */
@@ -278,7 +294,11 @@ class PageScript {
       if (oldest === undefined) break
       this.kept.delete(oldest)
     }
-    if (this.enabled) this.post(message)
+    if (!this.enabled) return
+    // A payload of another video: the player has probably moved on, so sync first; a payload the
+    // player does not report as current waits in `kept` for the next sync.
+    if (origin.videoId !== this.current) this.sync(false)
+    else this.post(message)
   }
 
   private hookFetch(): void {

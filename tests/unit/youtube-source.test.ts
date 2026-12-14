@@ -156,6 +156,27 @@ describe('YoutubeSource', () => {
     expect(source.upcoming(0, 10)).toEqual([])
   })
 
+  it('drops the lines as soon as the player empties the video, and takes them back', () => {
+    const { source, updates, captions, at, video } = setup()
+    source.start()
+    captions()
+    at(1.5)
+    const track = updates.at(-1)?.track
+    const count = updates.length
+    // The page script resends what it keeps: the same payload is the same track.
+    captions()
+    expect(updates).toHaveLength(count)
+    video.dispatchEvent(new Event('emptied'))
+    expect(updates.at(-1)).toEqual(
+      expect.objectContaining({ text: '', track: null })
+    )
+    video.dispatchEvent(new Event('emptied'))
+    expect(updates).toHaveLength(count + 1)
+    captions()
+    expect(updates.at(-1)?.track).not.toBe(track)
+    expect(updates.at(-1)?.text).toBe('Hello')
+  })
+
   it('a video message without a track change emits nothing', () => {
     const { source, updates, videoChange } = setup()
     source.start()

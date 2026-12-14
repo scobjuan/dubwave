@@ -21,6 +21,7 @@ interface Track {
   id: object
   videoId: string
   lang: string
+  body: string
   cues: Cue[]
 }
 
@@ -48,6 +49,12 @@ export class YoutubeSource implements SubtitleSource {
   private readonly onTime = (): void => {
     this.emit(false)
   }
+  /** The player loads another video into the element: the old lines must go at once. */
+  private readonly onEmptied = (): void => {
+    if (!this.track) return
+    this.track = null
+    this.emit(true)
+  }
 
   /**
    * @param video - the player's video element
@@ -70,6 +77,7 @@ export class YoutubeSource implements SubtitleSource {
     this.win.addEventListener('message', this.onMessage)
     for (const type of TIME_EVENTS)
       this.video.addEventListener(type, this.onTime)
+    this.video.addEventListener('emptied', this.onEmptied)
     const doc = this.video.ownerDocument
     this.style = doc.createElement('style')
     this.style.textContent = HIDE_CAPTIONS
@@ -83,6 +91,7 @@ export class YoutubeSource implements SubtitleSource {
     this.win.removeEventListener('message', this.onMessage)
     for (const type of TIME_EVENTS)
       this.video.removeEventListener(type, this.onTime)
+    this.video.removeEventListener('emptied', this.onEmptied)
     this.style?.remove()
     this.style = null
     this.send('disable')
@@ -130,6 +139,14 @@ export class YoutubeSource implements SubtitleSource {
       return
     }
     if (this.videoId !== null && message.videoId !== this.videoId) return
+    const current = this.track
+    // The page script resends what it keeps on every sync: the same payload is the same track.
+    if (
+      current?.videoId === message.videoId &&
+      current.lang === message.lang &&
+      current.body === message.body
+    )
+      return
     const cues = parseJson3(message.body, message.lang)
     if (!cues) return
     this.videoId = message.videoId
@@ -137,6 +154,7 @@ export class YoutubeSource implements SubtitleSource {
       id: {},
       videoId: message.videoId,
       lang: message.lang,
+      body: message.body,
       cues
     }
     this.emit(true)

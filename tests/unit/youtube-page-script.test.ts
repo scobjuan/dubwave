@@ -411,6 +411,43 @@ describe('installPageScript', () => {
     })
   })
 
+  it('syncs when the player loads another video after the navigation event', async () => {
+    const setup = fakePage()
+    installPageScript(setup.page)
+    setup.enable()
+    const player = setup.player()
+    // YouTube fires the navigation first, while the player still reports the old video.
+    setup.doc.dispatchEvent(new Event('yt-navigate-finish'))
+    if (player) player.videoId = 'next'
+    setup.posted.length = 0
+    // A payload of another video makes it look again: the player reports 'next' now. The payload
+    // itself is not the player's video, so it waits.
+    await setup.page.fetch(timedtext('later'))
+    await flush()
+    expect(setup.posted).toEqual([
+      { tag: PAGE_TAG, kind: 'video', videoId: 'next' }
+    ])
+    await setup.page.fetch(timedtext('next'))
+    await flush()
+    expect(setup.posted.at(-1)).toEqual(
+      expect.objectContaining({ kind: 'captions', videoId: 'next' })
+    )
+    setup.posted.length = 0
+    if (player) player.videoId = 'later'
+    setup.doc.dispatchEvent(new Event('loadedmetadata'))
+    expect(setup.posted).toEqual([
+      { tag: PAGE_TAG, kind: 'video', videoId: 'later' },
+      expect.objectContaining({ kind: 'captions', videoId: 'later' })
+    ])
+    // The same video again (an ad ended, playback resumed): resent, captions left alone.
+    const calls = player?.setOption.mock.calls.length
+    setup.doc.dispatchEvent(new Event('playing'))
+    expect(setup.posted.at(-1)).toEqual(
+      expect.objectContaining({ kind: 'captions', videoId: 'later' })
+    )
+    expect(player?.setOption.mock.calls.length).toBe(calls)
+  })
+
   it('ignores forged or foreign messages and never throws into the page', () => {
     const setup = fakePage()
     installPageScript(setup.page)

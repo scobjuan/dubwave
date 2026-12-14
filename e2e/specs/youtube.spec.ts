@@ -80,3 +80,26 @@ test('translates the YouTube lines ahead of playback', async ({
     'Two: it came from the timed text payload.'
   )
 })
+
+test('moves to the lines of the next video', async ({ page }) => {
+  await page.getByRole('button', { name: 'Dubwave subtitles' }).click()
+  await seek(page, 1)
+  await expect(page.locator('.dw-subs__line')).toHaveText(
+    'One: the YouTube-like player sent this line.'
+  )
+  await page.evaluate(() => {
+    ;(window as unknown as { fixtureNext: () => void }).fixtureNext()
+  })
+  await page.waitForFunction(
+    () => document.querySelector('video')?.src.includes('fixture02') === true
+  )
+  await page.waitForFunction(
+    () => (document.querySelector('video')?.readyState ?? 0) >= 1
+  )
+  await seek(page, 1)
+  await expect(page.locator('.dw-subs__line')).toHaveText(
+    'Next video one: these lines belong to the second video.'
+  )
+  await seek(page, 16)
+  await expect(page.locator('.dw-subs__line')).toHaveText('')
+})
