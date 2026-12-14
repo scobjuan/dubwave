@@ -6,16 +6,7 @@ import {
 } from '@/shared/cue'
 import { isOwnTrack } from '@/shared/own-tracks'
 
-/**
- * What a subtitle source reports: the cues active now and their text, the language the track
- * declares and the track itself (an identity only: it changes when the source switches tracks).
- */
-export interface SubtitleUpdate {
-  text: string
-  cues: Cue[]
-  lang: string | null
-  track: object | null
-}
+import type { SubtitleSource, UpdateFn } from './source'
 
 const SUBTITLE_KINDS = new Set(['subtitles', 'captions'])
 
@@ -49,7 +40,7 @@ const toCue = (item: TextTrackCue, track: TextTrack): Cue => {
  * (ADR 0009). It hides the native rendering of the chosen track (ADR 0008) and reports the active
  * cue text; `stop()` restores the track modes the page had.
  */
-export class TextTrackSource {
+export class TextTrackSource implements SubtitleSource {
   private track: TextTrack | null = null
   private readonly savedModes = new Map<TextTrack, TextTrackMode>()
   private readonly onCueChange = (): void => {
@@ -70,7 +61,7 @@ export class TextTrackSource {
    */
   constructor(
     private readonly video: HTMLVideoElement,
-    private readonly onUpdate: (update: SubtitleUpdate) => void
+    private readonly onUpdate: UpdateFn
   ) {}
 
   /** True when the video has at least one subtitle or caption track. */

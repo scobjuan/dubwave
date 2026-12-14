@@ -1,4 +1,5 @@
-import { TextTrackSource } from '@/adapters/text-track-source'
+import { createSource } from '@/adapters/registry'
+import type { SubtitleSource } from '@/adapters/source'
 import { VideoFinder } from '@/detect/video-finder'
 import { Ducking } from '@/dub/ducking'
 import {
@@ -69,7 +70,7 @@ const lineKey = (cue: Cue): string =>
 /** One video with its layer, subtitle source, download offer, translation lookahead and dub. */
 class VideoSession {
   readonly layer: Layer
-  private readonly source: TextTrackSource
+  private readonly source: SubtitleSource
   private readonly offer: DownloadOffer
   private readonly notices: Notices
   private readonly language: SourceLanguage
@@ -160,7 +161,7 @@ class VideoSession {
     this.language = new SourceLanguage(deps.detect, () => {
       this.refreshPair()
     })
-    this.source = new TextTrackSource(video, ({ cues, lang, track }) => {
+    this.source = createSource(video, ({ cues, lang, track }) => {
       this.cues = cues
       if (track !== this.track) {
         this.track = track
