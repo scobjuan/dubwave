@@ -39,11 +39,13 @@ A spike on 2026-12-14 (headless Chromium 157, public video) found:
    `window.postMessage`. The isolated world validates every message (shape, sizes, known fields
    only). A forged message can only change the subtitles of the page that forged it.
 3. **Turning captions on.** While Dubwave is on, the main-world script turns the player's
-   captions on if they are off, which makes the player send the request:
-   `setOption('captions', 'track', ...)` with the track the viewer chose, else the first track a
-   person wrote, else the automatic one. The adapter hides YouTube's caption window with a style
-   rule in the page while it reads, and on `stop()` it restores the captions state and removes
-   the rule.
+   captions on if they are off, which makes the player send the request. It picks the track in
+   the language spoken in the video: the automatic captions exist only in that language, and
+   otherwise the player's default caption track names it. A track a person wrote in that
+   language comes first, then the automatic one. (Videos such as TED talks list dozens of
+   translations, and the first one is often not the spoken language.) The adapter hides
+   YouTube's caption window with a style rule in the page while it reads, and on `stop()` it
+   restores the captions state and removes the rule.
 4. **Navigation.** YouTube reuses the same `<video>` across videos. The main-world script reports
    the current video id (player API, on `yt-navigate-finish`), and the adapter drops cues of
    another video id and emits a new track identity, so language detection and the lookahead
