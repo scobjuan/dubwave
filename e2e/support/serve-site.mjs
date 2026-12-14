@@ -10,13 +10,18 @@ const TYPES = {
   '.vtt': 'text/vtt; charset=utf-8',
   '.webm': 'video/webm',
   '.css': 'text/css; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8'
+  '.js': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8'
 }
 
 createServer((request, response) => {
-  const path = decodeURIComponent(
-    new URL(request.url ?? '/', 'http://x').pathname
-  )
+  const url = new URL(request.url ?? '/', 'http://x')
+  let path = decodeURIComponent(url.pathname)
+  // YouTube-like timed text route of the YouTube fixture (e2e/site/youtube/).
+  if (path === '/api/timedtext') {
+    const lang = url.searchParams.get('lang') ?? ''
+    path = /^[a-z]{2}$/.test(lang) ? `/youtube/timedtext.${lang}.json` : '/none'
+  }
   const file = normalize(join(ROOT, path === '/' ? 'index.html' : path))
   if (!file.startsWith(ROOT) || !existsSync(file) || !statSync(file).isFile()) {
     response.writeHead(404).end('Not found')

@@ -26,6 +26,24 @@ are recorded in `.agents/decisions/`.
   and a light one that Firefox shows on dark toolbars (`action.theme_icons`, ADR 0026).
 - Approved mockups live in `docs/design/` (see its README).
 
+## Site adapters
+
+Each video gets its subtitle source from the adapter registry (`src/adapters/registry.ts`,
+ADR 0033). The first site adapter whose `matches(video, url)` accepts the video builds the
+source. Otherwise the generic `TextTrackSource` reads the HTML5 text tracks. Every source
+implements `SubtitleSource` (`src/adapters/source.ts`). Hostnames and selectors stay in the
+adapters.
+
+The YouTube adapter (`src/adapters/youtube/`) never requests captions itself: YouTube's timed
+text needs a token that only the player computes. Its page script (`youtube-page.js`) runs in the
+page's world. It keeps a copy of the `json3` timed text the player downloads and turns the
+player's captions on and off when the extension asks. It forwards the timed text with
+`window.postMessage`. The isolated world validates each message (`protocol.ts`), reads it
+(`json3.ts`) and follows the video time. The background registers page scripts only for the
+granted sites they serve (`src/adapters/page-scripts.ts`), and the popup and shortcut inject them
+along with the content script. The e2e fixture `e2e/site/youtube/watch.html` stands in for the
+player.
+
 ## Translation host
 
 Translation runs in one place per browser (ADR 0027): content scripts and extension pages send

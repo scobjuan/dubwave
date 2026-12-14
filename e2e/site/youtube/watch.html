@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>YouTube-like player fixture</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        margin: 1rem;
+      }
+
+      #movie_player {
+        position: relative;
+        width: min(100%, 640px);
+        background: #000;
+      }
+
+      #movie_player video {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+
+      .ytp-caption-window-container {
+        position: absolute;
+        inset: auto 0 3rem;
+        text-align: center;
+        pointer-events: none;
+      }
+
+      .ytp-caption-segment {
+        background: rgb(8 8 8 / 75%);
+        color: #fff;
+        font-size: 1.25rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>YouTube-like player</h1>
+      <p>
+        A stand-in for the YouTube player (ADR 0033): the same element id, the
+        player methods Dubwave calls, and a timed text request with a token, as
+        the real player sends. The captions are written for the tests.
+      </p>
+      <div id="movie_player">
+        <video src="/sync.webm" controls preload="auto" playsinline></video>
+        <div class="ytp-caption-window-container" aria-hidden="true">
+          <span class="ytp-caption-segment"></span>
+        </div>
+      </div>
+    </main>
+    <script>
+      // Stub of the YouTube player API: captions load through a json3 request with a token.
+      const player = document.getElementById('movie_player')
+      const video = player.querySelector('video')
+      const segment = player.querySelector('.ytp-caption-segment')
+      const tracks = [
+        { languageCode: 'en', kind: 'asr' },
+        { languageCode: 'en', vssId: '.en' }
+      ]
+      let moduleLoaded = false
+      let track = {}
+      let events = []
+
+      const draw = () => {
+        const now = video.currentTime * 1000
+        const event = events.find(
+          (item) =>
+            item.segs &&
+            !item.aAppend &&
+            item.tStartMs <= now &&
+            now < item.tStartMs + item.dDurationMs
+        )
+        segment.textContent = event
+          ? event.segs.map((seg) => seg.utf8).join('')
+          : ''
+      }
+
+      const load = async (chosen) => {
+        const query = new URLSearchParams({
+          v: 'fixture01',
+          lang: chosen.languageCode,
+          fmt: 'json3',
+          pot: 'fixture-token',
+          c: 'WEB'
+        })
+        if (chosen.kind) query.set('kind', chosen.kind)
+        const response = await fetch(`/api/timedtext?${query}`)
+        events = (await response.json()).events
+        draw()
+      }
+
+      player.loadModule = (name) => {
+        if (name === 'captions') moduleLoaded = true
+      }
+      player.unloadModule = (name) => {
+        if (name === 'captions') moduleLoaded = false
+      }
+      player.getOption = (module, option) => {
+        if (module !== 'captions') return undefined
+        if (option === 'tracklist') return moduleLoaded ? tracks : []
+        if (option === 'track') return track
+        return undefined
+      }
+      player.setOption = (module, option, value) => {
+        if (module !== 'captions' || option !== 'track') return
+        track = value
+        events = []
+        draw()
+        if (value.languageCode) void load(value)
+      }
+      player.getVideoData = () => ({ video_id: 'fixture01' })
+      player.getPlayerResponse = () => ({
+        captions: {
+          playerCaptionsTracklistRenderer: { captionTracks: tracks }
+        }
+      })
+      video.addEventListener('timeupdate', draw)
+      video.addEventListener('seeked', draw)
+    </script>
+  </body>
+</html>

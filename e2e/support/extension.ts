@@ -33,7 +33,7 @@ export const SITE = 'http://127.0.0.1:4310'
 interface ExtensionFixtures {
   context: BrowserContext
   extensionId: string
-  /** Background service worker, once the content script is registered for the fixture site. */
+  /** Background service worker, once the content scripts are registered for the fixture site. */
   background: Worker
 }
 
@@ -61,7 +61,8 @@ export const test = base.extend<ExtensionFixtures>({
     const worker =
       context.serviceWorkers()[0] ??
       (await context.waitForEvent('serviceworker'))
-    // The background registers the content script on install (ADR 0021); wait for it.
+    // The background registers the content script and the YouTube page script on install
+    // (ADR 0021, ADR 0033); wait for both.
     await expect
       .poll(() =>
         worker.evaluate(
@@ -73,7 +74,7 @@ export const test = base.extend<ExtensionFixtures>({
             ).length
         )
       )
-      .toBe(1)
+      .toBe(2)
     await use(worker)
   },
   extensionId: async ({ background }, use) => {

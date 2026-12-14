@@ -1,0 +1,324 @@
+import { isYoutubeUrl } from './pages'
+import {
+  isLanguageTag,
+  isVideoId,
+  MAX_BODY,
+  PAGE_TAG,
+  type PageMessage,
+  parseExtensionMessage
+} from './protocol'
+
+/**
+ * Page script of the YouTube adapter (ADR 0033). It runs in the page's own world, keeps a copy of
+ * the timed text the player downloads, and turns the player's captions on and off when the
+ * extension asks. It never sends a request of its own and never throws into the page.
+ */
+
+/** The subset of the YouTube player API the script uses; every method may be missing. */
+interface Player {
+  getOption?: (module: string, option: string) => unknown
+  setOption?: (module: string, option: string, value: unknown) => void
+  loadModule?: (module: string) => void
+  unloadModule?: (module: string) => void
+  getVideoData?: () => unknown
+  getPlayerResponse?: () => unknown
+}
+
+/** A caption track as the player lists it. */
+interface PlayerTrack {
+  languageCode: string
+  kind?: string
+}
+
+/** Where a timed text response came from. */
+interface Timedtext {
+  videoId: string
+  lang: string
+}
+
+/** Attempts to turn the captions on while the player loads, and the pause between them. */
+export const CAPTION_ATTEMPTS = 20
+export const ATTEMPT_MS = 500
+/** Payloads kept for a later "enable" (the player downloads each track once). */
+export const KEPT_PAYLOADS = 6
+
+const HOOKED = Symbol.for('dubwave.youtube.page')
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null
+
+/**
+ * Reads the video and language of a timed text request: the path is `/api/timedtext` and the
+ * format `json3`. YouTube's own translations (`tlang`) are in the translated language.
+ * @param raw - request address
+ * @param base - address of the page, for relative requests
+ * @returns where the payload came from, or null for any other request
+ */
+export function timedtextOf(raw: string, base: string): Timedtext | null {
+  let url: URL
+  try {
+    url = new URL(raw, base)
+  } catch {
+    return null
+  }
+  if (!url.pathname.endsWith('/api/timedtext')) return null
+  if (url.searchParams.get('fmt') !== 'json3') return null
+  const videoId = url.searchParams.get('v')
+  const lang = url.searchParams.get('tlang') ?? url.searchParams.get('lang')
+  return isVideoId(videoId) && isLanguageTag(lang) ? { videoId, lang } : null
+}
+
+const trackOf = (value: unknown): PlayerTrack | null =>
+  isRecord(value) && typeof value.languageCode === 'string'
+    ? (value as unknown as PlayerTrack)
+    : null
+
+/**
+ * Tracks the player offers: its captions module list, else the player response.
+ * @param player - the player element
+ * @returns the tracks, possibly empty
+ */
+export function playerTracks(player: Player): PlayerTrack[] {
+  const listed = player.getOption?.('captions', 'tracklist')
+  if (Array.isArray(listed) && listed.length > 0)
+    return listed.flatMap((item) => trackOf(item) ?? [])
+  const response = player.getPlayerResponse?.()
+  const captions = isRecord(response) ? response.captions : undefined
+  const renderer = isRecord(captions)
+    ? captions.playerCaptionsTracklistRenderer
+    : undefined
+  const tracks = isRecord(renderer) ? renderer.captionTracks : undefined
+  return Array.isArray(tracks)
+    ? tracks.flatMap((item) => trackOf(item) ?? [])
+    : []
+}
+
+/**
+ * The track to turn on: the first one a person wrote, else the first automatic one.
+ * @param tracks - tracks the player offers
+ * @returns the track, or null when the video has none
+ */
+export function preferredTrack(tracks: PlayerTrack[]): PlayerTrack | null {
+  return tracks.find((track) => track.kind !== 'asr') ?? tracks[0] ?? null
+}
+
+/** State of the page script in one page. */
+class PageScript {
+  private enabled = false
+  /** Whether the script turned the captions on, so it turns them off again. */
+  private turnedOn = false
+  private attempt: number | null = null
+  private readonly kept = new Map<string, PageMessage>()
+
+  constructor(private readonly win: Window & typeof globalThis) {}
+
+  install(): void {
+    this.hookFetch()
+    this.hookXhr()
+    this.win.addEventListener('message', (event) => {
+      this.safely(() => {
+        this.onMessage(event)
+      })
+    })
+    this.win.document.addEventListener('yt-navigate-finish', () => {
+      this.safely(() => {
+        this.onNavigate()
+      })
+    })
+  }
+
+  private safely(run: () => void): void {
+    try {
+      run()
+    } catch {
+      // Never break the page.
+    }
+  }
+
+  private player(): Player | null {
+    return this.win.document.getElementById('movie_player') as Player | null
+  }
+
+  private videoId(): string | null {
+    const data = this.player()?.getVideoData?.()
+    const id = isRecord(data) ? data.video_id : undefined
+    return isVideoId(id) ? id : null
+  }
+
+  private post(message: PageMessage): void {
+    this.win.postMessage(message, this.win.location.origin)
+  }
+
+  private onMessage(event: MessageEvent): void {
+    if (event.source !== this.win) return
+    const request = parseExtensionMessage(event.data)
+    if (!request) return
+    if (request.kind === 'enable') this.enable()
+    else this.disable()
+  }
+
+  private enable(): void {
+    this.enabled = true
+    const videoId = this.videoId()
+    this.post({ tag: PAGE_TAG, kind: 'video', videoId })
+    for (const message of this.kept.values())
+      if (message.kind === 'captions' && message.videoId === videoId)
+        this.post(message)
+    this.startCaptions()
+  }
+
+  private disable(): void {
+    this.enabled = false
+    this.stopAttempts()
+    if (!this.turnedOn) return
+    this.turnedOn = false
+    const player = this.player()
+    player?.setOption?.('captions', 'track', {})
+    player?.unloadModule?.('captions')
+  }
+
+  private onNavigate(): void {
+    if (!this.enabled) return
+    this.post({ tag: PAGE_TAG, kind: 'video', videoId: this.videoId() })
+    this.startCaptions()
+  }
+
+  /** Turns the captions on, retrying while the player or its track list is still loading. */
+  private startCaptions(): void {
+    this.stopAttempts()
+    let left = CAPTION_ATTEMPTS
+    const tryOnce = (): void => {
+      this.attempt = null
+      if (!this.enabled || this.turnCaptionsOn()) return
+      left -= 1
+      if (left > 0) this.attempt = this.win.setTimeout(tryOnce, ATTEMPT_MS)
+    }
+    tryOnce()
+  }
+
+  private stopAttempts(): void {
+    if (this.attempt !== null) this.win.clearTimeout(this.attempt)
+    this.attempt = null
+  }
+
+  /** @returns true when the captions are on (or the player says the video has none). */
+  private turnCaptionsOn(): boolean {
+    const player = this.player()
+    if (!player?.setOption) return false
+    if (trackOf(player.getOption?.('captions', 'track'))) return true
+    player.loadModule?.('captions')
+    const track = preferredTrack(playerTracks(player))
+    if (!track) return false
+    player.setOption('captions', 'track', track)
+    this.turnedOn = true
+    return true
+  }
+
+  private found(url: string, body: string): void {
+    const origin = timedtextOf(url, this.win.location.href)
+    if (!origin || body.length > MAX_BODY) return
+    const message: PageMessage = {
+      tag: PAGE_TAG,
+      kind: 'captions',
+      ...origin,
+      body
+    }
+    const key = `${origin.videoId}|${origin.lang}`
+    this.kept.delete(key)
+    this.kept.set(key, message)
+    while (this.kept.size > KEPT_PAYLOADS) {
+      const oldest = this.kept.keys().next().value
+      if (oldest === undefined) break
+      this.kept.delete(oldest)
+    }
+    if (this.enabled) this.post(message)
+  }
+
+  private hookFetch(): void {
+    const original = this.win.fetch.bind(this.win)
+    const found = (url: string, body: string): void => {
+      this.safely(() => {
+        this.found(url, body)
+      })
+    }
+    const base = this.win.location.href
+    this.win.fetch = (
+      input: RequestInfo | URL,
+      init?: RequestInit
+    ): Promise<Response> => {
+      const result = original(input, init)
+      try {
+        const url =
+          typeof input === 'string'
+            ? input
+            : input instanceof URL
+              ? input.href
+              : input.url
+        if (timedtextOf(url, base))
+          result
+            .then((response) => response.clone().text())
+            .then((body) => {
+              found(url, body)
+            })
+            .catch(() => undefined)
+      } catch {
+        // Never break the page's request.
+      }
+      return result
+    }
+  }
+
+  private hookXhr(): void {
+    const proto = this.win.XMLHttpRequest.prototype
+    const open = Reflect.get(proto, 'open') as (
+      this: XMLHttpRequest,
+      ...args: unknown[]
+    ) => void
+    const found = (url: string, body: string): void => {
+      this.safely(() => {
+        this.found(url, body)
+      })
+    }
+    const base = this.win.location.href
+    proto.open = function (this: XMLHttpRequest, ...args: unknown[]): void {
+      try {
+        const url = String(args[1])
+        if (timedtextOf(url, base))
+          this.addEventListener('load', () => {
+            try {
+              const body =
+                this.responseType === '' || this.responseType === 'text'
+                  ? this.responseText
+                  : this.responseType === 'json'
+                    ? JSON.stringify(this.response)
+                    : null
+              if (body !== null) found(url, body)
+            } catch {
+              // Never break the page's request.
+            }
+          })
+      } catch {
+        // Never break the page's request.
+      }
+      open.apply(this, args)
+    }
+  }
+}
+
+/**
+ * Installs the page script once per page, on YouTube pages only.
+ * @param win - the page's window (main world)
+ * @returns true when it was installed now
+ */
+export function installPageScript(win: Window & typeof globalThis): boolean {
+  const holder = win as unknown as Record<symbol, unknown>
+  if (holder[HOOKED]) return false
+  try {
+    if (!isYoutubeUrl(new URL(win.location.href))) return false
+    Object.defineProperty(holder, HOOKED, { value: true })
+    new PageScript(win).install()
+    return true
+  } catch {
+    return false
+  }
+}

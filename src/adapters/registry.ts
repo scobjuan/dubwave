@@ -1,8 +1,9 @@
 import type { SiteAdapter, SubtitleSource, UpdateFn } from './source'
 import { TextTrackSource } from './text-track-source'
+import { youtubeAdapter } from './youtube/source'
 
 /** Site adapters, asked in order before the generic text track adapter (ADR 0033). */
-export const SITE_ADAPTERS: readonly SiteAdapter[] = []
+export const SITE_ADAPTERS: readonly SiteAdapter[] = [youtubeAdapter]
 
 const frameUrl = (video: HTMLVideoElement): URL | null => {
   try {
