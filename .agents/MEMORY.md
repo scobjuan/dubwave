@@ -58,7 +58,12 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 
 ## Blockers and waiting on owner (max 10)
 
-- Nothing.
+- Chromium bug found in the YouTube manual run (2026-12-14): the card's page download does not
+  serve the translation host (per-origin Translator availability), and an offscreen document
+  created right after browser start has no `Translator` (KNOWLEDGE). Needs a new ADR superseding
+  part of ADR 0027; proposed fix: the card's Download opens an extension window where the click
+  downloads, and the host recreates the offscreen document when `Translator` is missing. Waiting on
+  the owner's choice after the manual run.
 
 ## Open questions (max 10)
 
