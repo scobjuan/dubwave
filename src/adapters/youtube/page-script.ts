@@ -73,6 +73,22 @@ const trackOf = (value: unknown): PlayerTrack | null =>
     ? (value as unknown as PlayerTrack)
     : null
 
+const rendererOf = (player: Player): Record<string, unknown> | null => {
+  const response = player.getPlayerResponse?.()
+  const captions = isRecord(response) ? response.captions : undefined
+  const renderer = isRecord(captions)
+    ? captions.playerCaptionsTracklistRenderer
+    : undefined
+  return isRecord(renderer) ? renderer : null
+}
+
+const responseTracks = (renderer: Record<string, unknown> | null) =>
+  Array.isArray(renderer?.captionTracks)
+    ? (renderer.captionTracks as unknown[]).flatMap(
+        (item) => trackOf(item) ?? []
+      )
+    : []
+
 /**
  * Tracks the player offers: its captions module list, else the player response.
  * @param player - the player element
@@ -82,24 +98,55 @@ export function playerTracks(player: Player): PlayerTrack[] {
   const listed = player.getOption?.('captions', 'tracklist')
   if (Array.isArray(listed) && listed.length > 0)
     return listed.flatMap((item) => trackOf(item) ?? [])
-  const response = player.getPlayerResponse?.()
-  const captions = isRecord(response) ? response.captions : undefined
-  const renderer = isRecord(captions)
-    ? captions.playerCaptionsTracklistRenderer
-    : undefined
-  const tracks = isRecord(renderer) ? renderer.captionTracks : undefined
-  return Array.isArray(tracks)
-    ? tracks.flatMap((item) => trackOf(item) ?? [])
-    : []
+  return responseTracks(rendererOf(player))
 }
 
 /**
- * The track to turn on: the first one a person wrote, else the first automatic one.
- * @param tracks - tracks the player offers
+ * Language of the player's default caption track for the default audio track, if it says.
+ * @param player - the player element
+ * @returns the language code, or null
+ */
+export function defaultLanguage(player: Player): string | null {
+  const renderer = rendererOf(player)
+  const audio = Array.isArray(renderer?.audioTracks)
+    ? (renderer.audioTracks as unknown[])
+    : []
+  const index =
+    typeof renderer?.defaultAudioTrackIndex === 'number'
+      ? renderer.defaultAudioTrackIndex
+      : 0
+  const chosen = audio[index]
+  const captionIndex = isRecord(chosen)
+    ? chosen.defaultCaptionTrackIndex
+    : undefined
+  if (typeof captionIndex !== 'number') return null
+  return responseTracks(renderer)[captionIndex]?.languageCode ?? null
+}
+
+const primary = (code: string): string => code.split('-')[0] ?? code
+
+/**
+ * The track to turn on, in the language spoken in the video: automatic captions exist only in
+ * that language, else the player's default track says it. A track a person wrote in that
+ * language comes first, then the automatic one. Without either hint, the first written track.
+ * @param tracks - tracks the player offers (a video may list dozens of translations)
+ * @param fallbackLanguage - the player's default caption language, if known
  * @returns the track, or null when the video has none
  */
-export function preferredTrack(tracks: PlayerTrack[]): PlayerTrack | null {
-  return tracks.find((track) => track.kind !== 'asr') ?? tracks[0] ?? null
+export function preferredTrack(
+  tracks: PlayerTrack[],
+  fallbackLanguage: string | null = null
+): PlayerTrack | null {
+  const automatic = tracks.find((track) => track.kind === 'asr')
+  const spoken = automatic?.languageCode ?? fallbackLanguage
+  const written = tracks.filter((track) => track.kind !== 'asr')
+  if (spoken) {
+    const match =
+      written.find((track) => track.languageCode === spoken) ??
+      written.find((track) => primary(track.languageCode) === primary(spoken))
+    if (match) return match
+  }
+  return automatic ?? written[0] ?? null
 }
 
 /** State of the page script in one page. */
@@ -207,7 +254,7 @@ class PageScript {
     if (!player?.setOption) return false
     if (trackOf(player.getOption?.('captions', 'track'))) return true
     player.loadModule?.('captions')
-    const track = preferredTrack(playerTracks(player))
+    const track = preferredTrack(playerTracks(player), defaultLanguage(player))
     if (!track) return false
     player.setOption('captions', 'track', track)
     this.turnedOn = true

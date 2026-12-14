@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   ATTEMPT_MS,
   CAPTION_ATTEMPTS,
+  defaultLanguage,
   installPageScript,
   KEPT_PAYLOADS,
   playerTracks,
@@ -160,18 +161,71 @@ describe('player tracks', () => {
     expect(playerTracks({})).toEqual([])
   })
 
-  it('prefers a track a person wrote over automatic captions', () => {
+  it('prefers a track a person wrote in the spoken language', () => {
+    const ted = [
+      { languageCode: 'ar' },
+      { languageCode: 'en-GB' },
+      { languageCode: 'en' },
+      { languageCode: 'en', kind: 'asr' },
+      { languageCode: 'es' }
+    ]
+    expect(preferredTrack(ted)).toEqual({ languageCode: 'en' })
+    expect(
+      preferredTrack(ted.filter((t) => t.languageCode !== 'en' || t.kind))
+    ).toEqual({ languageCode: 'en-GB' })
     expect(
       preferredTrack([
-        { languageCode: 'en', kind: 'asr' },
-        { languageCode: 'es' }
+        { languageCode: 'ar' },
+        { languageCode: 'en', kind: 'asr' }
       ])
-    ).toEqual({ languageCode: 'es' })
-    expect(preferredTrack([{ languageCode: 'en', kind: 'asr' }])).toEqual({
-      languageCode: 'en',
-      kind: 'asr'
-    })
+    ).toEqual({ languageCode: 'en', kind: 'asr' })
+  })
+
+  it('uses the default caption language when there are no automatic captions', () => {
+    const tracks = [{ languageCode: 'ar' }, { languageCode: 'es' }]
+    expect(preferredTrack(tracks, 'es')).toEqual({ languageCode: 'es' })
+    expect(preferredTrack(tracks, 'fr')).toEqual({ languageCode: 'ar' })
+    expect(preferredTrack(tracks)).toEqual({ languageCode: 'ar' })
     expect(preferredTrack([])).toBeNull()
+  })
+
+  it('reads the default caption language from the player response', () => {
+    const player = (renderer: unknown) => ({
+      getPlayerResponse: () => ({
+        captions: { playerCaptionsTracklistRenderer: renderer }
+      })
+    })
+    const captionTracks = [{ languageCode: 'ar' }, { languageCode: 'es' }]
+    expect(
+      defaultLanguage(
+        player({
+          captionTracks,
+          audioTracks: [{ defaultCaptionTrackIndex: 1 }]
+        })
+      )
+    ).toBe('es')
+    expect(
+      defaultLanguage(
+        player({
+          captionTracks,
+          defaultAudioTrackIndex: 1,
+          audioTracks: [
+            { defaultCaptionTrackIndex: 1 },
+            { defaultCaptionTrackIndex: 0 }
+          ]
+        })
+      )
+    ).toBe('ar')
+    expect(
+      defaultLanguage(player({ captionTracks, audioTracks: [{}] }))
+    ).toBeNull()
+    expect(defaultLanguage(player({ captionTracks }))).toBeNull()
+    expect(
+      defaultLanguage(
+        player({ audioTracks: [{ defaultCaptionTrackIndex: 3 }] })
+      )
+    ).toBeNull()
+    expect(defaultLanguage({})).toBeNull()
   })
 })
 
@@ -276,9 +330,10 @@ describe('installPageScript', () => {
     setup.enable()
     const player = setup.player()
     expect(player?.loadModule).toHaveBeenCalledWith('captions')
+    // Automatic captions say the video is in English, and no person wrote English ones.
     expect(player?.setOption).toHaveBeenCalledWith('captions', 'track', {
-      languageCode: 'es',
-      vssId: '.es'
+      languageCode: 'en',
+      kind: 'asr'
     })
     setup.disable()
     expect(player?.setOption).toHaveBeenLastCalledWith('captions', 'track', {})
