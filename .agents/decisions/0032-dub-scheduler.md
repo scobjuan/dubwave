@@ -1,7 +1,7 @@
 ---
 id: 0032
 title: Dub scheduler timing, late lines, calibration and mode
-status: proposed
+status: accepted
 date: 2026-12-12
 ---
 

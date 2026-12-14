@@ -50,6 +50,9 @@ const modeOptions = computed(() => [
   { value: 'both' as const, label: t('modeBoth') }
 ])
 
+const setDuckLevel = (duckLevel: number): Promise<void> =>
+  update((current) => ({ ...current, duckLevel }))
+
 const setMode = (mode: DubMode): Promise<void> =>
   update((current) => ({ ...current, mode }))
 
@@ -222,6 +225,23 @@ const openSettings = (): Promise<void> => browser.runtime.openOptionsPage()
             :label="voiceLabel"
             @choose="setVoice"
           />
+          <label v-if="settings.mode !== 'subtitles'" class="dw-popup__field">
+            <span class="dw-popup__row">
+              <span class="dw-popup__label">{{ t('duckLevel') }}</span>
+              <span class="dw-popup__muted">{{ settings.duckLevel }}%</span>
+            </span>
+            <input
+              class="dw-popup__range"
+              type="range"
+              min="0"
+              max="100"
+              step="5"
+              :value="settings.duckLevel"
+              @change="
+                setDuckLevel(Number(($event.target as HTMLInputElement).value))
+              "
+            />
+          </label>
         </template>
 
         <div class="dw-popup__row">
@@ -351,6 +371,11 @@ const openSettings = (): Promise<void> => browser.runtime.openOptionsPage()
 .dw-popup__field {
   display: grid;
   gap: var(--dw-space-1);
+}
+
+.dw-popup__range {
+  width: 100%;
+  accent-color: var(--dw-color-accent);
 }
 
 .dw-popup__label {

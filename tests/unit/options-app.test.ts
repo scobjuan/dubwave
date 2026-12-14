@@ -162,6 +162,17 @@ describe('OptionsApp', () => {
     expect(wrapper.get('#voice button').text()).toBe('Test voice')
   })
 
+  it('saves the original volume while dubbing', async () => {
+    const wrapper = await open()
+    expect(wrapper.get('#voice').text()).toContain(
+      'Original volume while dubbing15%'
+    )
+    await wrapper.get('#voice input[type="range"]').setValue('0')
+    await flushPromises()
+    expect((await loadSettings()).duckLevel).toBe(0)
+    expect(wrapper.get('#voice').text()).toContain('0%')
+  })
+
   it('lists the dubbed languages when the browser language has no voice setting', async () => {
     vi.spyOn(fakeBrowser.i18n, 'getUILanguage').mockReturnValue('fr')
     const wrapper = await open()

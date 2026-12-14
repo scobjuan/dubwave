@@ -782,5 +782,13 @@
   "voiceSpeedNote": {
     "message": "La voz acelera hasta 1,5x para que quepa cada línea. El video nunca se pausa y el retraso nunca se acumula.",
     "description": "Note under the voice settings on how the dub keeps in time with the video."
+  },
+  "duckLevel": {
+    "message": "Volumen original durante el doblaje",
+    "description": "Label of the slider for the video's own volume while the voice speaks."
+  },
+  "duckLevelHint": {
+    "message": "Vuelve entre líneas. Con 0 % el original se silencia.",
+    "description": "Hint under the original volume slider in the settings."
   }
 }

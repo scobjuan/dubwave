@@ -1,5 +1,6 @@
 import { TextTrackSource } from '@/adapters/text-track-source'
 import { VideoFinder } from '@/detect/video-finder'
+import { Ducking } from '@/dub/ducking'
 import {
   type DubFailure,
   type DubLine,
@@ -74,6 +75,7 @@ class VideoSession {
   private readonly language: SourceLanguage
   private readonly lookahead: Lookahead
   private readonly dub: DubScheduler
+  private readonly ducking: Ducking
   private dubVoice: DubVoice | null = null
   /** Target language found to have no local voice; cleared when the settings change. */
   private silentLanguage: string | null = null
@@ -124,18 +126,24 @@ class VideoSession {
       this.dub.tick()
     })
     const win = video.ownerDocument.defaultView ?? window
+    const timers = {
+      setTimeout: (callback: () => void, ms: number) =>
+        win.setTimeout(callback, ms),
+      clearTimeout: (id: number) => {
+        win.clearTimeout(id)
+      }
+    }
+    this.ducking = new Ducking(video, timers, settings.duckLevel)
     this.dub = new DubScheduler({
       clock: video,
       engine: deps.speech,
       lines: (from, to) => this.dubLines(from, to),
-      timers: {
-        setTimeout: (callback, ms) => win.setTimeout(callback, ms),
-        clearTimeout: (id) => {
-          win.clearTimeout(id)
-        }
-      },
+      timers,
       onFailure: (reason) => {
         this.onDubFailure(reason)
+      },
+      onSpeaking: (speaking) => {
+        this.ducking.speaking(speaking)
       }
     })
     this.notices = new Notices(this.layer.card, deps.translation.uiLanguage)
@@ -187,6 +195,7 @@ class VideoSession {
   applySettings(settings: Settings): void {
     this.settings = settings
     this.silentLanguage = null
+    this.ducking.setLevel(settings.duckLevel)
     this.layer.applySettings(settings)
     this.refreshPair()
     this.render()
@@ -196,6 +205,7 @@ class VideoSession {
     if (this.reading) this.stopReading()
     this.reading = false
     this.dub.stop()
+    this.ducking.restore()
     this.lookahead.setPair(null)
     this.layer.destroy()
   }
@@ -208,6 +218,7 @@ class VideoSession {
     for (const type of TICK_EVENTS)
       this.video.removeEventListener(type, this.onTick)
     this.video.removeEventListener('seeking', this.onSeeking)
+    this.ducking.restore()
     this.source.stop()
   }
 
@@ -249,6 +260,7 @@ class VideoSession {
       ? { id: this.settings.voices[target] ?? null, lang: target }
       : null
     this.dub.setVoice(this.dubVoice)
+    if (!this.dubVoice) this.ducking.restore()
   }
 
   /** Translated lines of the window, for the dub (lines still being translated are left out). */

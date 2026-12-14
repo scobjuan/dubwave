@@ -32,23 +32,19 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 
 - Phase 3 (translation) merged to `main` on 2026-12-10 (PR #10). Owner's Firefox Cancel check of
   the host download is still open (throttle the network in the inspector).
-- Phase 4 steps 1 and 2 (speech engine, ADR 0031; voice picker) merged to `main` on 2026-12-12
-  (PRs #13, #14).
-- Phase 4 step 3, dub scheduler, on `feat/dub-scheduler`: `DubScheduler` wired in each video
-  session (ADR 0032, proposed), mode effects (dub hides subtitles while the voice can speak),
-  voice notices (click to hear, no voice), docs and README status. make check (454 unit) and the
-  dub e2e green. Owner's manual run in Chromium 157 with real espeak-ng voices passed on
-  2026-12-12 (lines in time, pause, seek, modes, voice change, Test voice); it found the 2 s
-  voice-list wait too short (fixed: 10 s). Not pushed.
+- Phase 4 steps 1-3 merged to `main` on 2026-12-12: speech engine (ADR 0031), voice picker,
+  dub scheduler (ADR 0032, accepted by the owner on 2026-12-12; PRs #13, #14, #15). Owner's Chromium manual run of the
+  dub passed on 2026-12-12.
+- Phase 4 step 4, ducking (ADR 0006), on `feat/ducking`: `Ducking` driven by the scheduler,
+  setting `duckLevel` (15% default, 0 mutes), sliders in Settings and popup per the mockups, docs,
+  README status. Owner OK'd pushing it and opening its PR on 2026-12-12. Owner's manual run of the dub and ducking passed in Chromium and
+  Firefox on 2026-12-12 (Firefox in a prepared profile, KNOWLEDGE.md).
 
 ## Next steps (max 20)
 
-1. Owner accepts ADR 0032 (explain it plainly, in Spanish) and OKs pushing `feat/dub-scheduler`
-   and opening its PR. Firefox manual check of the dub still open (`make run-firefox`,
-   `make fixtures`, `player.html`).
-2. Phase 4 per PLAN order after the scheduler: ducking (ADR 0006, 15% default, level and mute in
-   Settings and popup per the mockups, driven by `DubScheduler` `onSpeaking`), then the remaining
-   seek/pause/rate/buffering cases found in manual runs.
+1. Owner merges the `feat/ducking` PR (CI green first); then delete the branch and update `main`.
+2. After the merge Phase 4 is complete per PLAN, then Phase 5 (site adapters:
+   YouTube, Vimeo, Coursera, Udemy with fixtures; YouTube volume reset spike for ducking).
 3. GitHub settings, each with the owner's OK: Pages source "GitHub Actions" (docs.yml), protect
    `main` (squash only, required CI), topics.
 4. Phase 7: re-enable the Release workflow (`gh workflow enable release.yml`); the owner disabled
@@ -103,7 +99,9 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 - 2026-12-12 Owner accepted ADR 0031 and OK'd PR #13; merged #11, #12 (rebased by Dependabot after
   a lockfile conflict, on the owner's OK) and #13. Voice picker on `feat/voice-picker` (owner
   chose voice + variant lists). Owner merged #14; dub scheduler on `feat/dub-scheduler`
-  (ADR 0032 proposed). Next: "Next steps" 1.
+  (ADR 0032 proposed). Owner tested the dub in a Chromium I prepared, merged #15; ducking on
+  `feat/ducking`. Owner's manual runs passed in Chromium and Firefox; owner accepted ADR 0032 and
+  OK'd pushing `feat/ducking` with its PR. Next: "Next steps" 1.
 
 ## ADR index
 
