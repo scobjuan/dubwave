@@ -1,7 +1,7 @@
 ---
 id: 0033
 title: Site adapter registry and YouTube subtitles from the player's own requests
-status: proposed
+status: accepted
 date: 2026-12-14
 ---
 
@@ -75,6 +75,8 @@ A spike on 2026-12-14 (headless Chromium 157, public video) found:
 
 ## Consequences
 
+- Confirmed in the owner's manual run on 2026-12-14 (Chromium 157, Firefox 160): the YouTube
+  player keeps the lowered volume while a line is spoken, so no volume hook is needed (point 6).
 - YouTube captions work only after the player has requested them, which happens a moment after
   Dubwave turns on. If the page script arrives after the player already downloaded the captions
   (captions on before an `activeTab` injection), the viewer turns them off and on once; the

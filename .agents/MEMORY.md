@@ -32,7 +32,7 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 
 - Phase 3 (translation) merged 2026-12-10 (PR #10); owner's Firefox Cancel check of the host
   download still open. Phase 4 (dubbing) merged by 2026-12-14 (PRs #13-#16).
-- Phase 5 step 1, YouTube, on `feat/youtube-adapter` (not pushed): ADR 0033 proposed, adapter
+- Phase 5 step 1, YouTube, on `feat/youtube-adapter` (not pushed): ADR 0033 accepted 2026-12-14, adapter
   registry, YouTube page script and source, next-video resync, speakable text filter, ADR 0034
   accepted (Chromium: the card's Download opens a Dubwave window). make check green (538 unit);
   e2e green except host-download "axe while checking", which fails the same on the commit before.
@@ -42,8 +42,8 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 
 ## Next steps (max 20)
 
-1. Owner decides on ADR 0033 (proposed; point 6, the player putting the volume back while ducking,
-   not reported as a problem) and approves the push of `feat/youtube-adapter` and its PR.
+1. PR of `feat/youtube-adapter` open (2026-12-14): wait for CI and the owner's merge, then delete
+   the branch and update `main`.
 2. Rerun the host-download specs on a quiet machine before the push.
 3. Then Vimeo, Coursera, Udemy (Phase 5 order).
 4. GitHub settings, each with the owner's OK: Pages source "GitHub Actions" (docs.yml), protect
@@ -105,7 +105,7 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
   OK'd pushing `feat/ducking` with its PR. Next: "Next steps" 1.
 
 - 2026-12-14 Owner merged #16 (ducking); branch deleted, `main` updated over HTTPS. Phase 5 per
-  PLAN order: YouTube spike (player's timedtext needs `pot`), ADR 0033 proposed, adapter registry
+  PLAN order: YouTube spike (player's timedtext needs `pot`), ADR 0033 accepted 2026-12-14, adapter registry
   and the YouTube adapter on `feat/youtube-adapter`. Next: "Next steps" 1.
 
 ## ADR index
