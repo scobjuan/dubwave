@@ -1,5 +1,6 @@
 import { browser } from 'wxt/browser'
 
+import { coveredPatterns, PAGE_SCRIPTS } from '@/adapters/page-scripts'
 import { CONTENT_SCRIPT_FILE } from '@/shared/tab-control'
 
 /** Id of the dynamically registered content script. */
@@ -22,8 +23,8 @@ export async function grantedOrigins(): Promise<string[]> {
 let queue: Promise<void> = Promise.resolve()
 
 /**
- * Registers the content script for exactly the granted sites, or removes it when none is granted
- * (ADR 0021). Calls are serialized so that concurrent permission events cannot interleave.
+ * Registers the content script for exactly the granted sites, and the adapters' page scripts for
+ * the granted sites they serve, or removes them when none is granted (ADR 0021, ADR 0033). Calls are serialized so that concurrent permission events cannot interleave.
  * @returns a promise that settles when the registration matches the permissions
  */
 export function syncContentScripts(): Promise<void> {
@@ -31,15 +32,37 @@ export function syncContentScripts(): Promise<void> {
     .catch(() => undefined)
     .then(async () => {
       const origins = await grantedOrigins()
+      const ids = [
+        CONTENT_SCRIPT_ID,
+        ...PAGE_SCRIPTS.map((script) => script.id)
+      ]
       const registered = await browser.scripting.getRegisteredContentScripts({
-        ids: [CONTENT_SCRIPT_ID]
+        ids
       })
       if (registered.length > 0)
         await browser.scripting.unregisterContentScripts({
-          ids: [CONTENT_SCRIPT_ID]
+          ids: registered.map((script) => script.id)
         })
       if (origins.length === 0) return
+      // Page scripts first: they must be in place before the player downloads captions.
+      const pageScripts = PAGE_SCRIPTS.flatMap((script) => {
+        const matches = coveredPatterns(script.patterns, origins)
+        return matches.length > 0
+          ? [
+              {
+                id: script.id,
+                matches,
+                js: [script.file],
+                world: 'MAIN' as const,
+                allFrames: true,
+                runAt: 'document_start' as const,
+                persistAcrossSessions: true
+              }
+            ]
+          : []
+      })
       await browser.scripting.registerContentScripts([
+        ...pageScripts,
         {
           id: CONTENT_SCRIPT_ID,
           matches: origins,

@@ -26,6 +26,24 @@ are recorded in `.agents/decisions/`.
   and a light one that Firefox shows on dark toolbars (`action.theme_icons`, ADR 0026).
 - Approved mockups live in `docs/design/` (see its README).
 
+## Site adapters
+
+Each video gets its subtitle source from the adapter registry (`src/adapters/registry.ts`,
+ADR 0033). The first site adapter whose `matches(video, url)` accepts the video builds the
+source. Otherwise the generic `TextTrackSource` reads the HTML5 text tracks. Every source
+implements `SubtitleSource` (`src/adapters/source.ts`). Hostnames and selectors stay in the
+adapters.
+
+The YouTube adapter (`src/adapters/youtube/`) never requests captions itself: YouTube's timed
+text needs a token that only the player computes. Its page script (`youtube-page.js`) runs in the
+page's world. It keeps a copy of the `json3` timed text the player downloads and turns the
+player's captions on and off when the extension asks. It forwards the timed text with
+`window.postMessage`. The isolated world validates each message (`protocol.ts`), reads it
+(`json3.ts`) and follows the video time. The background registers page scripts only for the
+granted sites they serve (`src/adapters/page-scripts.ts`), and the popup and shortcut inject them
+along with the content script. The e2e fixture `e2e/site/youtube/watch.html` stands in for the
+player.
+
 ## Translation host
 
 Translation runs in one place per browser (ADR 0027): content scripts and extension pages send
@@ -47,8 +65,14 @@ target setting (`src/shared/languages.ts`: browser language by default), asks on
 pair and drives the download card of the layer (`src/overlay/download-card.ts`, approved mockup
 `docs/design/model-download.html`). A `downloadable` answer carries a plan, chosen by the first
 engine with the best answer: `page` for the browser engine, `host` with the byte count for an
-engine with `downloadSize`/`download` (Bergamot). A page plan runs `downloadPair` inside the
-click handler, because the first browser download needs a user gesture in a window. A host plan
+engine with `downloadSize`/`download` (Bergamot). The browser's Translator availability is per
+origin, so a page plan from the video (`downloadFromVideo` in `src/translate/download.ts`) opens a
+Dubwave window (`src/entrypoints/download/`, ADR 0034) through `dubwave:window-download`: the
+background (`DownloadWindows` in `src/background/download-window.ts`) opens one popup window per
+pair, the click in that window runs `downloadPair` in the extension origin, the window reports its
+progress with `dubwave:window-report` (extension pages only), and the content script
+(`windowDownload`) reads the status like a host download. A closed window counts as cancelled and the card offers the download again; Cancel on the card closes the window. A failure shows Try again in the window, and the card keeps waiting. The settings page runs `downloadPair` itself, inside its own
+click handler. A host plan
 sends `dubwave:download` (`start`, `status`, `cancel`) through the background, forwarded as
 `dubwave:host-download` on Chromium; the host runs one job per pair and the content script
 (`hostDownload` in `src/translate/client.ts`) reads its status every 250 ms, so the card shows

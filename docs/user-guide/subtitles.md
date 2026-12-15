@@ -48,7 +48,10 @@ The files are downloaded once and kept for next time: by your browser when it ha
 translator for the pair, otherwise by Dubwave, which then shows the size (about 25 MB for
 English and Spanish) and, while downloading, how many megabytes have arrived. Choose
 **Download** to start; the card shows the progress, then checks the files, and closes by
-itself when they are ready. **Cancel** stops a Dubwave download and offers it again. **Not
+itself when they are ready. When your browser downloads the files, **Download** opens a small
+Dubwave window: choose **Download** there too, and the window closes by itself once the files are
+ready (the browser keeps them for Dubwave, not for the website). Closing that window offers the
+download again. **Cancel** stops a download and offers it again. **Not
 now** hides the card until you reload the page. If the download fails, the subtitles keep
 showing in the original language and **Try again** starts over.
 
@@ -72,5 +75,8 @@ translation below), the text size, color, background opacity and position (botto
 and hide the button on videos. Screen reader users can have each line announced.
 
 Supported now: HTML5 videos with subtitle tracks, including players inside shadow DOM and
-embedded frames. Site-specific players (YouTube, Vimeo, Coursera, Udemy and others) arrive
-with their adapters.
+embedded frames, and YouTube (in the language spoken in the video: captions written by people first, else
+automatic captions).
+On YouTube, Dubwave turns the player's captions on by itself and hides YouTube's own captions
+while it is on. Other site-specific players (Vimeo, Coursera, Udemy and others) arrive with
+their adapters.

@@ -1,4 +1,5 @@
-import { TextTrackSource } from '@/adapters/text-track-source'
+import { createSource } from '@/adapters/registry'
+import type { SubtitleSource } from '@/adapters/source'
 import { VideoFinder } from '@/detect/video-finder'
 import { Ducking } from '@/dub/ducking'
 import {
@@ -13,6 +14,7 @@ import type { FrameStatus } from '@/shared/frame-api'
 import { isTargetLanguage, resolveTarget } from '@/shared/languages'
 import { isAlwaysOn, type Settings } from '@/shared/settings'
 import type { SpeechEngine } from '@/speech/engine'
+import { speakableText } from '@/speech/speakable'
 import type { LanguagePair } from '@/translate/engine'
 import { type DetectFn, SourceLanguage } from '@/translate/language-detection'
 import { Lookahead, LOOKAHEAD_S, type TranslateFn } from '@/translate/lookahead'
@@ -69,7 +71,7 @@ const lineKey = (cue: Cue): string =>
 /** One video with its layer, subtitle source, download offer, translation lookahead and dub. */
 class VideoSession {
   readonly layer: Layer
-  private readonly source: TextTrackSource
+  private readonly source: SubtitleSource
   private readonly offer: DownloadOffer
   private readonly notices: Notices
   private readonly language: SourceLanguage
@@ -160,7 +162,7 @@ class VideoSession {
     this.language = new SourceLanguage(deps.detect, () => {
       this.refreshPair()
     })
-    this.source = new TextTrackSource(video, ({ cues, lang, track }) => {
+    this.source = createSource(video, ({ cues, lang, track }) => {
       this.cues = cues
       if (track !== this.track) {
         this.track = track
@@ -263,14 +265,18 @@ class VideoSession {
     if (!this.dubVoice) this.ducking.restore()
   }
 
-  /** Translated lines of the window, for the dub (lines still being translated are left out). */
+  /**
+   * Translated lines of the window, for the dub. Lines still being translated are left out, and
+   * so are lines with nothing to say aloud (music notes, sound descriptions, emojis).
+   */
   private dubLines(from: number, to: number): DubLine[] {
     if (!this.dubVoice) return []
     return this.source.upcoming(from, to).flatMap((cue) => {
-      const text = this.lookahead.get(cue.text)
-      return text === undefined
-        ? []
-        : [{ key: lineKey(cue), start: cue.start, end: cue.end, text }]
+      const translated = this.lookahead.get(cue.text)
+      const text = translated === undefined ? '' : speakableText(translated)
+      return text
+        ? [{ key: lineKey(cue), start: cue.start, end: cue.end, text }]
+        : []
     })
   }
 

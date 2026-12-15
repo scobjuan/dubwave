@@ -11,7 +11,7 @@ import * as tabControl from '@/shared/tab-control'
 
 describe('content script registration', () => {
   let origins: string[]
-  let registered: { id: string; matches?: string[] }[]
+  let registered: { id: string; matches?: string[]; world?: string }[]
 
   beforeEach(() => {
     origins = []
@@ -69,8 +69,27 @@ describe('content script registration', () => {
     ])
     origins = ['<all_urls>']
     await syncContentScripts()
-    expect(registered).toHaveLength(1)
-    expect(registered[0]?.matches).toEqual(['<all_urls>'])
+    expect(registered.map((script) => script.id)).toEqual([
+      'dubwave-page-youtube',
+      CONTENT_SCRIPT_ID
+    ])
+    expect(registered[1]?.matches).toEqual(['<all_urls>'])
+  })
+
+  it('registers the YouTube page script in the page world for granted YouTube sites', async () => {
+    origins = ['https://www.youtube.com/*', '*://videos.example.com/*']
+    await syncContentScripts()
+    expect(registered[0]).toEqual(
+      expect.objectContaining({
+        id: 'dubwave-page-youtube',
+        matches: ['https://www.youtube.com/*'],
+        js: ['/content-scripts/youtube-page.js'],
+        world: 'MAIN',
+        runAt: 'document_start',
+        allFrames: true
+      })
+    )
+    expect(registered[1]?.id).toBe(CONTENT_SCRIPT_ID)
   })
 
   it('removes the script when no site is granted and survives a failed sync', async () => {
@@ -86,6 +105,11 @@ describe('content script registration', () => {
     origins = ['*://videos.example.com/*']
     await syncContentScripts()
     expect(registered).toHaveLength(1)
+    expect(fakeBrowser.scripting.unregisterContentScripts).toHaveBeenCalledWith(
+      {
+        ids: ['dubwave-page-youtube', CONTENT_SCRIPT_ID]
+      }
+    )
   })
 })
 

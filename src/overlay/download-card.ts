@@ -32,7 +32,10 @@ export type CardState =
   | { kind: 'hidden' }
   /** `size`: megabytes of a local model download (Bergamot); absent for the browser's own. */
   | { kind: 'ask'; from: string; to: string; size?: string }
-  /** `sizes`: megabytes so far and in all, for a local model download, which can be cancelled. */
+  /**
+   * `sizes`: megabytes so far and in all, for a local model download. Every download can be
+   * cancelled: a local one in the host, the browser's own by closing its window (ADR 0034).
+   */
   | {
       kind: 'downloading'
       from: string
@@ -230,12 +233,7 @@ export class DownloadCard {
         break
       case 'downloading': {
         const { sizes } = state
-        set(
-          t('dlDownloading', [state.from, state.to]),
-          '',
-          '',
-          sizes ? t('dlCancel') : ''
-        )
+        set(t('dlDownloading', [state.from, state.to]), '', '', t('dlCancel'))
         const value = Math.round(Math.min(1, Math.max(0, state.fraction)) * 100)
         this.progress.setAttribute('aria-valuenow', String(value))
         this.bar.style.width = `${String(value)}%`

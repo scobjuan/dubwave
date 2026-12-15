@@ -7,6 +7,11 @@ A line that still runs long delays the next one a little; a line that could no l
 said near its subtitle is skipped, so the voice never falls behind. Pausing, seeking or
 buffering stops the voice; it picks up again with the current line.
 
+The voice reads only the words of each line. Emojis, music notes (♪), sound descriptions
+such as `[Music]` or `(applause)`, and speaker marks such as `>>` stay in the subtitles but are
+not read aloud. Song lyrics between music notes are read. A line with nothing else to say is
+skipped, and the original audio stays at its volume.
+
 The original audio is lowered while the voice speaks and comes back between lines, so
 music and effects stay. **Original volume while dubbing** (Settings, Voice and audio, or the
 popup) sets how much of it is kept: 15% by default, 0% mutes it. If you change the video

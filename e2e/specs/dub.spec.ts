@@ -192,12 +192,13 @@ test('the dub speaks each translated line at its cue with the chosen voice', asy
     .toBeGreaterThanOrEqual(2)
   const [first, second] = (await isolated(background, '__spoken')) as Spoken[]
   expect(first).toMatchObject({
-    text: '[es] One: a beep marks the start of every line.',
+    // The fake engine's `[es] ` tag reads like a sound description: the voice leaves it out.
+    text: 'One: a beep marks the start of every line.',
     voice: 'Spanish (Spain) espeak-ng',
     lang: 'es'
   })
   expect(second?.text).toBe(
-    '[es] Two: the big number in the video is the line number.'
+    'Two: the big number in the video is the line number.'
   )
   // Each line starts with its cue (0.5 s and 3.5 s), with room for slow CI machines.
   expect(first?.at).toBeGreaterThanOrEqual(0.3)

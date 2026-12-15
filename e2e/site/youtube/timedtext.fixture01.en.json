@@ -1,0 +1,96 @@
+{
+ "wireMagic": "pb3",
+ "pens": [
+  {}
+ ],
+ "wsWinStyles": [
+  {}
+ ],
+ "wpWinPositions": [
+  {}
+ ],
+ "events": [
+  {
+   "tStartMs": 0,
+   "dDurationMs": 18000,
+   "id": 1,
+   "wpWinPosId": 1,
+   "wsWinStyleId": 1
+  },
+  {
+   "tStartMs": 500,
+   "dDurationMs": 2500,
+   "wWinId": 1,
+   "segs": [
+    {
+     "utf8": "One: the YouTube-like player "
+    },
+    {
+     "utf8": "sent this line.",
+     "tOffsetMs": 400
+    }
+   ]
+  },
+  {
+   "tStartMs": 900,
+   "dDurationMs": 2100,
+   "wWinId": 1,
+   "aAppend": 1,
+   "segs": [
+    {
+     "utf8": "\n"
+    }
+   ]
+  },
+  {
+   "tStartMs": 3500,
+   "dDurationMs": 2500,
+   "wWinId": 1,
+   "segs": [
+    {
+     "utf8": "Two: it came from the timed text payload."
+    }
+   ]
+  },
+  {
+   "tStartMs": 6500,
+   "dDurationMs": 2500,
+   "wWinId": 1,
+   "segs": [
+    {
+     "utf8": "Three: the player draws its own captions too."
+    }
+   ]
+  },
+  {
+   "tStartMs": 9500,
+   "dDurationMs": 2500,
+   "wWinId": 1,
+   "segs": [
+    {
+     "utf8": "Four: Dubwave hides them while it reads."
+    }
+   ]
+  },
+  {
+   "tStartMs": 12500,
+   "dDurationMs": 2500,
+   "wWinId": 1,
+   "segs": [
+    {
+     "utf8": "Five: written for the tests, not taken from a video."
+    }
+   ]
+  },
+  {
+   "tStartMs": 15500,
+   "dDurationMs": 2500,
+   "wWinId": 1,
+   "segs": [
+    {
+     "utf8": "Six: last line of the YouTube sample."
+    }
+   ]
+  }
+ ]
+}

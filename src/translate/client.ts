@@ -15,7 +15,8 @@ import {
   type StorageRequest,
   type StorageResponse,
   TRANSLATE,
-  type TranslateResponse
+  type TranslateResponse,
+  WINDOW_DOWNLOAD
 } from './messages'
 
 /**
@@ -97,12 +98,13 @@ export class HostDownloadError extends Error {
 }
 
 const send = async (
+  type: typeof DOWNLOAD | typeof WINDOW_DOWNLOAD,
   action: DownloadRequest['action'],
   pair: LanguagePair
 ): Promise<DownloadResponse> => {
   try {
     const answer: unknown = await browser.runtime.sendMessage({
-      type: DOWNLOAD,
+      type,
       action,
       pair
     })
@@ -116,28 +118,29 @@ const sleep = (ms: number): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, ms))
 
 /**
- * Starts (or joins) the download of a pair in the translation host (Bergamot, ADR 0028) and
- * follows it until it ends.
+ * Starts (or joins) a download in the background and follows it until it ends.
+ * @param type - where it runs: the translation host or a download window
  * @param pair - languages
- * @param onProgress - bytes received, then the check
- * @param signal - cancels the download in the host
- * @param wait - pause between status reads (replaced in tests)
+ * @param onProgress - bytes or parts received, then the check
+ * @param signal - cancels the download
+ * @param wait - pause between status reads
  * @returns a promise that settles once the pair is available; rejects with a
  *   {@link HostDownloadError}
  */
-export async function hostDownload(
+async function followDownload(
+  type: typeof DOWNLOAD | typeof WINDOW_DOWNLOAD,
   pair: LanguagePair,
   onProgress: (progress: DownloadProgress) => void,
-  signal?: AbortSignal,
-  wait: (ms: number) => Promise<void> = sleep
+  signal: AbortSignal | undefined,
+  wait: (ms: number) => Promise<void>
 ): Promise<void> {
   if (signal?.aborted) throw new HostDownloadError('cancelled')
   const cancel = (): void => {
-    void send('cancel', pair)
+    void send(type, 'cancel', pair)
   }
   signal?.addEventListener('abort', cancel, { once: true })
   try {
-    let answer = await send('start', pair)
+    let answer = await send(type, 'start', pair)
     for (;;) {
       if (!answer.ok) throw new HostDownloadError('failed')
       const { status } = answer
@@ -151,9 +154,47 @@ export async function hostDownload(
           : { phase: 'download', loaded: status.loaded, total: status.total }
       )
       await wait(POLL_MS)
-      answer = await send('status', pair)
+      answer = await send(type, 'status', pair)
     }
   } finally {
     signal?.removeEventListener('abort', cancel)
   }
+}
+
+/**
+ * Starts (or joins) the download of a pair in the translation host (Bergamot, ADR 0028) and
+ * follows it until it ends.
+ * @param pair - languages
+ * @param onProgress - bytes received, then the check
+ * @param signal - cancels the download in the host
+ * @param wait - pause between status reads (replaced in tests)
+ * @returns a promise that settles once the pair is available; rejects with a
+ *   {@link HostDownloadError}
+ */
+export function hostDownload(
+  pair: LanguagePair,
+  onProgress: (progress: DownloadProgress) => void,
+  signal?: AbortSignal,
+  wait: (ms: number) => Promise<void> = sleep
+): Promise<void> {
+  return followDownload(DOWNLOAD, pair, onProgress, signal, wait)
+}
+
+/**
+ * Opens a Dubwave window that downloads the browser translator model of a pair (ADR 0034) and
+ * follows it until it ends. Closing the window or cancelling rejects with `cancelled`.
+ * @param pair - languages
+ * @param onProgress - the downloaded part, out of a total
+ * @param signal - closes the window
+ * @param wait - pause between status reads (replaced in tests)
+ * @returns a promise that settles once the pair is available; rejects with a
+ *   {@link HostDownloadError}
+ */
+export function windowDownload(
+  pair: LanguagePair,
+  onProgress: (progress: DownloadProgress) => void,
+  signal?: AbortSignal,
+  wait: (ms: number) => Promise<void> = sleep
+): Promise<void> {
+  return followDownload(WINDOW_DOWNLOAD, pair, onProgress, signal, wait)
 }

@@ -613,7 +613,8 @@ describe('Controller', () => {
       const engine = engineOf(() => new Promise<number>(() => undefined))
       start(engine)
       await settle()
-      expect(engine.speak).toHaveBeenCalledWith('[es] Hello there', {
+      // The fake translator's `[es] ` tag reads like a sound description: the voice leaves it out.
+      expect(engine.speak).toHaveBeenCalledWith('Hello there', {
         voice: 'voice-es',
         lang: 'es',
         rate: 1
@@ -706,6 +707,16 @@ describe('Controller', () => {
       expect(roots[0]?.querySelector('.dw-subs__line')?.textContent).toBe(
         '[es] Hello there'
       )
+    })
+
+    it('stays silent on lines with nothing to say aloud', async () => {
+      mockI18n('en')
+      const { track } = playing()
+      track.cues = [cue('♪ [Music] ♪', 1)]
+      const engine = engineOf(() => Promise.resolve(1))
+      start(engine)
+      await settle()
+      expect(engine.speak).not.toHaveBeenCalled()
     })
 
     it('does not speak when the subtitles are already in the target language', async () => {

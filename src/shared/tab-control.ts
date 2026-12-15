@@ -1,5 +1,6 @@
 import { browser } from 'wxt/browser'
 
+import { pageScriptsFor } from '@/adapters/page-scripts'
 import { aggregateStatus, type TabStatus } from '@/shared/frame-api'
 
 /** Built content script, as emitted by WXT for `entrypoints/content.ts`. */
@@ -50,6 +51,17 @@ export async function ensureInjected(tabId: number): Promise<TabStatus> {
   const status = await readTabStatus(tabId)
   if (status.injected) return status
   try {
+    // An adapter's page script goes first, in the page's own world (ADR 0033).
+    const tab = await browser.tabs.get(tabId).catch(() => null)
+    const pageFiles = pageScriptsFor(tab?.url)
+    if (pageFiles.length > 0)
+      await browser.scripting
+        .executeScript({
+          target: { tabId },
+          files: pageFiles,
+          world: 'MAIN'
+        })
+        .catch(() => undefined)
     await inFrames((allFrames) =>
       browser.scripting.executeScript({
         target: { tabId, allFrames },

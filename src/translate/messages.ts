@@ -15,6 +15,15 @@ export const HOST_AVAILABILITY = 'dubwave:host-availability'
 /** Start, follow or cancel a model download that runs in the translation host. */
 export const DOWNLOAD = 'dubwave:download'
 
+/**
+ * Content script to background: downloads a browser translator pair from a Dubwave window
+ * (ADR 0034). Same actions and answers as {@link DOWNLOAD}.
+ */
+export const WINDOW_DOWNLOAD = 'dubwave:window-download'
+
+/** Download window to background: how its download goes (ADR 0034). */
+export const WINDOW_REPORT = 'dubwave:window-report'
+
 /** The same request, forwarded by the background to the offscreen document (Chromium). */
 export const HOST_DOWNLOAD = 'dubwave:host-download'
 
@@ -67,7 +76,7 @@ export type AvailabilityResponse =
 
 /** A validated download request: start (or join), read the status, or cancel. */
 export interface DownloadRequest {
-  type: typeof DOWNLOAD | typeof HOST_DOWNLOAD
+  type: typeof DOWNLOAD | typeof HOST_DOWNLOAD | typeof WINDOW_DOWNLOAD
   action: 'start' | 'status' | 'cancel'
   pair: LanguagePair
 }
@@ -80,6 +89,13 @@ export type DownloadStatus =
   | { state: 'done' }
   | { state: 'failed' }
   | { state: 'cancelled' }
+
+/** What the download window tells the background about its pair. */
+export interface WindowReport {
+  type: typeof WINDOW_REPORT
+  pair: LanguagePair
+  status: DownloadStatus
+}
 
 /** Answer to a {@link DownloadRequest}. */
 export type DownloadResponse =
@@ -333,6 +349,19 @@ const parseStatus = (raw: unknown): DownloadStatus | null => {
     hasOnlyKeys(raw, ['state'])
     ? { state }
     : null
+}
+
+/**
+ * Validates a report of the download window (trust boundary).
+ * @param raw - untrusted message
+ * @returns the report, or null when it is not one
+ */
+export function parseWindowReport(raw: unknown): WindowReport | null {
+  if (!isPlain(raw) || raw.type !== WINDOW_REPORT) return null
+  if (!hasOnlyKeys(raw, ['type', 'pair', 'status'])) return null
+  const pair = parsePair(raw.pair)
+  const status = parseStatus(raw.status)
+  return pair && status ? { type: WINDOW_REPORT, pair, status } : null
 }
 
 /**

@@ -6,7 +6,7 @@ import * as settingsModule from '@/shared/settings'
 import { DEFAULT_SETTINGS, saveSettings } from '@/shared/settings'
 import * as browserEngine from '@/translate/browser-engine'
 import * as client from '@/translate/client'
-import { downloadByPlan } from '@/translate/download'
+import { downloadByPlan, downloadFromVideo } from '@/translate/download'
 
 import { mockI18n } from './support/i18n'
 import { cue, FakeTrack, makeVideo } from './support/media'
@@ -191,5 +191,32 @@ describe('downloadByPlan', () => {
       loaded: 0.5,
       total: 1
     })
+  })
+})
+
+describe('downloadFromVideo', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('downloads a local model in the host and the browser model from a window', async () => {
+    const pair = { source: 'en', target: 'es' }
+    const signal = new AbortController().signal
+    const onProgress = vi.fn()
+    const host = vi.spyOn(client, 'hostDownload').mockResolvedValue()
+    const window = vi.spyOn(client, 'windowDownload').mockResolvedValue()
+    const page = vi.spyOn(browserEngine, 'downloadPair')
+    await downloadFromVideo(
+      pair,
+      { where: 'host', bytes: 10 },
+      onProgress,
+      signal
+    )
+    expect(host).toHaveBeenCalledWith(pair, onProgress, signal)
+    expect(window).not.toHaveBeenCalled()
+    await downloadFromVideo(pair, { where: 'page' }, onProgress, signal)
+    expect(window).toHaveBeenCalledWith(pair, onProgress, signal)
+    // The web page's own translator would not serve the extension (ADR 0034).
+    expect(page).not.toHaveBeenCalled()
   })
 })

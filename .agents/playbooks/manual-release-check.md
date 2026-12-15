@@ -18,3 +18,19 @@ Disney+):
 4. Seek, pause, playback rate change and buffering resynchronize without overlap.
 5. Turning Dubwave off restores native captions and volume.
 6. No errors in the console of the page or the extension.
+
+YouTube, in addition:
+
+7. With the player's captions off, turning Dubwave on turns them on, Dubwave's lines appear and
+   YouTube's own captions stay hidden. Turning Dubwave off turns them off again.
+8. A video with automatic captions only: lines appear without overlap.
+9. Next video (autoplay or a click on a suggestion): the new video's lines replace the old ones.
+10. While the dub speaks, the original audio stays lowered (the player must not put the volume
+    back).
+
+Chromium, once per release, in a browser started normally (not by Playwright, which hides this):
+
+11. On a fresh profile, the download card's Download opens the Dubwave window; Download there
+    shows progress on the card and in the window, the window closes by itself and the lines turn
+    Spanish. After a reload the card does not come back. Closing the window early offers the
+    download again.

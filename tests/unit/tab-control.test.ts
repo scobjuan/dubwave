@@ -15,6 +15,7 @@ interface Injection {
   func?: (...args: unknown[]) => unknown
   args?: unknown[]
   files?: string[]
+  world?: string
 }
 
 /** Emulates one frame whose content script may or may not be running. */
@@ -35,6 +36,7 @@ describe('tab control', () => {
   let injected: boolean
   let refuseAllFrames: boolean
   let failInjection: boolean
+  let refusePageWorld: boolean
   let calls: Injection[]
   const top = frame()
 
@@ -42,6 +44,7 @@ describe('tab control', () => {
     injected = true
     refuseAllFrames = false
     failInjection = false
+    refusePageWorld = false
     calls = []
     vi.spyOn(fakeBrowser.scripting, 'executeScript').mockImplementation((async (
       injection: Injection
@@ -49,6 +52,8 @@ describe('tab control', () => {
       calls.push(injection)
       if (refuseAllFrames && injection.target.allFrames)
         throw new Error('Cannot access frame')
+      if (refusePageWorld && injection.world === 'MAIN')
+        throw new Error('refused')
       if (injection.files) {
         if (failInjection) throw new Error('Cannot access page')
         injected = true
@@ -100,6 +105,30 @@ describe('tab control', () => {
     expect(calls.find((call) => call.files)?.files).toEqual([
       CONTENT_SCRIPT_FILE
     ])
+  })
+
+  it('injects the page script of a YouTube tab first, in the page world', async () => {
+    injected = false
+    vi.spyOn(fakeBrowser.tabs, 'get').mockResolvedValue({
+      url: 'https://www.youtube.com/watch?v=abc'
+    } as never)
+    expect((await ensureInjected(5)).injected).toBe(true)
+    const files = calls.filter((call) => call.files)
+    expect(files[0]).toEqual({
+      target: { tabId: 5 },
+      files: ['/content-scripts/youtube-page.js'],
+      world: 'MAIN'
+    })
+    expect(files[1]?.files).toEqual([CONTENT_SCRIPT_FILE])
+  })
+
+  it('still injects the content script when the page script is refused', async () => {
+    injected = false
+    vi.spyOn(fakeBrowser.tabs, 'get').mockResolvedValue({
+      url: 'https://www.youtube.com/watch?v=abc'
+    } as never)
+    refusePageWorld = true
+    expect((await ensureInjected(5)).injected).toBe(true)
   })
 
   it('gives up cleanly when the page refuses injection', async () => {

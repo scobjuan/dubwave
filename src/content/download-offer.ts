@@ -1,6 +1,7 @@
 import type { CardState } from '@/overlay/download-card'
 import { formatMegabytes } from '@/shared/format'
 import { languageName } from '@/shared/languages'
+import { HostDownloadError } from '@/translate/client'
 import type { DownloadFn } from '@/translate/download'
 import type { LanguagePair } from '@/translate/engine'
 import type { AvailabilityResponse, DownloadPlan } from '@/translate/messages'
@@ -133,15 +134,22 @@ export class DownloadOffer {
           this.card.show(this.pair ? { kind: 'ready' } : { kind: 'hidden' })
           this.onReady()
         },
-        () => {
-          // A cancelled download was settled by `cancel`, so this is a real failure.
+        (error: unknown) => {
+          // A download cancelled here was settled by `cancel`. One cancelled elsewhere (the
+          // download window closed, ADR 0034) offers the download again; the rest failed.
           if (!this.settle(controller)) return
-          this.card.show(this.pair ? { kind: 'failed' } : { kind: 'hidden' })
+          if (!this.pair) this.card.show({ kind: 'hidden' })
+          else if (
+            error instanceof HostDownloadError &&
+            error.reason === 'cancelled'
+          )
+            this.card.show(this.askState(this.pair))
+          else this.card.show({ kind: 'failed' })
         }
       )
   }
 
-  /** Cancel clicked during a local model download: stop it and offer it again. */
+  /** Cancel clicked during a download: stop it (or close its window) and offer it again. */
   cancel(): void {
     const controller = this.running
     if (!controller || !this.pair) return
