@@ -36,16 +36,14 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
   registry, YouTube page script and source, next-video resync, speakable text filter, ADR 0034
   accepted (Chromium: the card's Download opens a Dubwave window). make check green (538 unit);
   e2e green except host-download "axe while checking", which fails the same on the commit before.
-- Owner's manual run 2026-12-14: Firefox works on real YouTube; Chromium retry with the window
-  download still to do.
+- Owner's manual run 2026-12-14: YouTube works in Firefox and in Chromium (window download made
+  en-es available to the host; no card after reload). The window is full size only under the
+  owner's dwm (tiling); 440x300 elsewhere.
 
 ## Next steps (max 20)
 
-1. Owner retries Chromium on real YouTube with the window download (fresh profile so the pair is
-   `downloadable` again; KNOWLEDGE has the manual-test launch notes). Then the rest of the run: captions read and hidden,
-   automatic captions, next video, dub, and whether the player puts the volume back while
-   ducking (ADR 0033 point 6; if it does, add the `volumechange` re-apply). Then the owner decides
-   on ADR 0033 and the push of `feat/youtube-adapter`.
+1. Owner decides on ADR 0033 (proposed; point 6, the player putting the volume back while ducking,
+   not reported as a problem) and approves the push of `feat/youtube-adapter` and its PR.
 2. Rerun the host-download specs on a quiet machine before the push.
 3. Then Vimeo, Coursera, Udemy (Phase 5 order).
 4. GitHub settings, each with the owner's OK: Pages source "GitHub Actions" (docs.yml), protect
