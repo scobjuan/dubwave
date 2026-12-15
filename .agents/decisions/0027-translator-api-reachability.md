@@ -1,7 +1,7 @@
 ---
 id: 0027
 title: Where the browser Translator API runs and how its models are downloaded
-status: accepted
+status: superseded-by 0034 (only how a browser pair downloads from the video)
 date: 2026-12-03
 ---
 
