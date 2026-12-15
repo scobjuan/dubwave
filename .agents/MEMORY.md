@@ -1,6 +1,6 @@
 # Project memory (max 250 lines, prune every session)
 
-Updated: 2026-12-14 | Version: 0.0.0 (unreleased) | Phase: 5 in progress (site adapters)
+Updated: 2026-12-15 | Version: 0.0.0 (unreleased) | Phase: 5 in progress (site adapters)
 
 Live state for the next session. Keep it short and current; git keeps the history.
 Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.md`.
@@ -32,19 +32,18 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 
 - Phase 3 (translation) merged 2026-12-10 (PR #10); owner's Firefox Cancel check of the host
   download still open. Phase 4 (dubbing) merged by 2026-12-14 (PRs #13-#16).
-- Phase 5 step 1, YouTube, on `feat/youtube-adapter` (not pushed): ADR 0033 accepted 2026-12-14, adapter
-  registry, YouTube page script and source, next-video resync, speakable text filter, ADR 0034
-  accepted (Chromium: the card's Download opens a Dubwave window). make check green (538 unit);
-  PR #17 open, CI green (the host-download "axe while checking" spec only fails under local load).
-- Owner's manual run 2026-12-14: YouTube works in Firefox and in Chromium (window download made
-  en-es available to the host; no card after reload). The window is full size only under the
-  owner's dwm (tiling); 440x300 elsewhere.
+- Phase 5 step 1, YouTube, merged to `main` on 2026-12-15 (PR #17, `467152e`): adapter registry,
+  YouTube page script and source, next-video resync, speakable text filter, ADR 0033 and
+  ADR 0034 (Chromium: the card's Download opens a Dubwave window) accepted. Owner's manual runs
+  passed in Chromium and Firefox. Branch deleted.
+- This memory update is on the local branch `chore/agents-session-notes` (not pushed): include
+  it in the next PR (start the Vimeo branch from it) or push it with the owner's OK.
 
 ## Next steps (max 20)
 
-1. PR #17 (`feat/youtube-adapter`) open with CI green (2026-12-14): after the owner's merge,
-   delete the branch and update `main`.
-2. Then Vimeo, Coursera, Udemy (Phase 5 order).
+1. Phase 5 step 2, Vimeo (PLAN order), when the owner says to continue: spike on how the Vimeo
+   player delivers captions, short ADR, `feat/vimeo-adapter` from `chore/agents-session-notes`.
+2. Then Coursera and Udemy (Phase 5 order).
 3. GitHub settings, each with the owner's OK: Pages source "GitHub Actions" (docs.yml), protect
    `main` (squash only, required CI), topics.
 4. Phase 7: re-enable the Release workflow (`gh workflow enable release.yml`); the owner disabled
@@ -104,8 +103,12 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
   OK'd pushing `feat/ducking` with its PR. Next: "Next steps" 1.
 
 - 2026-12-14 Owner merged #16 (ducking); branch deleted, `main` updated over HTTPS. Phase 5 per
-  PLAN order: YouTube spike (player's timedtext needs `pot`), ADR 0033 accepted 2026-12-14, adapter registry
-  and the YouTube adapter on `feat/youtube-adapter`. Next: "Next steps" 1.
+  PLAN order: YouTube spike (player's timedtext needs `pot`), adapter registry and the YouTube
+  adapter. Owner's manual runs on real YouTube led to fixes: next-video resync, no emojis or
+  music notes in the voice, and ADR 0034 (download window, Chromium per-origin Translator).
+  Firefox manual checks need a plain Firefox (webdriver flag empties YouTube captions). Owner
+  accepted ADR 0033 and 0034, OK'd PR #17 (CI caught a window-retry bug, fixed) and merged it on
+  2026-12-15; branch deleted. Owner ended the session. Next: "Next steps" 1.
 
 ## ADR index
 
