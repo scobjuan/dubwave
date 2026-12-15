@@ -1,5 +1,7 @@
 import { browser } from 'wxt/browser'
 
+import { withTimeout } from '@/shared/timeout'
+
 import type { DownloadProgress, LanguagePair } from './engine'
 import {
   AVAILABILITY,
@@ -40,6 +42,12 @@ export async function askAvailability(
 }
 
 /**
+ * Longest wait for a batch, above the host's own engine timeout: a background that never answers
+ * (service worker or offscreen document gone) must not hold the lookahead forever.
+ */
+export const TRANSLATE_TIMEOUT_MS = 30_000
+
+/**
  * Asks the translation host to translate a batch of lines (content scripts, ADR 0027).
  * @param pair - languages
  * @param texts - lines to translate (untrusted text, never logged)
@@ -50,11 +58,10 @@ export async function translateLines(
   texts: readonly string[]
 ): Promise<TranslateResponse> {
   try {
-    const answer: unknown = await browser.runtime.sendMessage({
-      type: TRANSLATE,
-      pair,
-      texts
-    })
+    const answer: unknown = await withTimeout(
+      browser.runtime.sendMessage({ type: TRANSLATE, pair, texts }),
+      TRANSLATE_TIMEOUT_MS
+    )
     return parseTranslateResponse(answer, texts.length)
   } catch {
     return { ok: false, error: 'failed' }

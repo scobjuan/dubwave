@@ -11,13 +11,18 @@ import {
   routeTranslate
 } from '@/background/translation'
 import type { TranslationCache } from '@/translate/cache'
-import { askStorage, translateLines } from '@/translate/client'
+import {
+  askStorage,
+  TRANSLATE_TIMEOUT_MS,
+  translateLines
+} from '@/translate/client'
 import type { LanguagePair, TranslationEngine } from '@/translate/engine'
 import { FakeEngine } from '@/translate/fake-engine'
 import {
   CACHE_ENGINE,
   createHost,
   defaultEngines,
+  ENGINE_TIMEOUT_MS,
   TranslationHost
 } from '@/translate/host'
 import { hostListener } from '@/translate/host-listener'
@@ -271,6 +276,46 @@ describe('TranslationHost', () => {
       ok: false,
       error: 'failed'
     })
+  })
+
+  it('gives up an engine that stops answering and resets it', async () => {
+    vi.useFakeTimers()
+    try {
+      let calls = 0
+      const reset = vi.fn()
+      const stuck: TranslationEngine = {
+        id: 'browser',
+        availability: () => Promise.resolve('available'),
+        // The first batch never settles (owner's report: no translation after a pause).
+        translate: (_pair, texts) =>
+          ++calls === 1
+            ? new Promise<string[]>(() => undefined)
+            : Promise.resolve(texts.map((text) => `ok:${text}`)),
+        reset
+      }
+      const host = new TranslationHost([stuck])
+      const first = host.handle(request(['Hi']), TRANSLATE)
+      await vi.advanceTimersByTimeAsync(ENGINE_TIMEOUT_MS)
+      expect(await first).toEqual({ ok: false, error: 'failed' })
+      expect(reset).toHaveBeenCalledOnce()
+      expect(await host.handle(request(['Hi']), TRANSLATE)).toEqual({
+        ok: true,
+        engine: 'browser',
+        texts: ['ok:Hi']
+      })
+      const hanging = new TranslationHost([
+        {
+          id: 'x',
+          availability: () => new Promise(() => undefined),
+          translate: () => Promise.resolve([])
+        }
+      ])
+      const second = hanging.handle(request(['Hi']), TRANSLATE)
+      await vi.advanceTimersByTimeAsync(ENGINE_TIMEOUT_MS)
+      expect(await second).toEqual({ ok: false, error: 'failed' })
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   describe('with a cache', () => {
@@ -711,6 +756,20 @@ describe('translateLines', () => {
       ok: false,
       error: 'failed'
     })
+  })
+
+  it('gives up a request the background never answers', async () => {
+    vi.useFakeTimers()
+    try {
+      vi.spyOn(fakeBrowser.runtime, 'sendMessage').mockReturnValue(
+        new Promise(() => undefined) as never
+      )
+      const answer = translateLines(pair, ['Hello'])
+      await vi.advanceTimersByTimeAsync(TRANSLATE_TIMEOUT_MS)
+      expect(await answer).toEqual({ ok: false, error: 'failed' })
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
 

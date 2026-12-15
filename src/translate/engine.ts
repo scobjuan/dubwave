@@ -60,6 +60,11 @@ export interface TranslationEngine {
    * @param pair - languages
    */
   remove?: (pair: LanguagePair) => Promise<void>
+  /**
+   * Drops whatever the engine keeps between batches (translators, worker), after a batch that
+   * never answered: the next batch starts fresh instead of waiting behind the stuck one.
+   */
+  reset?: () => void
 }
 
 /** Progress of a download in the translation host: bytes received, then the integrity check. */

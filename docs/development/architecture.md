@@ -53,7 +53,10 @@ and forwards each request as `dubwave:host-translate`; on Firefox it answers in 
 page. The `TranslationHost` (`src/translate/host.ts`) picks the first engine that has the
 language pair available: the browser Translator API (`src/translate/browser-engine.ts`), then
 Bergamot (`createBergamotEngine`, `src/translate/bergamot/create.ts`). The browser engine never starts a model download; that needs a click and goes through
-`downloadPair`. The e2e build has only a fake engine that prefixes each line
+`downloadPair`. An engine that does not answer a batch within 20 s (`ENGINE_TIMEOUT_MS`) is reset
+(`reset()`: the browser engine drops its translators, Bergamot closes its worker) and the
+request fails, so the content script retries with a fresh engine instead of waiting forever; the
+content script itself gives up a request after 30 s (`TRANSLATE_TIMEOUT_MS`). The e2e build has only a fake engine that prefixes each line
 with the target language, so tests never download models; it reports Spanish pairs as
 `downloadable` through the page so the e2e fixture `spanish.html` shows the download card, and
 downloads French pairs inside the host in timed steps (`french.html`), like Bergamot.
@@ -105,7 +108,8 @@ first). The lookahead sends batches of up to 8 lines, one at a time, as `dubwave
 (`translateLines` in `src/translate/client.ts`), and keeps the translations in memory for the
 current pair; a new pair forgets them. A cue's lines go to the engine as one line. An
 `unavailable` answer pauses it until the download card reports a finished download or Dubwave
-is turned on again; a `failed` answer is retried after 2 s, doubling up to 30 s; lines the host
+is turned on again; a `failed` answer is retried after 2 s, doubling up to 30 s, and at once when the video starts
+playing again; lines the host
 refuses stay in the original language. The layer shows the translation once every active cue
 has one, with the original above it in dual mode, and the original alone until then.
 

@@ -98,6 +98,36 @@ describe('browser Translator API', () => {
     })
   })
 
+  it('drops a stuck translator on reset, so the next batch creates a fresh one', async () => {
+    const destroy = vi.fn()
+    const api = fakeApi()
+    api.create
+      .mockReturnValueOnce(
+        Promise.resolve({
+          translate: () => new Promise<string>(() => undefined),
+          destroy
+        })
+      )
+      .mockReturnValueOnce(new Promise(() => undefined))
+    const engine = new BrowserTranslatorEngine(() => api)
+    void engine.translate(pair, ['Hi'])
+    await Promise.resolve()
+    engine.reset()
+    await Promise.resolve()
+    expect(destroy).toHaveBeenCalledOnce()
+    // A create that never settled is dropped too.
+    void engine.translate(pair, ['Hi'])
+    engine.reset()
+    expect(await engine.translate(pair, ['Hi'])).toEqual(['es(Hi)'])
+    expect(api.create).toHaveBeenCalledTimes(3)
+    // A create that fails after the reset is ignored.
+    api.create.mockReturnValueOnce(Promise.reject(notSupported()))
+    const failing = new BrowserTranslatorEngine(() => api)
+    const late = failing.translate(pair, ['Hi'])
+    failing.reset()
+    await expect(late).rejects.toThrow('Unable to create translator')
+  })
+
   it('forgets a translator that failed and fails without the API', async () => {
     const api = fakeApi()
     api.create.mockRejectedValueOnce(notSupported())

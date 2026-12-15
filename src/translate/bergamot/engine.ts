@@ -60,6 +60,8 @@ export interface EngineChannel {
     request: OutgoingRequest,
     transfer?: Transferable[]
   ) => Promise<WorkerResponse>
+  /** Stops the worker; the next request opens a new one. */
+  close?: () => void
 }
 
 const keyOf = (pair: LanguagePair): string => `${pair.source}>${pair.target}`
@@ -147,6 +149,13 @@ export class BergamotEngine implements TranslationEngine {
     // A failed batch must not block the ones after it.
     this.queue = next.catch(() => undefined)
     return next
+  }
+
+  /** Stops a worker that no longer answers; the next batch opens a new one and loads the pair. */
+  reset(): void {
+    this.loaded = null
+    this.queue = Promise.resolve()
+    this.worker.close?.()
   }
 
   private async run(

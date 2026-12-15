@@ -96,6 +96,10 @@ class VideoSession {
   private readonly onTick = (): void => {
     this.dub.tick()
   }
+  /** Playback resumes: a translator that failed while paused is tried again at once. */
+  private readonly onPlay = (): void => {
+    if (this.lookahead.state === 'retrying') this.lookahead.resume()
+  }
 
   constructor(
     private readonly video: HTMLVideoElement,
@@ -185,6 +189,7 @@ class VideoSession {
       for (const type of TICK_EVENTS)
         this.video.addEventListener(type, this.onTick)
       this.video.addEventListener('seeking', this.onSeeking)
+      this.video.addEventListener('play', this.onPlay)
       this.source.start()
     }
     if (!active && this.reading) this.stopReading()
@@ -220,6 +225,7 @@ class VideoSession {
     for (const type of TICK_EVENTS)
       this.video.removeEventListener(type, this.onTick)
     this.video.removeEventListener('seeking', this.onSeeking)
+    this.video.removeEventListener('play', this.onPlay)
     this.ducking.restore()
     this.source.stop()
   }

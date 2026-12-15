@@ -114,9 +114,22 @@ export class BrowserTranslatorEngine implements TranslationEngine {
       return results
     } catch (error) {
       // Forget a translator that failed, so the next batch creates a fresh one.
-      this.translators.delete(key)
+      if (this.translators.get(key) === pending) this.translators.delete(key)
       throw error
     }
+  }
+
+  /** Forgets every translator (a batch never answered); each is destroyed once it exists. */
+  reset(): void {
+    const pending = [...this.translators.values()]
+    this.translators.clear()
+    for (const translator of pending)
+      void translator.then(
+        (created) => {
+          created.destroy?.()
+        },
+        () => undefined
+      )
   }
 }
 

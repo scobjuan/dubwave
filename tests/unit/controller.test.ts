@@ -509,6 +509,34 @@ describe('Controller', () => {
     vi.useRealTimers()
   })
 
+  it('tries the translator again at once when the video plays', async () => {
+    vi.useFakeTimers()
+    const translate = vi.fn<TranslateFn>(() =>
+      Promise.resolve({ ok: false, error: 'failed' })
+    )
+    const track = new FakeTrack('subtitles', 'en')
+    track.cues = [cue('Hello there', 1)]
+    const { video } = makeVideo(document, [track])
+    document.body.append(video)
+    controller = new Controller({
+      doc: document,
+      settings: { ...DEFAULT_SETTINGS, targetLanguage: 'es' },
+      host: null,
+      buttonLabel: 'Dubwave subtitles',
+      translation: quiet,
+      detectLanguage: unsure,
+      translateLines: translate
+    })
+    controller.start()
+    controller.setActive(true)
+    await vi.advanceTimersByTimeAsync(SCAN_DELAY_MS + 100)
+    expect(translate).toHaveBeenCalledTimes(1)
+    video.dispatchEvent(new Event('play'))
+    await vi.advanceTimersByTimeAsync(10)
+    expect(translate).toHaveBeenCalledTimes(2)
+    vi.useRealTimers()
+  })
+
   it('starts translating once the model download is ready', async () => {
     mockI18n('en')
     const roots = captureRoots()
