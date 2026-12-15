@@ -164,11 +164,13 @@ the voice's language, not of the interface.
 
 ## Dub
 
-`DubScheduler` (`src/dub/scheduler.ts`, ADR 0032) speaks the translated lines of one video
-through the speech engine. A timer on the video clock starts each line 100 ms before its cue;
-the rate fits the line in the time left, between the playback rate and 1.5 times it. A line
-that starts while another is spoken waits; once late, it is spoken only if it can end within
-1 s of its cue at full speed. Pause, buffering and seek stop the voice. The duration estimate
+`DubScheduler` (`src/dub/scheduler.ts`, ADR 0032 and 0035) speaks the translated lines of one
+video through the speech engine. A timer on the video clock starts each line 100 ms before its
+cue; the rate fits the line in the time left, between the playback rate and 1.5 times it. A
+line that starts while another is spoken waits and is never dropped: when the voice is free, the
+lines it owes (up to four) are joined into one utterance and spoken up to 2 times the playback
+rate. Only lines whose cue ended more than 15 s ago (a stalled voice or translator) and a line
+translated after later ones were spoken stay unsaid. Pause, buffering and seek stop the voice. The duration estimate
 starts from the measured espeak-ng times and is calibrated with the spoken times. The video
 session (`src/content/controller.ts`) gives it the translated cues, sets the voice from the mode
 and the settings, hides the subtitles in dub mode and shows the voice notices.

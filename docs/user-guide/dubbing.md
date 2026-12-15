@@ -3,9 +3,10 @@
 While the video plays, Dubwave reads each translated line aloud with a voice of your
 system, starting with its subtitle. When a translated line is longer than the original,
 the voice speeds up (up to 1.5x, on top of the video speed) instead of pausing the video.
-A line that still runs long delays the next one a little; a line that could no longer be
-said near its subtitle is skipped, so the voice never falls behind. Pausing, seeking or
-buffering stops the voice; it picks up again with the current line.
+A line that still runs long delays the next one a little, but no line is left out: when the
+voice falls behind, it reads the lines it owes together and faster (up to 2x) until it
+catches up with the video. Pausing, seeking or buffering stops the voice; it picks up again
+with the current line.
 
 The voice reads only the words of each line. Emojis, music notes (♪), sound descriptions
 such as `[Music]` or `(applause)`, and speaker marks such as `>>` stay in the subtitles but are
