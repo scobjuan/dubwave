@@ -30,20 +30,19 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 
 ## In progress (max 10)
 
-- Phase 3 (translation) merged to `main` on 2026-12-10 (PR #10). Owner's Firefox Cancel check of
-  the host download is still open (throttle the network in the inspector).
-- Phase 4 (dubbing) complete: speech engine, voice picker, scheduler and ducking merged to `main`
-  by 2026-12-14 (PRs #13-#16); owner's manual runs passed in Chromium and Firefox.
-- Phase 5 step 1, YouTube, on `feat/youtube-adapter` (not pushed): ADR 0033 proposed; adapter
-  registry; YouTube page script (main world, json3 from the player's own requests, captions on and
-  off through the player API, navigation), `YoutubeSource`, page script registration and
-  `activeTab` injection, YouTube-like fixture and e2e spec, docs and manual checklist. make check
-  green (505 unit); full e2e green except the host-download checking specs, which also fail on
-  `main` under load (load average about 5 on 2026-12-14).
+- Phase 3 (translation) merged 2026-12-10 (PR #10); owner's Firefox Cancel check of the host
+  download still open. Phase 4 (dubbing) merged by 2026-12-14 (PRs #13-#16).
+- Phase 5 step 1, YouTube, on `feat/youtube-adapter` (not pushed): ADR 0033 proposed, adapter
+  registry, YouTube page script and source, next-video resync, speakable text filter, ADR 0034
+  accepted (Chromium: the card's Download opens a Dubwave window). make check green (538 unit);
+  e2e green except host-download "axe while checking", which fails the same on the commit before.
+- Owner's manual run 2026-12-14: Firefox works on real YouTube; Chromium retry with the window
+  download still to do.
 
 ## Next steps (max 20)
 
-1. Owner's manual run on real YouTube with the production build: captions read and hidden,
+1. Owner retries Chromium on real YouTube with the window download (fresh profile so the pair is
+   `downloadable` again; KNOWLEDGE has the manual-test launch notes). Then the rest of the run: captions read and hidden,
    automatic captions, next video, dub, and whether the player puts the volume back while
    ducking (ADR 0033 point 6; if it does, add the `volumechange` re-apply). Then the owner decides
    on ADR 0033 and the push of `feat/youtube-adapter`.
@@ -58,12 +57,7 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 
 ## Blockers and waiting on owner (max 10)
 
-- Chromium bug found in the YouTube manual run (2026-12-14): the card's page download does not
-  serve the translation host (per-origin Translator availability), and an offscreen document
-  created right after browser start has no `Translator` (KNOWLEDGE). Needs a new ADR superseding
-  part of ADR 0027; proposed fix: the card's Download opens an extension window where the click
-  downloads, and the host recreates the offscreen document when `Translator` is missing. Waiting on
-  the owner's choice after the manual run.
+- Nothing.
 
 ## Open questions (max 10)
 
