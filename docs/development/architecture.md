@@ -65,8 +65,15 @@ target setting (`src/shared/languages.ts`: browser language by default), asks on
 pair and drives the download card of the layer (`src/overlay/download-card.ts`, approved mockup
 `docs/design/model-download.html`). A `downloadable` answer carries a plan, chosen by the first
 engine with the best answer: `page` for the browser engine, `host` with the byte count for an
-engine with `downloadSize`/`download` (Bergamot). A page plan runs `downloadPair` inside the
-click handler, because the first browser download needs a user gesture in a window. A host plan
+engine with `downloadSize`/`download` (Bergamot). The browser's Translator availability is per
+origin, so a page plan from the video (`downloadFromVideo` in `src/translate/download.ts`) opens a
+Dubwave window (`src/entrypoints/download/`, ADR 0034) through `dubwave:window-download`: the
+background (`DownloadWindows` in `src/background/download-window.ts`) opens one popup window per
+pair, the click in that window runs `downloadPair` in the extension origin, the window reports its
+progress with `dubwave:window-report` (extension pages only), and the content script
+(`windowDownload`) reads the status like a host download. A closed window counts as cancelled and
+the card offers the download again. The settings page runs `downloadPair` itself, inside its own
+click handler. A host plan
 sends `dubwave:download` (`start`, `status`, `cancel`) through the background, forwarded as
 `dubwave:host-download` on Chromium; the host runs one job per pair and the content script
 (`hostDownload` in `src/translate/client.ts`) reads its status every 250 ms, so the card shows

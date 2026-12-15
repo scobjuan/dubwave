@@ -790,5 +790,13 @@
   "duckLevelHint": {
     "message": "Vuelve entre líneas. Con 0 % el original se silencia.",
     "description": "Hint under the original volume slider in the settings."
+  },
+  "downloadTitle": {
+    "message": "Descarga de Dubwave",
+    "description": "Heading and title of the small window that downloads a translation model opened from the video."
+  },
+  "downloadInvalid": {
+    "message": "Esta ventana no pudo saber qué idiomas descargar. Ciérrala y vuelve a pulsar Descargar en el video.",
+    "description": "Shown in the download window when its address names no valid language pair."
   }
 }

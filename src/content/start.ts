@@ -7,7 +7,7 @@ import { loadSettings, watchSettings } from '@/shared/settings'
 import { hostOf } from '@/shared/sites'
 import { lazySystemSpeechEngine } from '@/speech/system-engine'
 import { askAvailability, translateLines } from '@/translate/client'
-import { downloadByPlan } from '@/translate/download'
+import { downloadFromVideo } from '@/translate/download'
 
 /**
  * Host of the top page, used for the "always on" rule so that an embedded player follows the
@@ -61,7 +61,7 @@ export async function startDubwave(win: Window): Promise<Controller | null> {
       buttonLabel: t('buttonLabel'),
       translation: {
         ask: askAvailability,
-        download: downloadByPlan,
+        download: downloadFromVideo,
         uiLanguage: browser.i18n.getUILanguage()
       },
       detectLanguage: (text) => browser.i18n.detectLanguage(text),

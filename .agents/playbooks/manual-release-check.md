@@ -27,3 +27,10 @@ YouTube, in addition:
 9. Next video (autoplay or a click on a suggestion): the new video's lines replace the old ones.
 10. While the dub speaks, the original audio stays lowered (the player must not put the volume
     back).
+
+Chromium, once per release, in a browser started normally (not by Playwright, which hides this):
+
+11. On a fresh profile, the download card's Download opens the Dubwave window; Download there
+    shows progress on the card and in the window, the window closes by itself and the lines turn
+    Spanish. After a reload the card does not come back. Closing the window early offers the
+    download again.

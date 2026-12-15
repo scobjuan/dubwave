@@ -7,7 +7,12 @@ import {
   openEngineWorker
 } from '@/translate/bergamot/create'
 import type { WorkerLike } from '@/translate/bergamot/worker-client'
-import { hostDownload, HostDownloadError, POLL_MS } from '@/translate/client'
+import {
+  hostDownload,
+  HostDownloadError,
+  POLL_MS,
+  windowDownload
+} from '@/translate/client'
 import type {
   Availability,
   DownloadProgress,
@@ -26,7 +31,8 @@ import {
   type DownloadResponse,
   HOST_DOWNLOAD,
   parseDownloadRequest,
-  parseDownloadResponse
+  parseDownloadResponse,
+  WINDOW_DOWNLOAD
 } from '@/translate/messages'
 
 const pair = { source: 'fr', target: 'en' }
@@ -405,6 +411,78 @@ describe('hostDownload', () => {
       { ok: true, status: { state: 'done' } }
     )
     const done = hostDownload(pair, () => undefined)
+    await vi.advanceTimersByTimeAsync(POLL_MS)
+    await expect(done).resolves.toBeUndefined()
+    vi.useRealTimers()
+  })
+})
+
+describe('windowDownload', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('follows the download window through the background, and closes it on cancel', async () => {
+    const sent: unknown[] = []
+    const list: DownloadResponse[] = [
+      { ok: true, status: { state: 'downloading', loaded: 0, total: 1000 } },
+      { ok: true, status: { state: 'downloading', loaded: 400, total: 1000 } },
+      { ok: true, status: { state: 'done' } }
+    ]
+    vi.spyOn(fakeBrowser.runtime, 'sendMessage').mockImplementation(
+      (message: unknown) => {
+        sent.push(message)
+        return Promise.resolve(list.shift()) as never
+      }
+    )
+    const steps: DownloadProgress[] = []
+    await windowDownload(
+      pair,
+      (step) => steps.push(step),
+      undefined,
+      () => Promise.resolve()
+    )
+    expect(sent[0]).toEqual({ type: WINDOW_DOWNLOAD, action: 'start', pair })
+    expect(sent[1]).toEqual({ type: WINDOW_DOWNLOAD, action: 'status', pair })
+    expect(steps.at(-1)).toEqual({
+      phase: 'download',
+      loaded: 400,
+      total: 1000
+    })
+
+    const controller = new AbortController()
+    sent.length = 0
+    list.push(
+      { ok: true, status: { state: 'downloading', loaded: 0, total: 1000 } },
+      { ok: true, status: { state: 'cancelled' } },
+      { ok: true, status: { state: 'cancelled' } }
+    )
+    const error = await windowDownload(
+      pair,
+      () => {
+        controller.abort()
+      },
+      controller.signal,
+      () => Promise.resolve()
+    ).catch((caught: unknown) => caught)
+    expect((error as HostDownloadError).reason).toBe('cancelled')
+    expect(sent).toContainEqual({
+      type: WINDOW_DOWNLOAD,
+      action: 'cancel',
+      pair
+    })
+  })
+
+  it('waits between status reads by default', async () => {
+    vi.useFakeTimers()
+    const list: DownloadResponse[] = [
+      { ok: true, status: { state: 'downloading', loaded: 0, total: 1000 } },
+      { ok: true, status: { state: 'done' } }
+    ]
+    vi.spyOn(fakeBrowser.runtime, 'sendMessage').mockImplementation(
+      () => Promise.resolve(list.shift()) as never
+    )
+    const done = windowDownload(pair, () => undefined)
     await vi.advanceTimersByTimeAsync(POLL_MS)
     await expect(done).resolves.toBeUndefined()
     vi.useRealTimers()

@@ -7,6 +7,7 @@ import {
 } from '@/content/download-offer'
 import type { CardState } from '@/overlay/download-card'
 import { formatMegabytes } from '@/shared/format'
+import { HostDownloadError } from '@/translate/client'
 import type { DownloadProgress } from '@/translate/engine'
 import type { AvailabilityResponse } from '@/translate/messages'
 
@@ -33,7 +34,7 @@ const setup = (
   }
 ) => {
   const card = fakeCard()
-  let finish: (ok: boolean) => void = () => undefined
+  let finish: (ok: boolean | 'closed') => void = () => undefined
   let progress: (step: DownloadProgress) => void = () => undefined
   const deps = {
     ask: vi.fn<OfferDeps['ask']>(() => Promise.resolve(answer)),
@@ -42,7 +43,8 @@ const setup = (
         new Promise<void>((resolve, reject) => {
           progress = onProgress
           finish = (ok) => {
-            if (ok) resolve()
+            if (ok === true) resolve()
+            else if (ok === 'closed') reject(new HostDownloadError('cancelled'))
             else reject(new Error('network'))
           }
         })
@@ -56,7 +58,7 @@ const setup = (
     deps,
     offer,
     onReady,
-    finish: (ok: boolean) => {
+    finish: (ok: boolean | 'closed') => {
       finish(ok)
       return new Promise((resolve) => setTimeout(resolve, 0))
     },
@@ -172,6 +174,15 @@ describe('DownloadOffer', () => {
     expect(card.current).toEqual({ kind: 'ready' })
     // The lookahead can start translating.
     expect(onReady).toHaveBeenCalledOnce()
+  })
+
+  it('offers the download again when the download window closes', async () => {
+    const { card, offer, finish, onReady } = setup()
+    await offer.update(esEn)
+    offer.download()
+    await finish('closed')
+    expect(card.current).toMatchObject({ kind: 'ask', from: 'Spanish' })
+    expect(onReady).not.toHaveBeenCalled()
   })
 
   it('hides everything when Dubwave turns off, even during a download', async () => {
