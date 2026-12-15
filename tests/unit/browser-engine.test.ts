@@ -56,6 +56,14 @@ describe('browser Translator API', () => {
     expect(translatorApi({ Translator: api })).toBe(api)
   })
 
+  it('is left out in Brave, which lists it but can never download its models', () => {
+    const api = fakeApi()
+    expect(
+      translatorApi({ Translator: api, navigator: { brave: {} } })
+    ).toBeUndefined()
+    expect(translatorApi({ Translator: api, navigator: {} })).toBe(api)
+  })
+
   it('maps the browser availability, with a pair still downloading as not ready', () => {
     expect(toAvailability('available')).toBe('available')
     expect(toAvailability('downloadable')).toBe('downloadable')

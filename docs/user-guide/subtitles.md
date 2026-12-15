@@ -46,7 +46,8 @@ original lines and a short note on the video says so.
 The first time a language pair is needed, a card on the video asks before downloading it.
 The files are downloaded once and kept for next time: by your browser when it has its own
 translator for the pair, otherwise by Dubwave, which then shows the size (about 25 MB for
-English and Spanish) and, while downloading, how many megabytes have arrived. Choose
+English and Spanish) and, while downloading, how many megabytes have arrived. Brave lists a
+translator of its own but cannot download it, so in Brave Dubwave always uses its own. Choose
 **Download** to start; the card shows the progress, then checks the files, and closes by
 itself when they are ready. When your browser downloads the files, **Download** opens a small
 Dubwave window: choose **Download** there too, and the window closes by itself once the files are

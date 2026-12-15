@@ -28,13 +28,25 @@ export interface TranslatorApi {
 }
 
 /**
- * Finds the browser Translator API (Chromium; Firefox has none).
+ * Tells whether the browser is Brave (`navigator.brave`, present in pages, workers and extension
+ * pages). Brave lists the Translator API and calls every pair `downloadable`, but its component
+ * updater never delivers Chrome's translation component: `create()` always fails (ADR 0037).
+ * @param scope - global object to look in
+ * @returns true in Brave
+ */
+const isBrave = (scope: object): boolean =>
+  (scope as { navigator?: { brave?: unknown } }).navigator?.brave !== undefined
+
+/**
+ * Finds the browser Translator API (Chromium; Firefox has none). Brave's is left out: it can
+ * never download a model, so Dubwave's own engine serves Brave (ADR 0037).
  * @param scope - global object to look in
  * @returns the API, or undefined
  */
 export function translatorApi(
   scope: object = globalThis
 ): TranslatorApi | undefined {
+  if (isBrave(scope)) return undefined
   const api = (scope as { Translator?: Partial<TranslatorApi> }).Translator
   return typeof api?.availability === 'function' &&
     typeof api.create === 'function'
