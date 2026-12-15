@@ -183,6 +183,20 @@ describe('browser Translator API', () => {
     expect(stuck.create).toHaveBeenCalledTimes(2)
   })
 
+  it('passes a stop signal to the browser and does not retry once stopped', async () => {
+    const api = fakeApi()
+    api.create.mockRejectedValue(notSupported())
+    const controller = new AbortController()
+    controller.abort()
+    await expect(
+      downloadPair(pair, () => undefined, { api, signal: controller.signal })
+    ).rejects.toThrow('Unable to create translator')
+    expect(api.create).toHaveBeenCalledOnce()
+    expect(api.create).toHaveBeenCalledWith(
+      expect.objectContaining({ signal: controller.signal })
+    )
+  })
+
   it('does not retry other errors and needs the API', async () => {
     const api = fakeApi()
     api.create.mockRejectedValueOnce(new Error('NotAllowedError'))

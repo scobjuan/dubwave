@@ -101,12 +101,19 @@ test('a failed download can be tried again, and a closed window offers it again'
   await fakeTranslator(context, true)
   await page.getByRole('button', { name: 'Dubwave subtitles' }).click()
   let window = await openWindow(context, page)
+  // The window waits for its click, and the video says where to go (ADR 0038).
+  await expect(page.locator('.dw-dl__title')).toHaveText(
+    'Continue in the Dubwave window'
+  )
   await window.getByRole('button', { name: 'Download' }).click()
   await expect(window.getByRole('heading')).toHaveText('Download failed')
-  // The failure shows in the window, where Try again is; the video keeps waiting.
+  // The failure shows in the window, where Try again is; the video says to go there again.
   await expect(page.locator('.dw-dl__title')).toHaveText(
-    'Downloading Spanish → English'
+    'Continue in the Dubwave window'
   )
+  await expect(
+    window.getByRole('button', { name: "Use Dubwave's translator (25 MB)" })
+  ).toBeVisible()
 
   // Closing the window brings the offer back on the video; "Not now" closes the card.
   await window.close()
@@ -123,7 +130,7 @@ test('a failed download can be tried again, and a closed window offers it again'
   // Give the card several status reads (250 ms apart): it still waits for the window.
   await expect(async () => {
     await expect(page.locator('.dw-dl__title')).toHaveText(
-      'Downloading Spanish → English'
+      'Continue in the Dubwave window'
     )
     expect(await window.getByRole('heading').textContent()).toBe(
       'Download failed'

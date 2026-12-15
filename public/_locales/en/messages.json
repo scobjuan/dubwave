@@ -433,6 +433,32 @@
     "message": "Try again",
     "description": "Download card button that retries a failed download."
   },
+  "dlStarting": {
+    "message": "Starting the download. This can take a minute.",
+    "description": "Download card and window: a download has started but nothing has arrived yet."
+  },
+  "dlWaiting": {
+    "message": "Continue in the Dubwave window",
+    "description": "Download card on the video: the small Dubwave download window waits for its Download click."
+  },
+  "dlWaitingHint": {
+    "message": "Choose Download in the small window that opened.",
+    "description": "Download card on the video, under dlWaiting."
+  },
+  "dlBrowserFailedHint": {
+    "message": "Your browser could not download its translator. Dubwave can download its own instead.",
+    "description": "Download window: the browser translator download failed or stopped advancing."
+  },
+  "dlUseOwn": {
+    "message": "Use Dubwave's translator ($SIZE$ MB)",
+    "description": "Download window button: downloads Dubwave's own translation model instead of the browser's.",
+    "placeholders": {
+      "size": {
+        "content": "$1",
+        "example": "25"
+      }
+    }
+  },
   "pairsTitle": {
     "message": "Language pairs",
     "description": "Heading of the language pair list in the Translation settings."

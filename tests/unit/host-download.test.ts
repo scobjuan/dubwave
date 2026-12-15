@@ -8,6 +8,7 @@ import {
 } from '@/translate/bergamot/create'
 import type { WorkerLike } from '@/translate/bergamot/worker-client'
 import {
+  type FollowProgress,
   hostDownload,
   HostDownloadError,
   POLL_MS,
@@ -331,6 +332,8 @@ describe('hostDownload', () => {
     const sent = answers(
       { ok: true, status: { state: 'downloading', loaded: 0, total: 10 } },
       { ok: true, status: { state: 'downloading', loaded: 6, total: 10 } },
+      // Only a download window waits for a click: the host's progress ignores it.
+      { ok: true, status: { state: 'waiting' } },
       { ok: true, status: { state: 'checking' } },
       { ok: true, status: { state: 'done' } }
     )
@@ -352,7 +355,7 @@ describe('hostDownload', () => {
     ])
     expect(sent[0]).toEqual(ask('start'))
     expect(sent[1]).toEqual(ask('status'))
-    expect(waits).toEqual([POLL_MS, POLL_MS, POLL_MS])
+    expect(waits).toEqual([POLL_MS, POLL_MS, POLL_MS, POLL_MS])
   })
 
   it('fails when the host fails, refuses or forgets the download', async () => {
@@ -425,7 +428,7 @@ describe('windowDownload', () => {
   it('follows the download window through the background, and closes it on cancel', async () => {
     const sent: unknown[] = []
     const list: DownloadResponse[] = [
-      { ok: true, status: { state: 'downloading', loaded: 0, total: 1000 } },
+      { ok: true, status: { state: 'waiting' } },
       { ok: true, status: { state: 'downloading', loaded: 400, total: 1000 } },
       { ok: true, status: { state: 'done' } }
     ]
@@ -435,7 +438,7 @@ describe('windowDownload', () => {
         return Promise.resolve(list.shift()) as never
       }
     )
-    const steps: DownloadProgress[] = []
+    const steps: FollowProgress[] = []
     await windowDownload(
       pair,
       (step) => steps.push(step),
@@ -444,6 +447,8 @@ describe('windowDownload', () => {
     )
     expect(sent[0]).toEqual({ type: WINDOW_DOWNLOAD, action: 'start', pair })
     expect(sent[1]).toEqual({ type: WINDOW_DOWNLOAD, action: 'status', pair })
+    // The window waits for its click first (ADR 0038).
+    expect(steps[0]).toEqual({ phase: 'waiting' })
     expect(steps.at(-1)).toEqual({
       phase: 'download',
       loaded: 400,

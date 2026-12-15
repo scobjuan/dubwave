@@ -19,6 +19,7 @@ interface TranslatorOptions {
   sourceLanguage: string
   targetLanguage: string
   monitor?: (monitor: DownloadMonitor) => void
+  signal?: AbortSignal
 }
 
 /** The parts of the browser Translator API (`globalThis.Translator`) that Dubwave uses. */
@@ -152,6 +153,8 @@ export interface DownloadOptions {
   retries?: number
   /** Pause between attempts; all of them must fit in the click's activation window. */
   delayMs?: number
+  /** Stops the download (a stalled download, ADR 0038). */
+  signal?: AbortSignal
 }
 
 const isNotSupported = (error: unknown): boolean =>
@@ -174,12 +177,13 @@ export async function downloadPair(
   options: DownloadOptions = {}
 ): Promise<void> {
   const api = 'api' in options ? options.api : translatorApi()
-  const { retries = 2, delayMs = 1000 } = options
+  const { retries = 2, delayMs = 1000, signal } = options
   if (!api) throw new Error('No browser translator')
   for (let attempt = 0; ; attempt++) {
     try {
       const translator = await api.create({
         ...toOptions(pair),
+        ...(signal ? { signal } : {}),
         monitor(monitor) {
           monitor.addEventListener('downloadprogress', (event) => {
             onProgress(Math.min(1, Math.max(0, event.loaded)))
@@ -189,7 +193,8 @@ export async function downloadPair(
       translator.destroy?.()
       return
     } catch (error) {
-      if (!isNotSupported(error) || attempt >= retries) throw error
+      if (!isNotSupported(error) || attempt >= retries || signal?.aborted)
+        throw error
       await pause(delayMs)
     }
   }

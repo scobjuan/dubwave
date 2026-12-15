@@ -133,6 +133,17 @@ export function findModel(
 
 /**
  * @param model - a pinned model
+ * @returns the compressed size of its distinct files (the shared vocabulary once)
+ */
+export function modelBytes(model: PairModel): number {
+  const seen = new Map<string, number>()
+  for (const kind of FILE_KINDS)
+    seen.set(model.files[kind].sha256, model.files[kind].size)
+  return [...seen.values()].reduce((sum, size) => sum + size, 0)
+}
+
+/**
+ * @param model - a pinned model
  * @returns the precision its model file needs
  */
 export function precisionOf(model: PairModel): GemmPrecision {

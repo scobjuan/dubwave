@@ -74,7 +74,13 @@ Dubwave window (`src/entrypoints/download/`, ADR 0034) through `dubwave:window-d
 background (`DownloadWindows` in `src/background/download-window.ts`) opens one popup window per
 pair, the click in that window runs `downloadPair` in the extension origin, the window reports its
 progress with `dubwave:window-report` (extension pages only), and the content script
-(`windowDownload`) reads the status like a host download. A closed window counts as cancelled and the card offers the download again; Cancel on the card closes the window. A failure shows Try again in the window, and the card keeps waiting. The settings page runs `downloadPair` itself, inside its own
+(`windowDownload`) reads the status like a host download. A closed window counts as cancelled and the card offers the download again; Cancel on the card closes the window. The window reports `waiting` while it waits for its click (first, and after a failure), and the
+card says to continue in the Dubwave window (ADR 0038). A browser download whose progress does not
+change for 2 minutes is stopped as failed; after a failure the window offers Try again and, for a
+pair Dubwave has a model of, its own translator, which downloads in the host (`hostDownload`) and
+is reported to the card in the same way. While nothing has arrived the bars sweep. A Bergamot
+download that receives nothing for 60 s fails as `network`. In Brave the browser translator is
+left out (ADR 0037). The settings page runs `downloadPair` itself, inside its own
 click handler. A host plan
 sends `dubwave:download` (`start`, `status`, `cancel`) through the background, forwarded as
 `dubwave:host-download` on Chromium; the host runs one job per pair and the content script

@@ -7,8 +7,7 @@ import {
 } from '@/content/download-offer'
 import type { CardState } from '@/overlay/download-card'
 import { formatMegabytes } from '@/shared/format'
-import { HostDownloadError } from '@/translate/client'
-import type { DownloadProgress } from '@/translate/engine'
+import { type FollowProgress, HostDownloadError } from '@/translate/client'
 import type { AvailabilityResponse } from '@/translate/messages'
 
 const esEn = { source: 'es', target: 'en' }
@@ -35,7 +34,7 @@ const setup = (
 ) => {
   const card = fakeCard()
   let finish: (ok: boolean | 'closed') => void = () => undefined
-  let progress: (step: DownloadProgress) => void = () => undefined
+  let progress: (step: FollowProgress) => void = () => undefined
   const deps = {
     ask: vi.fn<OfferDeps['ask']>(() => Promise.resolve(answer)),
     download: vi.fn<OfferDeps['download']>(
@@ -65,7 +64,7 @@ const setup = (
     progress: (fraction: number) => {
       progress({ phase: 'download', loaded: fraction, total: 1 })
     },
-    step: (value: DownloadProgress) => {
+    step: (value: FollowProgress) => {
       progress(value)
     }
   }
@@ -259,6 +258,13 @@ describe('DownloadOffer', () => {
     })
     step({ phase: 'download', loaded: 0, total: 0 })
     expect(card.current).toMatchObject({ fraction: 0 })
+    // A download window waiting for its click says so (ADR 0038).
+    step({ phase: 'waiting' })
+    expect(card.current).toEqual({
+      kind: 'waiting',
+      from: 'Spanish',
+      to: 'English'
+    })
     step({ phase: 'check' })
     expect(card.current).toEqual({ kind: 'checking' })
     await finish(true)

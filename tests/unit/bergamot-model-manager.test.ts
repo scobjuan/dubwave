@@ -7,7 +7,8 @@ import {
   type ManagerDeps,
   ModelDownloadError,
   ModelManager,
-  sha256Hex
+  sha256Hex,
+  STALL_MS
 } from '@/translate/bergamot/model-manager'
 import {
   MODEL_CDN,
@@ -330,6 +331,39 @@ describe('ModelManager', () => {
         'network'
       )
       expect(store.files.size).toBe(0)
+    }
+  })
+
+  it('stops a download that receives nothing for a while', async () => {
+    vi.useFakeTimers()
+    try {
+      const silent = fakeDeps((_name, data) => {
+        const response = streaming(data)
+        const reader = response.body?.getReader()
+        let reads = 0
+        return {
+          ok: true,
+          body: {
+            getReader: () =>
+              ({
+                // Two bytes arrive, then nothing (owner's report: stuck at the same count).
+                read: () =>
+                  reads++ === 0 ? reader?.read() : new Promise(() => undefined),
+                cancel: () => Promise.resolve()
+              }) as unknown as ReadableStreamDefaultReader<Uint8Array>
+          }
+        }
+      })
+      const hanging = fakeDeps()
+      hanging.fetch = () => new Promise(() => undefined)
+      for (const deps of [silent, hanging]) {
+        const manager = new ModelManager(new MemoryStore(), deps, models)
+        const result = failure(manager.download(pair, () => undefined))
+        await vi.advanceTimersByTimeAsync(STALL_MS)
+        expect(await result).toBe('network')
+      }
+    } finally {
+      vi.useRealTimers()
     }
   })
 
