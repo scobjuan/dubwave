@@ -30,6 +30,8 @@ export interface SystemUtterance {
 /** The part of `speechSynthesis` the engine uses. */
 export interface SystemSynthesis {
   readonly paused: boolean
+  readonly speaking: boolean
+  readonly pending: boolean
   getVoices: () => SystemVoice[]
   speak: (utterance: SystemUtterance) => void
   cancel: () => void
@@ -53,6 +55,13 @@ export interface SystemSpeechDeps {
  * as the list arrives; only a system without voices waits it out.
  */
 export const VOICES_WAIT_MS = 10_000
+
+/**
+ * A line whose start event has not come by then is said once more after clearing the browser's
+ * queue, then given up as `failed`: Chromium on Windows can keep a cancelled line in its queue,
+ * and nothing after it ever starts until the browser restarts (owner's report 2026-12-15).
+ */
+export const START_TIMEOUT_MS = 3000
 
 /** Watchdog base: a line with no end event by then is given up as `failed`. */
 export const WATCHDOG_BASE_MS = 4000
@@ -90,10 +99,18 @@ export function isOnDevice(voice: SystemVoice): boolean {
 }
 
 interface Line {
-  utterance: SystemUtterance
+  utterance: SystemUtterance | null
   started: number | null
   watchdog: number
+  startTimer: number
   settle: (failure: SpeechFailure | null) => void
+}
+
+const detach = (utterance: SystemUtterance | null): void => {
+  if (!utterance) return
+  utterance.onstart = null
+  utterance.onend = null
+  utterance.onerror = null
 }
 
 const clampRate = (rate: number): number =>
@@ -151,45 +168,65 @@ export class SystemSpeechEngine implements SpeechEngine {
     if (voices.length === 0) throw new SpeechError('no-voice')
     const voice = this.pickVoice(options.voice, voices)
     const { deps } = this
+    const { synth } = deps
     const rate = clampRate(options.rate)
-    const utterance = deps.utterance(text)
-    utterance.voice = voice
-    utterance.lang = voice?.lang ?? options.lang
-    utterance.rate = rate
+    // Speech left in the browser's queue (a stuck line, or the page's own) would go first.
+    if (synth.speaking || synth.pending) synth.cancel()
     return new Promise<number>((resolve, reject) => {
+      const giveUp = (): void => {
+        line.settle('failed')
+        // A line that never ended can block the browser's queue for every line after it.
+        synth.cancel()
+      }
       const line: Line = {
-        utterance,
+        utterance: null,
         started: null,
         watchdog: deps.setTimeout(
-          () => {
-            line.settle('failed')
-          },
+          giveUp,
           WATCHDOG_BASE_MS + (text.length * WATCHDOG_MS_PER_CHAR) / rate
         ),
+        startTimer: 0,
         settle: (failure) => {
           if (this.current !== line) return
           this.current = null
           deps.clearTimeout(line.watchdog)
-          utterance.onstart = null
-          utterance.onend = null
-          utterance.onerror = null
+          deps.clearTimeout(line.startTimer)
+          detach(line.utterance)
           if (failure) reject(new SpeechError(failure))
           else resolve(deps.now() - (line.started ?? deps.now()))
         }
       }
-      utterance.onstart = () => {
-        line.started = deps.now()
-      }
-      utterance.onend = () => {
-        line.settle(null)
-      }
-      utterance.onerror = (event) => {
-        line.settle(FAILURES[event.error] ?? 'failed')
+      const attempt = (last: boolean): void => {
+        const utterance = deps.utterance(text)
+        utterance.voice = voice
+        utterance.lang = voice?.lang ?? options.lang
+        utterance.rate = rate
+        utterance.onstart = () => {
+          line.started = deps.now()
+          deps.clearTimeout(line.startTimer)
+        }
+        utterance.onend = () => {
+          line.settle(null)
+        }
+        utterance.onerror = (event) => {
+          line.settle(FAILURES[event.error] ?? 'failed')
+        }
+        line.utterance = utterance
+        line.startTimer = deps.setTimeout(() => {
+          if (last) {
+            giveUp()
+            return
+          }
+          detach(utterance)
+          synth.cancel()
+          attempt(true)
+        }, START_TIMEOUT_MS)
+        // Chromium can be left paused by another tab or the page; speech would never start.
+        if (synth.paused) synth.resume()
+        synth.speak(utterance)
       }
       this.current = line
-      // Chromium can be left paused by another tab or the page; speech would never start.
-      if (deps.synth.paused) deps.synth.resume()
-      deps.synth.speak(utterance)
+      attempt(false)
     })
   }
 

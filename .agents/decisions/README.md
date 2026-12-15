@@ -39,3 +39,4 @@ One decision per file. Never edit an accepted ADR to change its decision: write 
 | [0033](0033-site-adapters-and-youtube.md)              | Site adapter registry and YouTube subtitles from the player's requests  | accepted           |
 | [0034](0034-translator-download-window.md)             | Browser translator models download from a Dubwave window                | accepted           |
 | [0035](0035-dub-never-drops-lines.md)                  | The dub never drops a late line; it joins and speeds up to catch up     | proposed           |
+| [0036](0036-stuck-engine-recovery.md)                  | Time limits and recovery for stuck translators and voices               | proposed           |

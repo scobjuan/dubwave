@@ -154,7 +154,10 @@ the device (`localService`, or a Firefox platform voice, which Firefox reports a
 subtitle text never reaches a network voice. It speaks one line
 at a time, resolves with the spoken time and rejects with a reason (`interrupted`,
 `not-allowed`, `no-voice`, `failed`); a line with no end event is given up after a watchdog
-time that grows with its length. On Linux the browsers get their voices from Speech Dispatcher; Chromium uses it only when started
+time that grows with its length. The engine keeps the browser's queue clear (ADR 0036): speech
+left in it is cancelled before a line, a line that has not started after 3 s is cancelled and
+said once more, and a line given up by a timeout is cancelled too, so one stuck line never
+silences the ones after it. On Linux the browsers get their voices from Speech Dispatcher; Chromium uses it only when started
 with `--enable-speech-dispatcher`. Chromium refuses to speak in a frame the user has not
 interacted with yet (`not-allowed`).
 
