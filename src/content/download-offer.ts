@@ -149,7 +149,7 @@ export class DownloadOffer {
       )
   }
 
-  /** Cancel clicked during a local model download: stop it and offer it again. */
+  /** Cancel clicked during a download: stop it (or close its window) and offer it again. */
   cancel(): void {
     const controller = this.running
     if (!controller || !this.pair) return

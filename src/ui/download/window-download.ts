@@ -8,6 +8,13 @@ export const CLOSE_MS = 1500
 /** Parts a window download reports its progress in (the background's `WINDOW_PARTS`). */
 export const PARTS = 1000
 
+/** Nothing downloaded yet: before the click, and again after a failure. */
+const WAITING: DownloadStatus = {
+  state: 'downloading',
+  loaded: 0,
+  total: PARTS
+}
+
 /** What the download window shows. */
 export type WindowState =
   | { kind: 'ask' }
@@ -86,8 +93,10 @@ export class WindowDownload {
         }, CLOSE_MS)
       },
       () => {
+        // Try again is in this window, so the video keeps waiting for it (or for the window
+        // to close) instead of showing a failure it could not follow.
         this.show({ kind: 'failed' })
-        this.deps.report({ state: 'failed' })
+        this.deps.report(WAITING)
       }
     )
   }

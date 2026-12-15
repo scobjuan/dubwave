@@ -96,12 +96,16 @@ describe('WindowDownload', () => {
     expect(job.state).toEqual({ kind: 'ready' })
   })
 
-  it('reports a failure and can try again', async () => {
+  it('shows a failure, keeps the video waiting and can try again', async () => {
     const { deps, job, finish } = setup()
     job.download()
     await finish(false)
     expect(job.state).toEqual({ kind: 'failed' })
-    expect(deps.report).toHaveBeenLastCalledWith({ state: 'failed' })
+    expect(deps.report).toHaveBeenLastCalledWith({
+      state: 'downloading',
+      loaded: 0,
+      total: PARTS
+    })
     job.download()
     expect(deps.download).toHaveBeenCalledTimes(2)
     expect(job.state).toEqual({ kind: 'downloading', fraction: 0 })

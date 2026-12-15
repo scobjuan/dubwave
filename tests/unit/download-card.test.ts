@@ -91,7 +91,8 @@ describe('DownloadCard', () => {
     expect(q('.dw-dl__title').textContent).toBe('Downloading Spanish → English')
     expect(q('.dw-dl__progress').getAttribute('aria-valuenow')).toBe('10')
     expect(q('.dw-dl__bar').style.width).toBe('10%')
-    expect(visibleButtons()).toEqual([])
+    // The browser's own model downloads in a Dubwave window, which Cancel closes (ADR 0034).
+    expect(visibleButtons()).toEqual(['Cancel'])
     expect(q('.dw-dl__live').textContent).toBe('')
     show(0.3)
     expect(q('.dw-dl__live').textContent).toBe('Download 25% complete')

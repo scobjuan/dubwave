@@ -71,8 +71,7 @@ Dubwave window (`src/entrypoints/download/`, ADR 0034) through `dubwave:window-d
 background (`DownloadWindows` in `src/background/download-window.ts`) opens one popup window per
 pair, the click in that window runs `downloadPair` in the extension origin, the window reports its
 progress with `dubwave:window-report` (extension pages only), and the content script
-(`windowDownload`) reads the status like a host download. A closed window counts as cancelled and
-the card offers the download again. The settings page runs `downloadPair` itself, inside its own
+(`windowDownload`) reads the status like a host download. A closed window counts as cancelled and the card offers the download again; Cancel on the card closes the window. A failure shows Try again in the window, and the card keeps waiting. The settings page runs `downloadPair` itself, inside its own
 click handler. A host plan
 sends `dubwave:download` (`start`, `status`, `cancel`) through the background, forwarded as
 `dubwave:host-download` on Chromium; the host runs one job per pair and the content script

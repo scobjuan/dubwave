@@ -103,10 +103,12 @@ test('a failed download can be tried again, and a closed window offers it again'
   let window = await openWindow(context, page)
   await window.getByRole('button', { name: 'Download' }).click()
   await expect(window.getByRole('heading')).toHaveText('Download failed')
-  await expect(page.locator('.dw-dl__title')).toHaveText('Download failed')
+  // The failure shows in the window, where Try again is; the video keeps waiting.
+  await expect(page.locator('.dw-dl__title')).toHaveText(
+    'Downloading Spanish → English'
+  )
 
   // Closing the window brings the offer back on the video; "Not now" closes the card.
-  await page.getByRole('button', { name: 'Try again' }).click()
   await window.close()
   await expect(card(page)).toContainText('needs a one-time download')
   await page.getByRole('button', { name: 'Not now' }).click()
@@ -117,10 +119,33 @@ test('a failed download can be tried again, and a closed window offers it again'
   await page.getByRole('button', { name: 'Dubwave subtitles' }).click()
   window = await openWindow(context, page)
   await window.getByRole('button', { name: 'Download' }).click()
+  await expect(window.getByRole('heading')).toHaveText('Download failed')
+  // Give the card several status reads (250 ms apart): it still waits for the window.
+  await expect(async () => {
+    await expect(page.locator('.dw-dl__title')).toHaveText(
+      'Downloading Spanish → English'
+    )
+    expect(await window.getByRole('heading').textContent()).toBe(
+      'Download failed'
+    )
+  }).toPass({ intervals: [1000] })
   await window.getByRole('button', { name: 'Try again' }).click()
   await expect(page.locator('.dw-dl__title')).toHaveText(
     'Ready. Translating now.'
   )
+})
+
+test('Cancel on the video closes the download window and offers it again', async ({
+  context,
+  page
+}) => {
+  await fakeTranslator(context, false)
+  await page.getByRole('button', { name: 'Dubwave subtitles' }).click()
+  const window = await openWindow(context, page)
+  const closed = window.waitForEvent('close')
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  await closed
+  await expect(card(page)).toContainText('needs a one-time download')
 })
 
 test('the download card passes axe', async ({ page }) => {
