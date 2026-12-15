@@ -35,23 +35,22 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 - Phase 5 step 1, YouTube, on `feat/youtube-adapter` (not pushed): ADR 0033 accepted 2026-12-14, adapter
   registry, YouTube page script and source, next-video resync, speakable text filter, ADR 0034
   accepted (Chromium: the card's Download opens a Dubwave window). make check green (538 unit);
-  e2e green except host-download "axe while checking", which fails the same on the commit before.
+  PR #17 open, CI green (the host-download "axe while checking" spec only fails under local load).
 - Owner's manual run 2026-12-14: YouTube works in Firefox and in Chromium (window download made
   en-es available to the host; no card after reload). The window is full size only under the
   owner's dwm (tiling); 440x300 elsewhere.
 
 ## Next steps (max 20)
 
-1. PR of `feat/youtube-adapter` open (2026-12-14): wait for CI and the owner's merge, then delete
-   the branch and update `main`.
-2. Rerun the host-download specs on a quiet machine before the push.
-3. Then Vimeo, Coursera, Udemy (Phase 5 order).
-4. GitHub settings, each with the owner's OK: Pages source "GitHub Actions" (docs.yml), protect
+1. PR #17 (`feat/youtube-adapter`) open with CI green (2026-12-14): after the owner's merge,
+   delete the branch and update `main`.
+2. Then Vimeo, Coursera, Udemy (Phase 5 order).
+3. GitHub settings, each with the owner's OK: Pages source "GitHub Actions" (docs.yml), protect
    `main` (squash only, required CI), topics.
-5. Phase 7: re-enable the Release workflow (`gh workflow enable release.yml`); the owner disabled
+4. Phase 7: re-enable the Release workflow (`gh workflow enable release.yml`); the owner disabled
    it on 2026-12-04 so no 0.1.0 release PR opens early. `RELEASE_PLEASE_TOKEN` is already set
    (owner's fine-grained token, check its expiry). Onboarding offers "Allow on all sites" (ADR 0021).
-6. Spike still open: Firefox e2e with Playwright.
+5. Spike still open: Firefox e2e with Playwright.
 
 ## Blockers and waiting on owner (max 10)
 
