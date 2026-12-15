@@ -618,6 +618,29 @@ describe('background translation router', () => {
       )
     })
 
+    it('waits for a document the browser already lists but is still loading', async () => {
+      // Chromium lists the document as soon as creation starts; its listener comes later
+      // ("Receiving end does not exist" for the second request of a fresh session).
+      let loaded = false
+      createDocument.mockImplementation(
+        () =>
+          new Promise<void>((resolve) => {
+            open = true
+            setTimeout(() => {
+              loaded = true
+              resolve()
+            }, 0)
+          })
+      )
+      const first = ensureOffscreen()
+      await Promise.resolve()
+      await Promise.resolve()
+      await ensureOffscreen()
+      expect(loaded).toBe(true)
+      await first
+      expect(createDocument).toHaveBeenCalledTimes(1)
+    })
+
     it('forwards the request to the offscreen document and checks the answer', async () => {
       const send = vi
         .spyOn(fakeBrowser.runtime, 'sendMessage')
