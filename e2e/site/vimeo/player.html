@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Vimeo-like player fixture</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        margin: 1rem;
+      }
+
+      .vp-video-wrapper {
+        position: relative;
+        width: min(100%, 640px);
+        background: #000;
+      }
+
+      .vp-video-wrapper video {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+
+      .vp-captions {
+        position: absolute;
+        inset: auto 0 3rem;
+        text-align: center;
+        color: #fff;
+        font-size: 1.25rem;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Vimeo-like player fixture</h1>
+      <!-- Mirrors the markup of the Vimeo player (ADR 0040): tracks listed in the video, all
+           disabled; the player draws the chosen one in .vp-captions and resets any mode it did
+           not set. -->
+      <div class="vp-video-wrapper">
+        <div class="vp-video">
+          <div class="vp-telecine">
+            <video src="../sync.webm" crossorigin="anonymous" preload="auto" muted>
+              <track kind="subtitles" srclang="de" label="Deutsch" src="captions.de.vtt" default />
+              <track kind="subtitles" srclang="es" label="Español" src="../sync.es.vtt" />
+              <track kind="subtitles" srclang="en" label="English" src="../sync.vtt" />
+            </video>
+          </div>
+        </div>
+        <div class="vp-captions" aria-live="off"></div>
+      </div>
+      <div role="group" aria-label="CC/subtitles">
+        <button type="button" data-lang="">Off</button>
+        <button type="button" data-lang="de">Deutsch</button>
+        <button type="button" data-lang="es">Español</button>
+        <button type="button" data-lang="en">English</button>
+      </div>
+    </main>
+    <script>
+      const video = document.querySelector('video')
+      const captions = document.querySelector('.vp-captions')
+      let chosen = ''
+      let setting = false
+      const draw = () => {
+        const track = [...video.textTracks].find((item) => item.language === chosen)
+        const cue = track?.activeCues?.[0]
+        captions.textContent = cue ? cue.text : ''
+      }
+      const apply = () => {
+        setting = true
+        for (const track of video.textTracks) {
+          const wanted = track.language === chosen ? 'hidden' : 'disabled'
+          if (track.mode !== wanted) track.mode = wanted
+          track.oncuechange = draw
+        }
+        setting = false
+        draw()
+      }
+      // Like the real player, modes set by anyone else go back to the player's own state.
+      video.textTracks.addEventListener('change', () => {
+        if (!setting) setTimeout(apply, 0)
+      })
+      for (const button of document.querySelectorAll('[data-lang]')) {
+        button.addEventListener('click', () => {
+          chosen = button.dataset.lang
+          apply()
+        })
+      }
+      apply()
+    </script>
+  </body>
+</html>

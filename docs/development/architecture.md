@@ -44,6 +44,16 @@ granted sites they serve (`src/adapters/page-scripts.ts`), and the popup and sho
 along with the content script. The e2e fixture `e2e/site/youtube/watch.html` stands in for the
 player.
 
+The Vimeo adapter (`src/adapters/vimeo/`, ADR 0040) needs no page script. The player lists its
+caption files as `<track>` elements but resets any track mode it did not set, so the adapter
+never touches them: it loads the chosen file through a `<track>` of a video that is never
+attached to the page (`loadDetachedTrack`), lets the browser parse it and follows the page
+video's time (`src/adapters/cue-timeline.ts`, shared with the YouTube source). The track the
+viewer turned on in the player comes first; otherwise `trackOrder` prefers a language Dubwave
+translates that is not the target, which site adapters read from `SourceContext.target()`.
+The player's caption layer (`.vp-captions`) is hidden while the source runs. The e2e fixture
+`e2e/site/vimeo/player.html` mirrors the player's markup and its mode resets.
+
 ## Translation host
 
 Translation runs in one place per browser (ADR 0027): content scripts and extension pages send

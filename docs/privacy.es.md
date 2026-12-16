@@ -21,8 +21,10 @@ Dubwave está construido para que tus datos nunca salgan de tu dispositivo.
   descargados. La caché guarda las líneas traducidas bajo una huella de la línea original, no
   el texto original, y nada de las ventanas privadas. Puedes borrarlos desde la página de
   configuración o quitando la extensión.
-- **Qué envía.** Nada sobre ti ni sobre lo que ves. Las únicas peticiones de red que hace
-  Dubwave son las descargas de modelos de idioma y voces, desde direcciones públicas, sin
+- **Qué envía.** Nada sobre ti ni sobre lo que ves. Dubwave hace dos tipos de peticiones
+  de red. Para leer los subtítulos, puede pedir al sitio que estás viendo el archivo de
+  subtítulos del video, como hace el reproductor del sitio cuando activas los subtítulos. Fuera
+  de eso, solo descarga modelos de idioma y voces, desde direcciones públicas, sin
   identificadores ni cookies, y solo después de que eliges **Descargar** en el video. Los
   modelos de traducción vienen de los servidores públicos de descargas de Mozilla, los mismos
   archivos que Firefox usa para sus propias traducciones:

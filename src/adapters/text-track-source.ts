@@ -24,7 +24,13 @@ export function activeCues(track: TextTrack): Cue[] {
   return [...list].map((item) => toCue(item, track))
 }
 
-const toCue = (item: TextTrackCue, track: TextTrack): Cue => {
+/**
+ * Converts one cue of a text track to the normalized cue model.
+ * @param item - a cue of the track
+ * @param track - its track, for the language
+ * @returns the cue with plain text
+ */
+export function toCue(item: TextTrackCue, track: TextTrack): Cue {
   const cue = item as TextTrackCue & { text?: string }
   return {
     id: cue.id || `${String(cue.startTime)}-${String(cue.endTime)}`,
