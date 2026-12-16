@@ -85,7 +85,7 @@ describe('DownloadApp', () => {
     const buttons = wrapper.findAll('button')
     expect(buttons.map((button) => button.text())).toEqual([
       'Try again',
-      "Use Dubwave's translator (25 MB)"
+      "Use Dubwave's translator (26 MB)"
     ])
     sent.mockResolvedValue({
       ok: true,

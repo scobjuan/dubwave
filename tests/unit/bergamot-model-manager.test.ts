@@ -4,17 +4,14 @@ import type { FileStore } from '@/translate/bergamot/file-store'
 import {
   DEFAULT_DEPS,
   type DownloadResponse,
+  gunzip,
   type ManagerDeps,
   ModelDownloadError,
   ModelManager,
   sha256Hex,
   STALL_MS
 } from '@/translate/bergamot/model-manager'
-import {
-  MODEL_CDN,
-  type ModelFileEntry,
-  type PairModel
-} from '@/translate/bergamot/models'
+import type { ModelFileEntry, PairModel } from '@/translate/bergamot/models'
 import type { DownloadProgress } from '@/translate/engine'
 
 /** A tiny real zstd file (`zstd -19`) and what it holds. */
@@ -23,6 +20,17 @@ const ZSTD_SAMPLE = Uint8Array.from(
   (char) => char.charCodeAt(0)
 )
 const ZSTD_TEXT = 'Dubwave model fixture: hola, hello.\n'
+
+/** The same text as a real gzip file (`gzip -9n`). */
+const GZIP_SAMPLE = Uint8Array.from(
+  atob(
+    'H4sIAAAAAAACA3MpTSpPLEtVyM1PSc1RSMusKCktSrVSyMjPSdRRyEjNycnX4wIAsOve8CQAAAA='
+  ),
+  (char) => char.charCodeAt(0)
+)
+
+/** Address of the test model files. */
+const BASE = 'https://models.test/'
 
 describe('platform dependencies', () => {
   afterEach(() => {
@@ -38,10 +46,19 @@ describe('platform dependencies', () => {
     )
   })
 
-  it('decompresses zstd with the bundled decoder', () => {
-    expect(new TextDecoder().decode(DEFAULT_DEPS.decompress(ZSTD_SAMPLE))).toBe(
-      ZSTD_TEXT
-    )
+  it('decompresses zstd with the bundled decoder', async () => {
+    const out = await DEFAULT_DEPS.decompress(ZSTD_SAMPLE, 'zstd')
+    expect(new TextDecoder().decode(out)).toBe(ZSTD_TEXT)
+    await expect(
+      DEFAULT_DEPS.decompress(ZSTD_SAMPLE.subarray(0, 8), 'zstd')
+    ).rejects.toThrow()
+  })
+
+  it('decompresses gzip with the browser decoder', async () => {
+    const out = await DEFAULT_DEPS.decompress(GZIP_SAMPLE, 'gzip')
+    expect(new TextDecoder().decode(out)).toBe(ZSTD_TEXT)
+    await expect(gunzip(GZIP_SAMPLE.subarray(0, 20))).rejects.toThrow()
+    await expect(gunzip(ZSTD_SAMPLE)).rejects.toThrow()
   })
 
   it('fetches without cookies', async () => {
@@ -67,7 +84,8 @@ const entryFor = async (
   data: Uint8Array
 ): Promise<ModelFileEntry> => ({
   name,
-  path: `files/${name}.zst`,
+  url: `${BASE}files/${name}.zst`,
+  compression: 'zstd',
   size: data.byteLength,
   sha256: await sha256Hex(data),
   decompressedSize: data.byteLength * 2,
@@ -177,7 +195,7 @@ const fakeDeps = (
       return Promise.resolve(serve(name, content[key] ?? new Uint8Array()))
     },
     sha256: sha256Hex,
-    decompress: double
+    decompress: (data) => Promise.resolve(double(data))
   }
 }
 
@@ -208,9 +226,9 @@ describe('ModelManager', () => {
     const progress: DownloadProgress[] = []
     await manager.download(pair, (step) => progress.push(step))
     expect(deps.urls).toEqual([
-      `${MODEL_CDN}files/model.enes.intgemm.alphas.bin.zst`,
-      `${MODEL_CDN}files/lex.enes.zst`,
-      `${MODEL_CDN}files/vocab.spm.zst`
+      `${BASE}files/model.enes.intgemm.alphas.bin.zst`,
+      `${BASE}files/lex.enes.zst`,
+      `${BASE}files/vocab.spm.zst`
     ])
     // Bytes first (two per chunk), then the check of every file.
     expect(progress).toEqual([
@@ -232,6 +250,30 @@ describe('ModelManager', () => {
     expect(files.model.byteLength).toBe(12)
   })
 
+  it('decompresses each file with its own format', async () => {
+    const deps = fakeDeps()
+    const formats: string[] = []
+    deps.decompress = (data, compression) => {
+      formats.push(compression)
+      return Promise.resolve(double(data))
+    }
+    const [first] = models
+    if (!first) throw new Error('no model')
+    const mixed: PairModel = {
+      ...first,
+      files: {
+        ...first.files,
+        model: { ...first.files.model, compression: 'gzip' }
+      }
+    }
+    const manager = new ModelManager(new MemoryStore(), deps, [mixed])
+    await manager.download(pair, () => undefined)
+    expect(formats).toEqual(['gzip', 'zstd', 'zstd'])
+    formats.length = 0
+    await manager.read(pair)
+    expect(formats).toEqual(['gzip', 'zstd', 'zstd'])
+  })
+
   it('downloads only what is missing, and a shared file once', async () => {
     const store = new MemoryStore()
     const deps = fakeDeps()
@@ -239,7 +281,7 @@ describe('ModelManager', () => {
     await manager.download(pair, () => undefined)
     deps.urls.length = 0
     await manager.download(reverse, () => undefined)
-    expect(deps.urls).toEqual([`${MODEL_CDN}files/model.esen.intgemm8.bin.zst`])
+    expect(deps.urls).toEqual([`${BASE}files/model.esen.intgemm8.bin.zst`])
     expect((await manager.read(reverse)).precision).toBe('int8shiftAll')
     deps.urls.length = 0
     const progress: DownloadProgress[] = []
@@ -376,13 +418,12 @@ describe('ModelManager', () => {
       streaming(data.map((byte) => byte + 1))
     )
     const badDecompressed = fakeDeps()
-    badDecompressed.decompress = (data) => data.map((byte) => byte ^ 1)
+    badDecompressed.decompress = (data) =>
+      Promise.resolve(data.map((byte) => byte ^ 1))
     const failingDecoder = fakeDeps()
-    failingDecoder.decompress = () => {
-      throw new Error('corrupt frame')
-    }
+    failingDecoder.decompress = () => Promise.reject(new Error('corrupt frame'))
     const wrongSize = fakeDeps()
-    wrongSize.decompress = (data) => data
+    wrongSize.decompress = (data) => Promise.resolve(data)
     for (const deps of [
       longer,
       shorter,
@@ -426,7 +467,7 @@ describe('ModelManager', () => {
     deps.decompress = (data) => {
       const padded = new Uint8Array(data.byteLength * 2 + 4)
       padded.set(double(data), 2)
-      return padded.subarray(2, 2 + data.byteLength * 2)
+      return Promise.resolve(padded.subarray(2, 2 + data.byteLength * 2))
     }
     const manager = new ModelManager(new MemoryStore(), deps, models)
     await manager.download(pair, () => undefined)

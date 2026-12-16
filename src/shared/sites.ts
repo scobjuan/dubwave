@@ -49,3 +49,19 @@ export function parseSiteInput(input: string): string | null {
 export function siteOrigin(host: string): string {
   return `*://${host}/*`
 }
+
+/**
+ * Prefix of the host permission Chromium builds hold only to download models (ADR 0039).
+ * Chromium reports it as `https://storage.googleapis.com/*`, whatever path the manifest gives.
+ */
+export const MODEL_HOST = 'https://storage.googleapis.com/'
+
+/**
+ * Tells a model download permission apart from a site the user allowed: sites are always
+ * `*://host/*`, the model host is an `https://` pattern.
+ * @param origin - a granted host permission pattern
+ * @returns true for the model host
+ */
+export function isModelHostPattern(origin: string): boolean {
+  return origin.startsWith(MODEL_HOST)
+}

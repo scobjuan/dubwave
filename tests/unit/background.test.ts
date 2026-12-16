@@ -56,6 +56,19 @@ describe('content script registration', () => {
     ])
   })
 
+  it('leaves out the model bucket, which Chromium reports as its whole host', async () => {
+    origins = [
+      'https://storage.googleapis.com/*',
+      'https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/*',
+      '*://storage.googleapis.com/*'
+    ]
+    // Only a site the user added (always `*://host/*`) stays.
+    expect(await grantedOrigins()).toEqual(['*://storage.googleapis.com/*'])
+    origins = ['https://storage.googleapis.com/*']
+    await syncContentScripts()
+    expect(registered).toEqual([])
+  })
+
   it('registers the script for exactly the granted sites, in all frames', async () => {
     origins = ['*://videos.example.com/*']
     await syncContentScripts()

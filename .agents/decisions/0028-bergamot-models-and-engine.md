@@ -1,7 +1,7 @@
 ---
 id: 0028
 title: Bergamot model source, license, size and engine build
-status: accepted
+status: superseded-by 0039 (only the model source of Chromium builds)
 date: 2026-12-03
 ---
 

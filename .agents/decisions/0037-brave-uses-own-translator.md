@@ -42,6 +42,6 @@ headless the same day), and nowhere else.
 
 ## Consequences
 
-- Brave users download about 25 MB per language pair from Mozilla's CDN instead of using the
-  browser's models.
+- Brave users download about 25 MB per language pair from Mozilla's model bucket (ADR 0039)
+  instead of using the browser's models.
 - If Brave ever ships the translation component, this check must be revisited.

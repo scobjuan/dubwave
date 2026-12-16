@@ -1,6 +1,7 @@
 import { browser } from 'wxt/browser'
 
 import { coveredPatterns, PAGE_SCRIPTS } from '@/adapters/page-scripts'
+import { isModelHostPattern } from '@/shared/sites'
 import { CONTENT_SCRIPT_FILE } from '@/shared/tab-control'
 
 /** Id of the dynamically registered content script. */
@@ -10,13 +11,15 @@ const SITE_PATTERN = /^(\*|https?):\/\/[^/]+\/\*$/
 
 /**
  * Host patterns the user granted (all sites or single sites). Other granted patterns, such as
- * file URLs, are ignored.
+ * file URLs or the model host of Chromium builds (ADR 0039), are ignored.
  * @returns match patterns for the content script
  */
 export async function grantedOrigins(): Promise<string[]> {
   const { origins = [] } = await browser.permissions.getAll()
   return origins.filter(
-    (origin) => origin === '<all_urls>' || SITE_PATTERN.test(origin)
+    (origin) =>
+      origin === '<all_urls>' ||
+      (SITE_PATTERN.test(origin) && !isModelHostPattern(origin))
   )
 }
 

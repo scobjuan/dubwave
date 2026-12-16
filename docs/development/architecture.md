@@ -141,13 +141,17 @@ memory (`BergamotRuntime`). The host side is `BergamotEngine`, which reads model
 or after a worker restart. Engine output is never logged.
 
 Models are not part of the package. The model manager (`src/translate/bergamot/model-manager.ts`)
-downloads the files of a pair from Mozilla's CDN (`firefox-settings-attachments.cdn.mozilla.net`,
-which allows any origin, so no host permission is needed), following the pinned list in
-`src/translate/bergamot/models.ts`: file path, size and SHA-256 before and after zstd
-decompression. Every file is checked against both hashes before it is kept; the compressed bytes
-go to IndexedDB (`dubwave-models`, keyed by SHA-256, so the vocabulary shared by English to
-Spanish and Spanish to English is stored once) and are decompressed with the bundled `fzstd`
-decoder each time a pair is loaded. Downloads report progress, can be cancelled and never send
+downloads the files of a pair following the pinned lists in `src/translate/bergamot/models.ts`:
+file URL, compression, size and SHA-256 before and after decompression. The Firefox build reads
+zstd files from Mozilla's CDN (`firefox-settings-attachments.cdn.mozilla.net`, which allows any
+origin, so no host permission is needed). The CDN refuses Chromium browsers, so Chromium builds
+read the same models as gzip files from Mozilla's bucket on `storage.googleapis.com`, which sends
+no CORS headers: the Chromium manifest holds a host permission for that bucket (ADR 0039), and
+the background never registers the content script for it. Every file is checked against both
+hashes before it is kept; the compressed bytes go to IndexedDB (`dubwave-models`, keyed by
+SHA-256, so the zstd vocabulary shared by English to Spanish and Spanish to English is stored
+once) and are decompressed each time a pair is loaded, zstd with the bundled `fzstd` decoder and
+gzip with the browser's `DecompressionStream`. Downloads report progress, can be cancelled and never send
 cookies. A stored file that no longer decompresses to its size is removed, so the pair can be
 downloaded again.
 

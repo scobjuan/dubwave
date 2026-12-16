@@ -31,7 +31,7 @@ One decision per file. Never edit an accepted ADR to change its decision: write 
 | [0025](0025-top-layer-for-video-element-fullscreen.md) | Draw the layer in the top layer when the video element is fullscreen               | accepted           |
 | [0026](0026-firefox-theme-icons.md)                    | Theme-specific toolbar icons in Firefox                                            | accepted           |
 | [0027](0027-translator-api-reachability.md)            | Where the browser Translator API runs and how its models are downloaded            | accepted           |
-| [0028](0028-bergamot-models-and-engine.md)             | Bergamot model source, license, size and engine build                              | accepted           |
+| [0028](0028-bergamot-models-and-engine.md)             | Bergamot model source, license, size and engine build                              | superseded-by 0039 |
 | [0029](0029-wasm-content-security-policy.md)           | Allow WebAssembly compilation in extension pages                                   | accepted           |
 | [0030](0030-translation-cache.md)                      | Translation cache in the host, keyed by a hash of pair and text                    | accepted           |
 | [0031](0031-system-speech-engine.md)                   | System voices speak in the content script, on-device voices only                   | accepted           |
@@ -42,3 +42,4 @@ One decision per file. Never edit an accepted ADR to change its decision: write 
 | [0036](0036-stuck-engine-recovery.md)                  | Time limits and recovery for stuck translators and voices                          | proposed           |
 | [0037](0037-brave-uses-own-translator.md)              | Brave translates with Dubwave's own engine, not the browser Translator API         | proposed           |
 | [0038](0038-download-liveness-and-fallback.md)         | Downloads show they are alive, stop when stalled, and fall back to Dubwave's model | proposed           |
+| [0039](0039-chromium-model-source.md)                  | Chromium builds download Bergamot models from Mozilla's bucket                     | proposed           |

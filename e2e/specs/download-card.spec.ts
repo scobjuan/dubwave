@@ -112,7 +112,7 @@ test('a failed download can be tried again, and a closed window offers it again'
     'Continue in the Dubwave window'
   )
   await expect(
-    window.getByRole('button', { name: "Use Dubwave's translator (25 MB)" })
+    window.getByRole('button', { name: "Use Dubwave's translator (26 MB)" })
   ).toBeVisible()
 
   // Closing the window brings the offer back on the video; "Not now" closes the card.
