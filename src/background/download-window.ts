@@ -45,12 +45,8 @@ const ended = (status: DownloadStatus): boolean =>
   status.state === 'failed' ||
   status.state === 'cancelled'
 
-/** Waiting for the click in the window, or downloading: nothing received yet. */
-const WAITING: DownloadStatus = {
-  state: 'downloading',
-  loaded: 0,
-  total: WINDOW_PARTS
-}
+/** Waiting for the click in the window (ADR 0038). */
+const WAITING: DownloadStatus = { state: 'waiting' }
 
 /**
  * Download windows of browser translator pairs (ADR 0034): opens one per pair, keeps what each

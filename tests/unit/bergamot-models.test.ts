@@ -1,46 +1,113 @@
 import { IDBFactory } from 'fake-indexeddb'
 import { describe, expect, it } from 'vitest'
 
+import { isModelHostPattern, MODEL_HOST } from '@/shared/sites'
 import { IndexedDbFileStore, MODEL_DB } from '@/translate/bergamot/file-store'
 import {
+  CDN_MODELS,
   FILE_KINDS,
   findModel,
-  MODEL_CDN,
+  GCS_MODELS,
   MODELS,
+  modelsFor,
+  MOZILLA_CDN,
+  MOZILLA_GCS,
+  type PairModel,
   precisionOf
 } from '@/translate/bergamot/models'
 
+import { MODEL_BUCKET } from '../../wxt.config'
+
 const HEX = /^[0-9a-f]{64}$/
 
+const SOURCES: { name: string; models: readonly PairModel[]; url: RegExp }[] = [
+  {
+    name: 'CDN',
+    models: CDN_MODELS,
+    url: /^https:\/\/firefox-settings-attachments\.cdn\.mozilla\.net\/main-workspace\/translations-models-v2\/[0-9a-f-]+\.zst$/
+  },
+  {
+    name: 'bucket',
+    models: GCS_MODELS,
+    url: /^https:\/\/storage\.googleapis\.com\/moz-fx-translations-data--303e-prod-translations-data\/models\/[a-z]{2}-[a-z]{2}\/[\w-]+\/exported\/[\w.]+\.gz$/
+  }
+]
+
 describe('pinned models', () => {
-  it('lists English to Spanish and Spanish to English', () => {
-    expect(MODELS.map((model) => model.pair)).toEqual([
-      { source: 'en', target: 'es' },
-      { source: 'es', target: 'en' }
-    ])
+  it("takes Mozilla's CDN in Firefox and its bucket in Chromium browsers", () => {
+    expect(modelsFor(true)).toBe(CDN_MODELS)
+    expect(modelsFor(false)).toBe(GCS_MODELS)
+    // Unit tests build for Chromium.
+    expect(MODELS).toBe(GCS_MODELS)
+    expect(MOZILLA_CDN).toBe(
+      'https://firefox-settings-attachments.cdn.mozilla.net/'
+    )
+    expect(MOZILLA_GCS).toBe(
+      'https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/'
+    )
   })
 
-  it.each(MODELS)(
-    'has three well-formed files for $pair.source>$pair.target',
-    (model) => {
-      expect(FILE_KINDS).toEqual(['model', 'lex', 'vocab'])
-      for (const kind of FILE_KINDS) {
-        const file = model.files[kind]
-        expect(file.path).toMatch(
-          /^main-workspace\/translations-models-v2\/[0-9a-f-]+\.zst$/
-        )
-        expect(file.sha256).toMatch(HEX)
-        expect(file.decompressedSha256).toMatch(HEX)
-        expect(file.size).toBeGreaterThan(0)
-        expect(file.decompressedSize).toBeGreaterThan(file.size)
-      }
-      expect(precisionOf(model)).toBe('int8shiftAlphaAll')
+  it('holds the Chromium permission for exactly the bucket it downloads from', () => {
+    expect(MODEL_BUCKET).toBe(`${MOZILLA_GCS}*`)
+    expect(MOZILLA_GCS.startsWith(MODEL_HOST)).toBe(true)
+    expect(isModelHostPattern(MODEL_BUCKET)).toBe(true)
+    expect(isModelHostPattern(MOZILLA_CDN)).toBe(false)
+  })
+
+  it.each(SOURCES)(
+    'lists English to Spanish and Spanish to English from the $name',
+    ({ models }) => {
+      expect(models.map((model) => model.pair)).toEqual([
+        { source: 'en', target: 'es' },
+        { source: 'es', target: 'en' }
+      ])
     }
   )
 
+  it.each(SOURCES)(
+    'has three well-formed files per pair from the $name',
+    ({ models, url }) => {
+      expect(FILE_KINDS).toEqual(['model', 'lex', 'vocab'])
+      for (const model of models) {
+        for (const kind of FILE_KINDS) {
+          const file = model.files[kind]
+          expect(file.url).toMatch(url)
+          expect(file.compression).toBe(
+            url.source.endsWith('zst$') ? 'zstd' : 'gzip'
+          )
+          expect(file.sha256).toMatch(HEX)
+          expect(file.decompressedSha256).toMatch(HEX)
+          expect(file.size).toBeGreaterThan(0)
+          expect(file.decompressedSize).toBeGreaterThan(file.size)
+        }
+        expect(precisionOf(model)).toBe('int8shiftAlphaAll')
+      }
+    }
+  )
+
+  it('gets the same decompressed files from both sources', () => {
+    const content = (models: readonly PairModel[]) =>
+      models.map((model) =>
+        FILE_KINDS.map((kind) => ({
+          name: model.files[kind].name,
+          size: model.files[kind].decompressedSize,
+          sha256: model.files[kind].decompressedSha256
+        }))
+      )
+    expect(content(GCS_MODELS)).toEqual(content(CDN_MODELS))
+    for (const kind of FILE_KINDS)
+      expect(GCS_MODELS[0]?.files[kind].url).toContain(
+        `/${String(GCS_MODELS[0]?.files[kind].name)}.gz`
+      )
+  })
+
   it('shares the vocabulary between both directions', () => {
-    const [enEs, esEn] = MODELS
+    const [enEs, esEn] = CDN_MODELS
     expect(enEs?.files.vocab.sha256).toBe(esEn?.files.vocab.sha256)
+    const [gcsEnEs, gcsEsEn] = GCS_MODELS
+    expect(gcsEnEs?.files.vocab.decompressedSha256).toBe(
+      gcsEsEn?.files.vocab.decompressedSha256
+    )
   })
 
   it('finds a pair, and nothing for others', () => {
@@ -49,9 +116,6 @@ describe('pinned models', () => {
     )
     expect(findModel({ source: 'en', target: 'fr' })).toBeUndefined()
     expect(findModel({ source: 'en', target: 'es' }, [])).toBeUndefined()
-    expect(MODEL_CDN).toBe(
-      'https://firefox-settings-attachments.cdn.mozilla.net/'
-    )
   })
 })
 

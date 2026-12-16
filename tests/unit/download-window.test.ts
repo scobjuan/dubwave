@@ -7,7 +7,6 @@ import {
   onDownloadWindowMessage,
   routeWindowDownload,
   WINDOW_PAGE,
-  WINDOW_PARTS,
   WINDOW_SIZE,
   type WindowsApi
 } from '@/background/download-window'
@@ -19,7 +18,7 @@ import {
 } from '@/translate/messages'
 
 const enEs = { source: 'en', target: 'es' }
-const waiting = { state: 'downloading', loaded: 0, total: WINDOW_PARTS }
+const waiting = { state: 'waiting' }
 
 /** A windows API that records what it was asked and can refuse to focus a window. */
 const fakeWindows = () => {

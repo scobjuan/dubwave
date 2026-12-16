@@ -144,10 +144,46 @@ describe('DownloadCard', () => {
       kind: 'downloading',
       from: 'Spanish',
       to: 'English',
-      fraction: 0
+      fraction: 0.1
     })
     expect(progress.hasAttribute('aria-hidden')).toBe(false)
     expect(progress.classList.contains('dw-dl__progress--checking')).toBe(false)
+    expect(q('.dw-dl__bar').style.width).toBe('10%')
+  })
+
+  it('sweeps while nothing has arrived, so a slow start does not look frozen', () => {
+    card.show({
+      kind: 'downloading',
+      from: 'English',
+      to: 'Spanish',
+      fraction: 0
+    })
+    const progress = q('.dw-dl__progress')
+    expect(progress.classList.contains('dw-dl__progress--checking')).toBe(true)
+    expect(progress.hasAttribute('aria-hidden')).toBe(false)
+    expect(progress.getAttribute('aria-valuenow')).toBe('0')
+    expect(q('.dw-dl__bar').style.width).toBe('')
+    expect(q('.dw-dl__text').textContent).toBe(
+      'Starting the download. This can take a minute.'
+    )
+  })
+
+  it('says to continue in the Dubwave window while it waits for its click', () => {
+    card.show({ kind: 'waiting', from: 'English', to: 'Spanish' })
+    const progress = q('.dw-dl__progress')
+    expect(q('.dw-dl__title').textContent).toBe(
+      'Continue in the Dubwave window'
+    )
+    expect(q('.dw-dl__text').textContent).toBe(
+      'Choose Download in the small window that opened.'
+    )
+    expect(progress.hidden).toBe(false)
+    expect(progress.classList.contains('dw-dl__progress--checking')).toBe(true)
+    expect(progress.getAttribute('aria-hidden')).toBe('true')
+    expect(q('.dw-dl__live').textContent).toBe('Continue in the Dubwave window')
+    expect(visibleButtons()).toEqual(['Cancel'])
+    buttons()[1]?.click()
+    expect(actions.onCancel).toHaveBeenCalledOnce()
   })
 
   it('says it is ready and closes by itself', () => {

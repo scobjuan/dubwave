@@ -1,5 +1,5 @@
 import { downloadPair } from './browser-engine'
-import { hostDownload, windowDownload } from './client'
+import { type FollowProgress, hostDownload, windowDownload } from './client'
 import type { DownloadProgress, LanguagePair } from './engine'
 import type { DownloadPlan } from './messages'
 
@@ -26,12 +26,20 @@ export const downloadByPlan: DownloadFn = (pair, plan, onProgress, signal) =>
         onProgress({ phase: 'download', loaded: fraction, total: 1 })
       })
 
+/** A {@link DownloadFn} that can also report a download window waiting for its click. */
+export type VideoDownloadFn = (
+  pair: LanguagePair,
+  plan: DownloadPlan,
+  onProgress: (progress: FollowProgress) => void,
+  signal: AbortSignal
+) => Promise<void>
+
 /**
  * Runs the download the translation host planned, from the video (content script): a local
  * model downloads inside the host; the browser's own model downloads from a Dubwave window,
  * because a download in the web page does not serve the extension (ADR 0034).
  */
-export const downloadFromVideo: DownloadFn = (
+export const downloadFromVideo: VideoDownloadFn = (
   pair,
   plan,
   onProgress,

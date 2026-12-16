@@ -1,18 +1,27 @@
 import { decompress as zstdDecompress } from 'fzstd'
 
+import { withTimeout } from '@/shared/timeout'
+
 import type { DownloadProgress, LanguagePair } from '../engine'
 import type { ModelSource } from './engine'
 import type { FileStore } from './file-store'
 import {
+  type Compression,
   FILE_KINDS,
   findModel,
-  MODEL_CDN,
+  modelBytes,
   type ModelFileEntry,
   MODELS,
   type PairModel,
   precisionOf
 } from './models'
 import type { GemmPrecision, ModelFiles } from './runtime'
+
+/**
+ * A download that receives nothing for this long fails as `network`, so it never sits at the same
+ * byte count forever (ADR 0038).
+ */
+export const STALL_MS = 60_000
 
 /** The parts of a fetch `Response` the download reads. */
 export interface DownloadResponse {
@@ -28,8 +37,11 @@ export interface ManagerDeps {
   ) => Promise<DownloadResponse>
   /** SHA-256 of some bytes, lowercase hex. */
   sha256: (data: Uint8Array) => Promise<string>
-  /** zstd decompression (output sized by the decoder, so a short file shows). */
-  decompress: (data: Uint8Array) => Uint8Array
+  /** Decompression (output sized by the decoder, so a short file shows). */
+  decompress: (
+    data: Uint8Array,
+    compression: Compression
+  ) => Promise<Uint8Array>
 }
 
 /**
@@ -47,11 +59,29 @@ export async function sha256Hex(data: Uint8Array): Promise<string> {
     .join('')
 }
 
-/** Platform implementations: global fetch, Web Crypto and the bundled zstd decoder (MIT). */
+/**
+ * Decompresses gzip with the browser's own decoder.
+ * @param data - a gzip file
+ * @returns its content; rejects when the file is damaged or cut short
+ */
+export async function gunzip(data: Uint8Array): Promise<Uint8Array> {
+  const stream = new Blob([data as Uint8Array<ArrayBuffer>])
+    .stream()
+    .pipeThrough(new DecompressionStream('gzip'))
+  return new Uint8Array(await new Response(stream).arrayBuffer())
+}
+
+/**
+ * Platform implementations: global fetch, Web Crypto, the bundled zstd decoder (MIT) and the
+ * browser's gzip decoder.
+ */
 export const DEFAULT_DEPS: ManagerDeps = {
   fetch: (url, init) => fetch(url, { ...init, credentials: 'omit' }),
   sha256: sha256Hex,
-  decompress: (data) => zstdDecompress(data)
+  decompress: (data, compression) =>
+    compression === 'zstd'
+      ? Promise.resolve().then(() => zstdDecompress(data))
+      : gunzip(data)
 }
 
 /** Why a download stopped. */
@@ -76,17 +106,9 @@ const ownBuffer = (view: Uint8Array): ArrayBuffer =>
     ? (view.buffer as ArrayBuffer)
     : view.slice().buffer
 
-/** Compressed size of a pair's distinct files. */
-const pairBytes = (model: PairModel): number => {
-  const seen = new Map<string, number>()
-  for (const kind of FILE_KINDS)
-    seen.set(model.files[kind].sha256, model.files[kind].size)
-  return [...seen.values()].reduce((sum, size) => sum + size, 0)
-}
-
 /**
- * The Bergamot model manager (ADR 0028): downloads the pinned files of a pair from Mozilla's CDN,
- * checks size and SHA-256 before and after decompression, and keeps the compressed bytes in a
+ * The Bergamot model manager (ADR 0028, ADR 0039): downloads the pinned files of a pair from
+ * Mozilla's servers, checks size and SHA-256 before and after decompression, and keeps the compressed bytes in a
  * {@link FileStore}. It is the engine's {@link ModelSource}.
  */
 export class ModelManager implements ModelSource {
@@ -131,7 +153,7 @@ export class ModelManager implements ModelSource {
       const entry = model.files[kind]
       const stored = await this.store.get(entry.sha256)
       if (!stored) throw new Error('Model file missing')
-      const bytes = this.unpack(new Uint8Array(stored), entry)
+      const bytes = await this.unpack(new Uint8Array(stored), entry)
       if (!bytes) {
         await this.store.delete(entry.sha256)
         throw new Error('Model file damaged')
@@ -159,7 +181,7 @@ export class ModelManager implements ModelSource {
     const stored: { pair: LanguagePair; bytes: number }[] = []
     for (const model of this.models)
       if (await this.isStored(model.pair))
-        stored.push({ pair: model.pair, bytes: pairBytes(model) })
+        stored.push({ pair: model.pair, bytes: modelBytes(model) })
     return stored
   }
 
@@ -266,9 +288,9 @@ export class ModelManager implements ModelSource {
     if (signal?.aborted) stop()
     let response: DownloadResponse
     try {
-      response = await this.deps.fetch(
-        `${MODEL_CDN}${entry.path}`,
-        signal ? { signal } : {}
+      response = await withTimeout(
+        this.deps.fetch(entry.url, signal ? { signal } : {}),
+        STALL_MS
       )
     } catch {
       return stop()
@@ -280,7 +302,7 @@ export class ModelManager implements ModelSource {
     try {
       for (;;) {
         if (signal?.aborted) stop()
-        const { done, value } = await reader.read()
+        const { done, value } = await withTimeout(reader.read(), STALL_MS)
         if (done) break
         // More bytes than pinned: not the file we expect.
         if (received + value.byteLength > entry.size)
@@ -304,7 +326,7 @@ export class ModelManager implements ModelSource {
   ): Promise<void> {
     if ((await this.deps.sha256(bytes)) !== entry.sha256)
       throw new ModelDownloadError('integrity')
-    const unpacked = this.unpack(bytes, entry)
+    const unpacked = await this.unpack(bytes, entry)
     if (
       !unpacked ||
       (await this.deps.sha256(unpacked)) !== entry.decompressedSha256
@@ -312,9 +334,12 @@ export class ModelManager implements ModelSource {
       throw new ModelDownloadError('integrity')
   }
 
-  private unpack(bytes: Uint8Array, entry: ModelFileEntry): Uint8Array | null {
+  private async unpack(
+    bytes: Uint8Array,
+    entry: ModelFileEntry
+  ): Promise<Uint8Array | null> {
     try {
-      const out = this.deps.decompress(bytes)
+      const out = await this.deps.decompress(bytes, entry.compression)
       return out.byteLength === entry.decompressedSize ? out : null
     } catch {
       return null

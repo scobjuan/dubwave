@@ -19,6 +19,7 @@ interface TranslatorOptions {
   sourceLanguage: string
   targetLanguage: string
   monitor?: (monitor: DownloadMonitor) => void
+  signal?: AbortSignal
 }
 
 /** The parts of the browser Translator API (`globalThis.Translator`) that Dubwave uses. */
@@ -28,13 +29,25 @@ export interface TranslatorApi {
 }
 
 /**
- * Finds the browser Translator API (Chromium; Firefox has none).
+ * Tells whether the browser is Brave (`navigator.brave`, present in pages, workers and extension
+ * pages). Brave lists the Translator API and calls every pair `downloadable`, but its component
+ * updater never delivers Chrome's translation component: `create()` always fails (ADR 0037).
+ * @param scope - global object to look in
+ * @returns true in Brave
+ */
+const isBrave = (scope: object): boolean =>
+  (scope as { navigator?: { brave?: unknown } }).navigator?.brave !== undefined
+
+/**
+ * Finds the browser Translator API (Chromium; Firefox has none). Brave's is left out: it can
+ * never download a model, so Dubwave's own engine serves Brave (ADR 0037).
  * @param scope - global object to look in
  * @returns the API, or undefined
  */
 export function translatorApi(
   scope: object = globalThis
 ): TranslatorApi | undefined {
+  if (isBrave(scope)) return undefined
   const api = (scope as { Translator?: Partial<TranslatorApi> }).Translator
   return typeof api?.availability === 'function' &&
     typeof api.create === 'function'
@@ -114,9 +127,22 @@ export class BrowserTranslatorEngine implements TranslationEngine {
       return results
     } catch (error) {
       // Forget a translator that failed, so the next batch creates a fresh one.
-      this.translators.delete(key)
+      if (this.translators.get(key) === pending) this.translators.delete(key)
       throw error
     }
+  }
+
+  /** Forgets every translator (a batch never answered); each is destroyed once it exists. */
+  reset(): void {
+    const pending = [...this.translators.values()]
+    this.translators.clear()
+    for (const translator of pending)
+      void translator.then(
+        (created) => {
+          created.destroy?.()
+        },
+        () => undefined
+      )
   }
 }
 
@@ -127,6 +153,8 @@ export interface DownloadOptions {
   retries?: number
   /** Pause between attempts; all of them must fit in the click's activation window. */
   delayMs?: number
+  /** Stops the download (a stalled download, ADR 0038). */
+  signal?: AbortSignal
 }
 
 const isNotSupported = (error: unknown): boolean =>
@@ -149,12 +177,13 @@ export async function downloadPair(
   options: DownloadOptions = {}
 ): Promise<void> {
   const api = 'api' in options ? options.api : translatorApi()
-  const { retries = 2, delayMs = 1000 } = options
+  const { retries = 2, delayMs = 1000, signal } = options
   if (!api) throw new Error('No browser translator')
   for (let attempt = 0; ; attempt++) {
     try {
       const translator = await api.create({
         ...toOptions(pair),
+        ...(signal ? { signal } : {}),
         monitor(monitor) {
           monitor.addEventListener('downloadprogress', (event) => {
             onProgress(Math.min(1, Math.max(0, event.loaded)))
@@ -164,7 +193,8 @@ export async function downloadPair(
       translator.destroy?.()
       return
     } catch (error) {
-      if (!isNotSupported(error) || attempt >= retries) throw error
+      if (!isNotSupported(error) || attempt >= retries || signal?.aborted)
+        throw error
       await pause(delayMs)
     }
   }

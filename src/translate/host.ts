@@ -1,3 +1,5 @@
+import { withTimeout } from '@/shared/timeout'
+
 import { createBergamotEngine } from './bergamot/create'
 import { BrowserTranslatorEngine } from './browser-engine'
 import { IndexedDbTranslationCache, type TranslationCache } from './cache'
@@ -38,6 +40,13 @@ export function defaultEngines(): TranslationEngine[] {
     ? [new FakeEngine()]
     : [new BrowserTranslatorEngine(), createBergamotEngine()]
 }
+
+/**
+ * Longest wait for an engine to answer a batch. The browser translator or the Bergamot worker can
+ * stop answering (seen after a paused video, owner's report 2026-12-15); the engine is then reset
+ * and the content script tries again.
+ */
+export const ENGINE_TIMEOUT_MS = 20_000
 
 /** Engine name reported when every line of a request came from the cache. */
 export const CACHE_ENGINE = 'cache'
@@ -100,9 +109,9 @@ export class TranslationHost {
       )
       if (missing.length === 0)
         return { ok: true, engine: CACHE_ENGINE, texts: found as string[] }
-      const engine = await this.pick(request)
-      if (!engine) return { ok: false, error: 'unavailable' }
-      const fresh = await engine.translate(pair, missing)
+      const answer = await this.translate(request, missing)
+      if (!answer) return { ok: false, error: 'unavailable' }
+      const { engine, fresh } = answer
       if (fresh.length !== missing.length) return { ok: false, error: 'failed' }
       if (!privateWindow && !request.privateWindow)
         void this.cache?.putMany(pair, missing, fresh).catch(() => undefined)
@@ -111,6 +120,29 @@ export class TranslationHost {
       return { ok: true, engine: engine.id, texts }
     } catch {
       return { ok: false, error: 'failed' }
+    }
+  }
+
+  /**
+   * Translates the lines with the first engine that has the pair, within
+   * {@link ENGINE_TIMEOUT_MS}; an engine that does not answer in time is reset.
+   * @returns the engine and its lines, or undefined when no engine has the pair
+   */
+  private async translate(
+    request: TranslateRequest,
+    texts: readonly string[]
+  ): Promise<{ engine: TranslationEngine; fresh: string[] } | undefined> {
+    let engine: TranslationEngine | undefined
+    const work = (async () => {
+      engine = await this.pick(request)
+      if (!engine) return undefined
+      return { engine, fresh: await engine.translate(request.pair, texts) }
+    })()
+    try {
+      return await withTimeout(work, ENGINE_TIMEOUT_MS)
+    } catch (error) {
+      engine?.reset?.()
+      throw error
     }
   }
 

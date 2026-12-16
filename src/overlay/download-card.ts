@@ -43,6 +43,8 @@ export type CardState =
       fraction: number
       sizes?: { loaded: string; total: string }
     }
+  /** The Dubwave window of a browser download waits for its click (ADR 0038). */
+  | { kind: 'waiting'; from: string; to: string }
   | { kind: 'checking' }
   | { kind: 'ready' }
   | { kind: 'failed' }
@@ -166,7 +168,8 @@ export class DownloadCard {
       else if (this.state.kind === 'failed') this.actions.onRetry()
     })
     this.secondary.addEventListener('click', () => {
-      if (this.state.kind === 'downloading') this.actions.onCancel()
+      const { kind } = this.state
+      if (kind === 'downloading' || kind === 'waiting') this.actions.onCancel()
       else if (this.state.kind === 'notice') this.show({ kind: 'hidden' })
       else this.actions.onDismiss()
     })
@@ -205,18 +208,23 @@ export class DownloadCard {
       this.primary.hidden = primary === ''
       this.secondary.hidden = secondary === ''
     }
-    const busy = state.kind === 'downloading' || state.kind === 'checking'
+    const busy =
+      state.kind === 'downloading' ||
+      state.kind === 'checking' ||
+      state.kind === 'waiting'
     this.progress.hidden = !busy
     this.percent.hidden = state.kind !== 'downloading'
-    // While checking, the bar is decoration (approved mockup): screen readers get the title.
-    this.progress.classList.toggle(
-      'dw-dl__progress--checking',
-      state.kind === 'checking'
-    )
-    if (state.kind === 'checking') {
+    // While checking or waiting, the bar sweeps and is decoration (approved mockup): screen
+    // readers get the title. A download that has received nothing yet sweeps too (ADR 0038).
+    const sweeps =
+      state.kind === 'checking' ||
+      state.kind === 'waiting' ||
+      (state.kind === 'downloading' && !(state.fraction > 0))
+    this.progress.classList.toggle('dw-dl__progress--checking', sweeps)
+    if (sweeps) this.bar.style.width = ''
+    if (state.kind === 'checking' || state.kind === 'waiting')
       this.progress.setAttribute('aria-hidden', 'true')
-      this.bar.style.width = ''
-    } else this.progress.removeAttribute('aria-hidden')
+    else this.progress.removeAttribute('aria-hidden')
     switch (state.kind) {
       case 'hidden':
         set('', '', '', '')
@@ -233,10 +241,15 @@ export class DownloadCard {
         break
       case 'downloading': {
         const { sizes } = state
-        set(t('dlDownloading', [state.from, state.to]), '', '', t('dlCancel'))
         const value = Math.round(Math.min(1, Math.max(0, state.fraction)) * 100)
+        set(
+          t('dlDownloading', [state.from, state.to]),
+          sweeps ? t('dlStarting') : '',
+          '',
+          t('dlCancel')
+        )
         this.progress.setAttribute('aria-valuenow', String(value))
-        this.bar.style.width = `${String(value)}%`
+        if (!sweeps) this.bar.style.width = `${String(value)}%`
         this.percent.textContent = sizes
           ? t('dlProgressMb', [sizes.loaded, sizes.total])
           : t('dlPercent', String(value))
@@ -247,6 +260,10 @@ export class DownloadCard {
         }
         break
       }
+      case 'waiting':
+        set(t('dlWaiting'), t('dlWaitingHint'), '', t('dlCancel'))
+        this.live.textContent = t('dlWaiting')
+        break
       case 'checking':
         set(t('dlChecking'), t('dlCheckingHint'), '', '')
         this.live.textContent = t('dlChecking')

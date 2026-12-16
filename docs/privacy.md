@@ -1,6 +1,6 @@
 # Privacy policy
 
-Last updated: 2026-12-08
+Last updated: 2026-12-16
 
 Dubwave is built so that your data never leaves your device.
 
@@ -23,10 +23,12 @@ Dubwave is built so that your data never leaves your device.
 - **What it sends.** Nothing about you or what you watch. The only network requests
   Dubwave makes are the downloads of language models and voices, from public addresses,
   without identifiers or cookies, and only after you choose **Download** on the video.
-  Translation models come from Mozilla's public download server
-  (`firefox-settings-attachments.cdn.mozilla.net`), the same files Firefox uses for its own
-  translations; Dubwave checks every file against a fingerprint it ships with before
-  keeping it.
+  Translation models come from Mozilla's public download servers, the same files Firefox uses
+  for its own translations: `firefox-settings-attachments.cdn.mozilla.net` in Firefox, and
+  Mozilla's model storage on `storage.googleapis.com` in Chrome, Edge, Brave, Opera and
+  Vivaldi. On those browsers Dubwave asks at install for access to that storage, only to
+  download models; it never sends page content there. Dubwave checks every file against a
+  fingerprint it ships with before keeping it.
 - **What it never does.** No accounts, no analytics, no advertising, no tracking, no sale
   or sharing of data, no remotely loaded code.
 

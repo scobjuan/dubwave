@@ -2,9 +2,12 @@
 import { computed, shallowRef } from 'vue'
 import { browser } from 'wxt/browser'
 
+import { formatMegabytes } from '@/shared/format'
 import { t } from '@/shared/i18n'
 import { languageName } from '@/shared/languages'
+import { findModel, modelBytes } from '@/translate/bergamot/models'
 import { downloadPair } from '@/translate/browser-engine'
+import { hostDownload } from '@/translate/client'
 import { WINDOW_REPORT } from '@/translate/messages'
 import DwMark from '@/ui/components/DwMark.vue'
 import { useSettings } from '@/ui/composables/use-settings'
@@ -23,7 +26,9 @@ const job = pair
   ? new WindowDownload(
       pair,
       {
-        download: downloadPair,
+        download: (wanted, onProgress, signal) =>
+          downloadPair(wanted, onProgress, { signal }),
+        ownDownload: hostDownload,
         report: (status) => {
           browser.runtime
             .sendMessage({ type: WINDOW_REPORT, pair, status })
@@ -32,7 +37,10 @@ const job = pair
         close: () => {
           window.close()
         },
-        setTimeout: (run, ms) => window.setTimeout(run, ms)
+        setTimeout: (run, ms) => window.setTimeout(run, ms),
+        clearTimeout: (handle) => {
+          window.clearTimeout(handle as number)
+        }
       },
       (next) => {
         state.value = next
@@ -46,16 +54,40 @@ const names = computed(() =>
     : []
 )
 
+/** Dubwave's own model of the pair, offered when the browser download fails (ADR 0038). */
+const own = pair ? findModel(pair) : undefined
+const ownSize = own ? formatMegabytes(modelBytes(own), language, 0) : null
+
 const percent = computed(() =>
   state.value.kind === 'downloading'
     ? Math.round(state.value.fraction * 100)
     : 0
 )
 
+/** Nothing has arrived yet (or the model is being checked): the bar sweeps. */
+const sweeps = computed(
+  () =>
+    state.value.kind === 'checking' ||
+    (state.value.kind === 'downloading' && !(state.value.fraction > 0))
+)
+
+const progressText = computed(() => {
+  const current = state.value
+  if (current.kind !== 'downloading') return ''
+  if (current.sizes)
+    return t('dlProgressMb', [
+      formatMegabytes(current.sizes.loaded, language, 1),
+      formatMegabytes(current.sizes.total, language, 0)
+    ])
+  return t('dlPercent', String(percent.value))
+})
+
 const title = computed(() => {
   switch (state.value.kind) {
     case 'downloading':
       return t('dlDownloading', names.value)
+    case 'checking':
+      return t('dlChecking')
     case 'ready':
       return t('dlReady')
     case 'failed':
@@ -67,13 +99,20 @@ const title = computed(() => {
 
 const hint = computed(() => {
   if (!job) return t('downloadInvalid')
-  if (state.value.kind === 'failed') return t('dlFailedHint')
+  if (state.value.kind === 'failed')
+    return ownSize === null ? t('dlFailedHint') : t('dlBrowserFailedHint')
   if (state.value.kind === 'ask') return t('dlAskBrowser')
+  if (state.value.kind === 'checking') return t('dlCheckingHint')
+  if (sweeps.value) return t('dlStarting')
   return ''
 })
 
 const download = (): void => {
   job?.download()
+}
+
+const useOwn = (): void => {
+  job?.useOwn()
 }
 </script>
 
@@ -88,8 +127,9 @@ const download = (): void => {
     </h1>
     <p v-if="hint" class="dw-window__hint" role="status">{{ hint }}</p>
     <div
-      v-if="state.kind === 'downloading'"
+      v-if="state.kind === 'downloading' || state.kind === 'checking'"
       class="dw-window__progress"
+      :class="{ 'dw-window__progress--sweep': sweeps }"
       role="progressbar"
       aria-labelledby="dw-window-title"
       aria-valuemin="0"
@@ -98,20 +138,28 @@ const download = (): void => {
     >
       <div
         class="dw-window__bar"
-        :style="{ width: `${String(percent)}%` }"
+        :style="sweeps ? {} : { width: `${String(percent)}%` }"
       ></div>
     </div>
     <p v-if="state.kind === 'downloading'" class="dw-window__hint">
-      {{ t('dlPercent', String(percent)) }}
+      {{ progressText }}
     </p>
-    <button
+    <div
       v-if="job && (state.kind === 'ask' || state.kind === 'failed')"
-      type="button"
-      class="dw-window__button"
-      @click="download"
+      class="dw-window__actions"
     >
-      {{ state.kind === 'failed' ? t('dlRetry') : t('dlDownload') }}
-    </button>
+      <button type="button" class="dw-window__button" @click="download">
+        {{ state.kind === 'failed' ? t('dlRetry') : t('dlDownload') }}
+      </button>
+      <button
+        v-if="state.kind === 'failed' && ownSize !== null"
+        type="button"
+        class="dw-window__button dw-window__button--secondary"
+        @click="useOwn"
+      >
+        {{ t('dlUseOwn', ownSize) }}
+      </button>
+    </div>
   </main>
 </template>
 
@@ -119,7 +167,7 @@ const download = (): void => {
 .dw-window {
   display: grid;
   gap: var(--dw-space-3);
-  padding: var(--dw-space-5);
+  padding: var(--dw-space-6);
 }
 
 .dw-window__brand {
@@ -155,6 +203,35 @@ const download = (): void => {
   background: var(--dw-color-accent);
 }
 
+/* Nothing has arrived yet: a segment sweeps across the track, as on the video's card. */
+.dw-window__progress--sweep .dw-window__bar {
+  width: 35%;
+  animation: dw-window-sweep 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes dw-window-sweep {
+  from {
+    transform: translateX(0);
+  }
+
+  to {
+    transform: translateX(186%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dw-window__progress--sweep .dw-window__bar {
+    margin-left: 40%;
+    animation: none;
+  }
+}
+
+.dw-window__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--dw-space-2);
+}
+
 .dw-window__button {
   justify-self: start;
   min-height: var(--dw-size-target);
@@ -166,5 +243,11 @@ const download = (): void => {
   font: inherit;
   font-weight: var(--dw-font-weight-semibold);
   cursor: pointer;
+}
+
+.dw-window__button--secondary {
+  border-color: var(--dw-color-control-border);
+  background: transparent;
+  color: var(--dw-color-text);
 }
 </style>

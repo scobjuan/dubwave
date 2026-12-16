@@ -7,6 +7,7 @@ import {
   lazySystemSpeechEngine,
   MAX_RATE,
   MIN_RATE,
+  START_TIMEOUT_MS,
   SystemSpeechEngine,
   systemSpeechEngine,
   type SystemSynthesis,
@@ -44,6 +45,8 @@ interface Spoken extends SystemUtterance {
 /** A `speechSynthesis` double that records what it is asked to say. */
 class FakeSynthesis implements SystemSynthesis {
   paused = false
+  speaking = false
+  pending = false
   spoken: Spoken[] = []
   cancels = 0
   resumes = 0
@@ -292,15 +295,66 @@ describe('SystemSpeechEngine.speak', () => {
     expect(await reason(pending)).toBe(expected)
   })
 
-  it('gives up as failed when no end event comes', async () => {
-    const { engine } = setup()
+  it('gives up as failed when no end event comes, clearing the browser queue', async () => {
+    const { synth, engine } = setup()
     const text = 'una línea'
     const pending = engine.speak(text, { voice: null, lang: 'es', rate: 2 })
     const result = reason(pending)
+    await settle()
+    synth.last.onstart?.()
     await vi.advanceTimersByTimeAsync(
       WATCHDOG_BASE_MS + (text.length * WATCHDOG_MS_PER_CHAR) / 2
     )
     expect(await result).toBe('failed')
+    expect(synth.cancels).toBe(1)
+  })
+
+  it('clears a stuck browser queue and says the line again when it does not start', async () => {
+    // Chromium on Windows can keep a cancelled line in its queue: nothing after it starts.
+    const { synth, engine } = setup()
+    const pending = engine.speak('hola', { voice: null, lang: 'es', rate: 1 })
+    await settle()
+    const stuck = synth.last
+    await vi.advanceTimersByTimeAsync(START_TIMEOUT_MS)
+    expect(synth.cancels).toBe(1)
+    expect(synth.spoken).toHaveLength(2)
+    expect(synth.last.text).toBe('hola')
+    stuck.onerror?.({ error: 'canceled' })
+    clock = 50
+    synth.last.onstart?.()
+    clock = 850
+    synth.last.onend?.()
+    expect(await pending).toBe(800)
+  })
+
+  it('gives up when the line does not start the second time either', async () => {
+    const { synth, engine } = setup()
+    // Long enough for the watchdog to come later.
+    const text = 'una línea bastante larga'
+    const result = reason(
+      engine.speak(text, { voice: null, lang: 'es', rate: 1 })
+    )
+    expect(
+      WATCHDOG_BASE_MS + text.length * WATCHDOG_MS_PER_CHAR
+    ).toBeGreaterThan(2 * START_TIMEOUT_MS)
+    await vi.advanceTimersByTimeAsync(2 * START_TIMEOUT_MS)
+    expect(await result).toBe('failed')
+    expect(synth.cancels).toBe(2)
+    expect(synth.spoken).toHaveLength(2)
+  })
+
+  it('clears speech left in the browser queue before a line', async () => {
+    const { synth, engine } = setup()
+    synth.pending = true
+    void engine.speak('a', { voice: null, lang: 'es', rate: 1 }).catch(() => 0)
+    await settle()
+    expect(synth.cancels).toBe(1)
+    synth.pending = false
+    synth.speaking = true
+    void engine.speak('b', { voice: null, lang: 'es', rate: 1 }).catch(() => 0)
+    await settle()
+    // The line in progress (cancelled) and what was left in the queue.
+    expect(synth.cancels).toBe(3)
   })
 
   it('stops the line in progress when a new one starts', async () => {

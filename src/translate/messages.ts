@@ -81,9 +81,13 @@ export interface DownloadRequest {
   pair: LanguagePair
 }
 
-/** State of the host download of a pair. */
+/**
+ * State of the host download of a pair. `waiting`: a download window is open and waits for its
+ * click (before the first try, or after a failed one), ADR 0038.
+ */
 export type DownloadStatus =
   | { state: 'idle' }
+  | { state: 'waiting' }
   | { state: 'downloading'; loaded: number; total: number }
   | { state: 'checking' }
   | { state: 'done' }
@@ -342,6 +346,7 @@ const parseStatus = (raw: unknown): DownloadStatus | null => {
       : null
   }
   return (state === 'idle' ||
+    state === 'waiting' ||
     state === 'checking' ||
     state === 'done' ||
     state === 'failed' ||

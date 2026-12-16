@@ -1,5 +1,7 @@
 import { browser } from 'wxt/browser'
 
+import { withTimeout } from '@/shared/timeout'
+
 import type { DownloadProgress, LanguagePair } from './engine'
 import {
   AVAILABILITY,
@@ -40,6 +42,12 @@ export async function askAvailability(
 }
 
 /**
+ * Longest wait for a batch, above the host's own engine timeout: a background that never answers
+ * (service worker or offscreen document gone) must not hold the lookahead forever.
+ */
+export const TRANSLATE_TIMEOUT_MS = 30_000
+
+/**
  * Asks the translation host to translate a batch of lines (content scripts, ADR 0027).
  * @param pair - languages
  * @param texts - lines to translate (untrusted text, never logged)
@@ -50,11 +58,10 @@ export async function translateLines(
   texts: readonly string[]
 ): Promise<TranslateResponse> {
   try {
-    const answer: unknown = await browser.runtime.sendMessage({
-      type: TRANSLATE,
-      pair,
-      texts
-    })
+    const answer: unknown = await withTimeout(
+      browser.runtime.sendMessage({ type: TRANSLATE, pair, texts }),
+      TRANSLATE_TIMEOUT_MS
+    )
     return parseTranslateResponse(answer, texts.length)
   } catch {
     return { ok: false, error: 'failed' }
@@ -82,6 +89,14 @@ export async function askStorage(
     return { ok: false, error: 'failed' }
   }
 }
+
+/** A download window waits for its click (ADR 0038). */
+export interface WaitingProgress {
+  phase: 'waiting'
+}
+
+/** What a followed download reports: bytes or parts, the check, or a window waiting. */
+export type FollowProgress = DownloadProgress | WaitingProgress
 
 /** How often the page reads the status of a host download. */
 export const POLL_MS = 250
@@ -130,7 +145,7 @@ const sleep = (ms: number): Promise<void> =>
 async function followDownload(
   type: typeof DOWNLOAD | typeof WINDOW_DOWNLOAD,
   pair: LanguagePair,
-  onProgress: (progress: DownloadProgress) => void,
+  onProgress: (progress: FollowProgress) => void,
   signal: AbortSignal | undefined,
   wait: (ms: number) => Promise<void>
 ): Promise<void> {
@@ -148,11 +163,14 @@ async function followDownload(
       if (status.state === 'cancelled') throw new HostDownloadError('cancelled')
       if (status.state === 'failed' || status.state === 'idle')
         throw new HostDownloadError('failed')
-      onProgress(
-        status.state === 'checking'
-          ? { phase: 'check' }
-          : { phase: 'download', loaded: status.loaded, total: status.total }
-      )
+      if (status.state === 'checking') onProgress({ phase: 'check' })
+      else if (status.state === 'waiting') onProgress({ phase: 'waiting' })
+      else
+        onProgress({
+          phase: 'download',
+          loaded: status.loaded,
+          total: status.total
+        })
       await wait(POLL_MS)
       answer = await send(type, 'status', pair)
     }
@@ -177,7 +195,16 @@ export function hostDownload(
   signal?: AbortSignal,
   wait: (ms: number) => Promise<void> = sleep
 ): Promise<void> {
-  return followDownload(DOWNLOAD, pair, onProgress, signal, wait)
+  return followDownload(
+    DOWNLOAD,
+    pair,
+    (progress) => {
+      // The host never waits for a click.
+      if (progress.phase !== 'waiting') onProgress(progress)
+    },
+    signal,
+    wait
+  )
 }
 
 /**
@@ -192,7 +219,7 @@ export function hostDownload(
  */
 export function windowDownload(
   pair: LanguagePair,
-  onProgress: (progress: DownloadProgress) => void,
+  onProgress: (progress: FollowProgress) => void,
   signal?: AbortSignal,
   wait: (ms: number) => Promise<void> = sleep
 ): Promise<void> {

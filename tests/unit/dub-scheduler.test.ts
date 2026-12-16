@@ -9,7 +9,9 @@ import {
   ESTIMATE_BASE_MS,
   ESTIMATE_PER_CHAR_MS,
   fitRate,
+  MAX_CATCHUP_RATE,
   MAX_FIT_RATE,
+  MAX_LAG_S,
   MAX_PER_CHAR_MS,
   MIN_PER_CHAR_MS,
   SpeechEstimate
@@ -122,6 +124,7 @@ describe('fitRate', () => {
     expect(fitRate(9000, 2000, 1)).toBe(MAX_FIT_RATE)
     expect(fitRate(9000, 2000, 2)).toBe(3)
     expect(fitRate(1000, 0, 1)).toBe(MAX_FIT_RATE)
+    expect(fitRate(9000, 2000, 1, MAX_CATCHUP_RATE)).toBe(MAX_CATCHUP_RATE)
   })
 
   it('treats a broken playback rate as normal speed', () => {
@@ -228,23 +231,125 @@ describe('DubScheduler', () => {
     ])
   })
 
-  it('drops a late line that can no longer end near its cue', async () => {
+  it('speaks every line of dense dialogue with a slow voice', async () => {
+    // Automatic captions: short cues back to back. The voice is slower than estimated, so each
+    // line ends after the next cue started (owner's report: one line in two was lost).
+    const text = (n: string) =>
+      `${n} línea traducida de un subtítulo automático`
+    const lines = [0, 2, 4, 6, 8].map((start) =>
+      line(start, start + 2, text(String(start)))
+    )
+    const { scheduler, engine, clock } = setup(lines)
+    for (let i = 0; i < 20; i++) scheduler.estimate.record(text('0'), 5000, 1)
+    scheduler.setVoice(VOICE)
+    for (const at of [2.9, 4.8, 6.8, 8.8, 10.8]) {
+      clock.currentTime = at
+      engine.last?.resolve(2900)
+      await settle()
+    }
+    const spoken = engine.spoken.map((item) => item.text).join(' ')
+    for (const item of lines) expect(spoken).toContain(item.text)
+  })
+
+  it('speaks a late line faster instead of dropping it', async () => {
     const { scheduler, engine, clock } = setup([
       line(0, 2, 'Primera'),
       line(2, 3, 'Segunda línea bastante larga para el poco tiempo'),
-      line(3, 6, 'Tercera')
+      line(3.6, 6, 'Tercera')
     ])
     scheduler.setVoice(VOICE)
     clock.currentTime = 2.8
     engine.last?.resolve(2800)
     await settle()
-    expect(engine.spoken.map((item) => item.text)).toEqual(['Primera'])
-    clock.currentTime = 3
-    scheduler.tick()
+    expect(engine.last?.text).toBe(
+      'Segunda línea bastante larga para el poco tiempo'
+    )
+    expect(engine.last?.options.rate).toBe(MAX_CATCHUP_RATE)
+    clock.currentTime = 3.7
+    engine.last?.resolve(900)
+    await settle()
     expect(engine.spoken.map((item) => item.text)).toEqual([
       'Primera',
+      'Segunda línea bastante larga para el poco tiempo',
       'Tercera'
     ])
+  })
+
+  it('joins the lines the voice fell behind on into one utterance', async () => {
+    const { scheduler, engine, clock, timers } = setup([
+      line(0, 2, 'Uno'),
+      line(2, 3, 'Dos'),
+      line(3, 4, ' Tres '),
+      line(4, 5, 'Cuatro'),
+      line(5, 6, 'Cinco'),
+      line(6, 7, 'Seis'),
+      line(20, 22, 'Siete')
+    ])
+    scheduler.setVoice(VOICE)
+    clock.currentTime = 6.5
+    engine.last?.resolve(6500)
+    await settle()
+    expect(engine.last?.text).toBe('Dos Tres Cuatro Cinco')
+    expect(engine.last?.options.rate).toBe(MAX_CATCHUP_RATE)
+    clock.currentTime = 6.9
+    engine.last?.resolve(400)
+    await settle()
+    expect(engine.last?.text).toBe('Seis')
+    engine.last?.resolve(300)
+    await settle()
+    expect(engine.spoken).toHaveLength(3)
+    expect(timers.delays).toEqual([(20 - EARLY_S - 6.9) * 1000])
+  })
+
+  it('gives up lines that ended too long ago, after a stalled voice', async () => {
+    const { scheduler, engine, clock } = setup([
+      line(0, 2, 'Uno'),
+      line(2, 3, 'Dos'),
+      line(18, 21, 'Tres')
+    ])
+    scheduler.setVoice(VOICE)
+    clock.currentTime = 3 + MAX_LAG_S + 0.5
+    engine.last?.resolve(18_500)
+    await settle()
+    expect(engine.spoken.map((item) => item.text)).toEqual(['Uno', 'Tres'])
+  })
+
+  it('keeps the order: a line translated after later ones were spoken stays unsaid', async () => {
+    const lines = [line(0, 2, 'Uno'), line(4, 6, 'Tres')]
+    const { scheduler, engine, clock } = setup([], {
+      lines: (from, to) =>
+        lines
+          .filter((item) => item.end > from && item.start < to)
+          .sort((a, b) => a.start - b.start)
+    })
+    scheduler.setVoice(VOICE)
+    clock.currentTime = 4.1
+    engine.last?.resolve(4100)
+    await settle()
+    expect(engine.last?.text).toBe('Tres')
+    lines.push(line(2, 4, 'Dos'))
+    engine.last?.resolve(1000)
+    await settle()
+    expect(engine.spoken.map((item) => item.text)).toEqual(['Uno', 'Tres'])
+  })
+
+  it('speaks joined lines again after a pause', async () => {
+    const { scheduler, engine, clock } = setup([
+      line(0, 2, 'Uno'),
+      line(2, 3, 'Dos'),
+      line(3, 6, 'Tres')
+    ])
+    scheduler.setVoice(VOICE)
+    clock.currentTime = 3.2
+    engine.last?.resolve(3200)
+    await settle()
+    expect(engine.last?.text).toBe('Dos Tres')
+    clock.paused = true
+    scheduler.pause()
+    await settle()
+    clock.paused = false
+    scheduler.tick()
+    expect(engine.last?.text).toBe('Dos Tres')
   })
 
   it('still speaks a late line that fits at full speed', async () => {
@@ -259,6 +364,16 @@ describe('DubScheduler', () => {
     expect(engine.last?.text).toBe('Corta')
     // 430 + 60 * 5 = 730 ms in the 500 ms left.
     expect(engine.last?.options.rate).toBeCloseTo(730 / 500)
+  })
+
+  it('says a line already running at the start only if it still fits', () => {
+    const { scheduler, engine, clock } = setup([
+      line(0, 4, 'x'.repeat(60)),
+      line(2.5, 6, 'Corta')
+    ])
+    clock.currentTime = 3
+    scheduler.setVoice(VOICE)
+    expect(engine.spoken.map((item) => item.text)).toEqual(['Corta'])
   })
 
   it('skips lines that ended and empty lines', () => {
@@ -319,7 +434,7 @@ describe('DubScheduler', () => {
     expect(engine.spoken).toHaveLength(2)
   })
 
-  it('stops speaking and forgets the calibration when the voice changes', () => {
+  it('starts over with a new voice and forgets the calibration', () => {
     const { scheduler, engine, timers } = setup([
       line(0, 3, 'Hola'),
       line(5, 8, 'Adiós')
@@ -331,10 +446,12 @@ describe('DubScheduler', () => {
     scheduler.setVoice({ id: 'other', lang: 'es' })
     expect(engine.cancels).toBe(1)
     expect(scheduler.estimate.perCharMs).toBe(ESTIMATE_PER_CHAR_MS)
+    // The line in progress is said again with the new voice.
+    expect(engine.last?.options.voice).toBe('other')
     scheduler.stop()
     expect(timers.pending.size).toBe(0)
     scheduler.tick()
-    expect(engine.spoken).toHaveLength(1)
+    expect(engine.spoken).toHaveLength(2)
   })
 
   it('reports failures other than its own interruptions and moves on', async () => {

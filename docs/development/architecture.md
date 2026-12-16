@@ -49,11 +49,14 @@ player.
 Translation runs in one place per browser (ADR 0027): content scripts and extension pages send
 `dubwave:translate` requests (`src/translate/messages.ts`, validated on arrival) to the
 background (`src/background/translation.ts`). On Chromium it opens the offscreen document once
-and forwards each request as `dubwave:host-translate`; on Firefox it answers in the background
+(a request that arrives while it is being created waits for it) and forwards each request as `dubwave:host-translate`; on Firefox it answers in the background
 page. The `TranslationHost` (`src/translate/host.ts`) picks the first engine that has the
 language pair available: the browser Translator API (`src/translate/browser-engine.ts`), then
 Bergamot (`createBergamotEngine`, `src/translate/bergamot/create.ts`). The browser engine never starts a model download; that needs a click and goes through
-`downloadPair`. The e2e build has only a fake engine that prefixes each line
+`downloadPair`. An engine that does not answer a batch within 20 s (`ENGINE_TIMEOUT_MS`) is reset
+(`reset()`: the browser engine drops its translators, Bergamot closes its worker) and the
+request fails, so the content script retries with a fresh engine instead of waiting forever; the
+content script itself gives up a request after 30 s (`TRANSLATE_TIMEOUT_MS`). The e2e build has only a fake engine that prefixes each line
 with the target language, so tests never download models; it reports Spanish pairs as
 `downloadable` through the page so the e2e fixture `spanish.html` shows the download card, and
 downloads French pairs inside the host in timed steps (`french.html`), like Bergamot.
@@ -71,7 +74,13 @@ Dubwave window (`src/entrypoints/download/`, ADR 0034) through `dubwave:window-d
 background (`DownloadWindows` in `src/background/download-window.ts`) opens one popup window per
 pair, the click in that window runs `downloadPair` in the extension origin, the window reports its
 progress with `dubwave:window-report` (extension pages only), and the content script
-(`windowDownload`) reads the status like a host download. A closed window counts as cancelled and the card offers the download again; Cancel on the card closes the window. A failure shows Try again in the window, and the card keeps waiting. The settings page runs `downloadPair` itself, inside its own
+(`windowDownload`) reads the status like a host download. A closed window counts as cancelled and the card offers the download again; Cancel on the card closes the window. The window reports `waiting` while it waits for its click (first, and after a failure), and the
+card says to continue in the Dubwave window (ADR 0038). A browser download whose progress does not
+change for 2 minutes is stopped as failed; after a failure the window offers Try again and, for a
+pair Dubwave has a model of, its own translator, which downloads in the host (`hostDownload`) and
+is reported to the card in the same way. While nothing has arrived the bars sweep. A Bergamot
+download that receives nothing for 60 s fails as `network`. In Brave the browser translator is
+left out (ADR 0037). The settings page runs `downloadPair` itself, inside its own
 click handler. A host plan
 sends `dubwave:download` (`start`, `status`, `cancel`) through the background, forwarded as
 `dubwave:host-download` on Chromium; the host runs one job per pair and the content script
@@ -105,7 +114,8 @@ first). The lookahead sends batches of up to 8 lines, one at a time, as `dubwave
 (`translateLines` in `src/translate/client.ts`), and keeps the translations in memory for the
 current pair; a new pair forgets them. A cue's lines go to the engine as one line. An
 `unavailable` answer pauses it until the download card reports a finished download or Dubwave
-is turned on again; a `failed` answer is retried after 2 s, doubling up to 30 s; lines the host
+is turned on again; a `failed` answer is retried after 2 s, doubling up to 30 s, and at once when the video starts
+playing again; lines the host
 refuses stay in the original language. The layer shows the translation once every active cue
 has one, with the original above it in dual mode, and the original alone until then.
 
@@ -131,13 +141,17 @@ memory (`BergamotRuntime`). The host side is `BergamotEngine`, which reads model
 or after a worker restart. Engine output is never logged.
 
 Models are not part of the package. The model manager (`src/translate/bergamot/model-manager.ts`)
-downloads the files of a pair from Mozilla's CDN (`firefox-settings-attachments.cdn.mozilla.net`,
-which allows any origin, so no host permission is needed), following the pinned list in
-`src/translate/bergamot/models.ts`: file path, size and SHA-256 before and after zstd
-decompression. Every file is checked against both hashes before it is kept; the compressed bytes
-go to IndexedDB (`dubwave-models`, keyed by SHA-256, so the vocabulary shared by English to
-Spanish and Spanish to English is stored once) and are decompressed with the bundled `fzstd`
-decoder each time a pair is loaded. Downloads report progress, can be cancelled and never send
+downloads the files of a pair following the pinned lists in `src/translate/bergamot/models.ts`:
+file URL, compression, size and SHA-256 before and after decompression. The Firefox build reads
+zstd files from Mozilla's CDN (`firefox-settings-attachments.cdn.mozilla.net`, which allows any
+origin, so no host permission is needed). The CDN refuses Chromium browsers, so Chromium builds
+read the same models as gzip files from Mozilla's bucket on `storage.googleapis.com`, which sends
+no CORS headers: the Chromium manifest holds a host permission for that bucket (ADR 0039), and
+the background never registers the content script for it. Every file is checked against both
+hashes before it is kept; the compressed bytes go to IndexedDB (`dubwave-models`, keyed by
+SHA-256, so the zstd vocabulary shared by English to Spanish and Spanish to English is stored
+once) and are decompressed each time a pair is loaded, zstd with the bundled `fzstd` decoder and
+gzip with the browser's `DecompressionStream`. Downloads report progress, can be cancelled and never send
 cookies. A stored file that no longer decompresses to its size is removed, so the pair can be
 downloaded again.
 
@@ -150,7 +164,10 @@ the device (`localService`, or a Firefox platform voice, which Firefox reports a
 subtitle text never reaches a network voice. It speaks one line
 at a time, resolves with the spoken time and rejects with a reason (`interrupted`,
 `not-allowed`, `no-voice`, `failed`); a line with no end event is given up after a watchdog
-time that grows with its length. On Linux the browsers get their voices from Speech Dispatcher; Chromium uses it only when started
+time that grows with its length. The engine keeps the browser's queue clear (ADR 0036): speech
+left in it is cancelled before a line, a line that has not started after 3 s is cancelled and
+said once more, and a line given up by a timeout is cancelled too, so one stuck line never
+silences the ones after it. On Linux the browsers get their voices from Speech Dispatcher; Chromium uses it only when started
 with `--enable-speech-dispatcher`. Chromium refuses to speak in a frame the user has not
 interacted with yet (`not-allowed`).
 
@@ -164,11 +181,13 @@ the voice's language, not of the interface.
 
 ## Dub
 
-`DubScheduler` (`src/dub/scheduler.ts`, ADR 0032) speaks the translated lines of one video
-through the speech engine. A timer on the video clock starts each line 100 ms before its cue;
-the rate fits the line in the time left, between the playback rate and 1.5 times it. A line
-that starts while another is spoken waits; once late, it is spoken only if it can end within
-1 s of its cue at full speed. Pause, buffering and seek stop the voice. The duration estimate
+`DubScheduler` (`src/dub/scheduler.ts`, ADR 0032 and 0035) speaks the translated lines of one
+video through the speech engine. A timer on the video clock starts each line 100 ms before its
+cue; the rate fits the line in the time left, between the playback rate and 1.5 times it. A
+line that starts while another is spoken waits and is never dropped: when the voice is free, the
+lines it owes (up to four) are joined into one utterance and spoken up to 2 times the playback
+rate. Only lines whose cue ended more than 15 s ago (a stalled voice or translator) and a line
+translated after later ones were spoken stay unsaid. Pause, buffering and seek stop the voice. The duration estimate
 starts from the measured espeak-ng times and is calibrated with the spoken times. The video
 session (`src/content/controller.ts`) gives it the translated cues, sets the voice from the mode
 and the settings, hides the subtitles in dub mode and shows the voice notices.

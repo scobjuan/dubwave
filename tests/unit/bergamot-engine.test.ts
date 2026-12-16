@@ -389,6 +389,32 @@ describe('BergamotEngine', () => {
     expect(models.reads).toBe(2)
   })
 
+  it('closes a stuck worker on reset and translates again with a new one', async () => {
+    const models = fakeModels()
+    const channel = fakeChannel()
+    let stuck = true
+    const close = vi.fn(() => {
+      stuck = false
+    })
+    const engine = new BergamotEngine(models, {
+      request: (request, transfer) =>
+        stuck && request.kind === 'translate'
+          ? new Promise(() => undefined)
+          : channel.request(request, transfer),
+      close
+    })
+    void engine.translate(pair, ['Hi'])
+    await vi.waitFor(() => {
+      expect(channel.sent).toHaveLength(1)
+    })
+    engine.reset()
+    expect(close).toHaveBeenCalledOnce()
+    channel.restart()
+    expect(await engine.translate(pair, ['Bye'])).toEqual(['es(Bye)'])
+    expect(models.reads).toBe(2)
+    new BergamotEngine(models, channel).reset()
+  })
+
   it('moves a buffer shared by two files only once', async () => {
     const models = fakeModels()
     const shared = new ArrayBuffer(2)

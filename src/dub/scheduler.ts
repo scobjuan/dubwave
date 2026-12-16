@@ -60,8 +60,23 @@ export const EARLY_S = 0.1
 /** A line started within this time of its cue start is on time (event and timer jitter). */
 export const ON_TIME_S = 0.3
 
-/** A late line is still spoken when it ends at most this much after its cue (ADR 0032). */
+/**
+ * A line already running when the dub starts (or after a seek) is spoken only if it ends at most
+ * this much after its cue (ADR 0032).
+ */
 export const MAX_OVERRUN_MS = 1000
+
+/** Fastest catch-up: lines the voice fell behind on are spoken up to twice its pace (ADR 0035). */
+export const MAX_CATCHUP_RATE = 2
+
+/** Most lines joined into one utterance when the voice fell behind (ADR 0035). */
+export const MAX_JOIN_LINES = 4
+
+/**
+ * Lines whose cue ended longer ago than this are not spoken: the voice only falls this far behind
+ * when the translator or the system voice stalled (ADR 0035).
+ */
+export const MAX_LAG_S = 15
 
 /** How far ahead the next cue start is looked up for the timer. */
 export const WINDOW_S = 30
@@ -128,32 +143,38 @@ export class SpeechEstimate {
 
 /**
  * The speech rate that fits a line in the time it has: the video's playback rate, sped up to
- * {@link MAX_FIT_RATE} times it when the line would not fit (ADR 0007).
+ * `maxFactor` times it when the line would not fit (ADR 0007, ADR 0035).
  * @param estimateMs - estimated duration at rate 1
  * @param availableMs - real time left before the cue ends
  * @param playbackRate - video playback rate
+ * @param maxFactor - fastest speed-up: {@link MAX_FIT_RATE} on time, {@link MAX_CATCHUP_RATE}
+ *   behind
  * @returns the rate to speak at
  */
 export function fitRate(
   estimateMs: number,
   availableMs: number,
-  playbackRate: number
+  playbackRate: number,
+  maxFactor = MAX_FIT_RATE
 ): number {
   const base =
     playbackRate > 0 && Number.isFinite(playbackRate) ? playbackRate : 1
   const needed = availableMs > 0 ? estimateMs / availableMs : Infinity
-  return Math.min(base * MAX_FIT_RATE, Math.max(base, needed))
+  return Math.min(base * maxFactor, Math.max(base, needed))
 }
 
+/** The utterance in progress: its lines, and the cursor before it (restored on pause). */
 interface Speaking {
-  key: string
+  keys: string[]
+  cursor: number
 }
 
 /**
- * Speaks the translated lines of one video in time with it (ADR 0007, 0032). Each line starts with
- * its cue, sped up to fit; a line that runs long delays the next one, which is dropped once it can
- * no longer end near its cue. The video is never paused and delay never builds up. Pause, seek and
- * buffering stop the voice; playback picks up from the current line.
+ * Speaks the translated lines of one video in time with it (ADR 0007, 0032, 0035). Each line
+ * starts with its cue, sped up to fit. A line that runs long delays the next ones; they are never
+ * dropped: once the voice is free, the lines it owes are joined into one utterance and spoken up
+ * to {@link MAX_CATCHUP_RATE} times faster, so the delay shrinks again. The video is never paused.
+ * Pause, seek and buffering stop the voice; playback picks up from the current line.
  */
 export class DubScheduler {
   readonly estimate = new SpeechEstimate()
@@ -161,6 +182,10 @@ export class DubScheduler {
   private readonly done = new Set<string>()
   private speaking: Speaking | null = null
   private timer: number | null = null
+  /** Video time this pass started at: earlier lines are spoken only if they still fit. */
+  private since: number | null = null
+  /** Start of the last line spoken: earlier lines are behind the voice and stay unsaid. */
+  private cursor = Number.NEGATIVE_INFINITY
 
   /**
    * @param deps - video clock, engine, lines, timers and callbacks
@@ -182,13 +207,14 @@ export class DubScheduler {
     if (!same) {
       this.estimate.reset()
       this.stopLine()
+      this.restart()
     }
     this.voice = voice
     if (voice) this.tick()
     else this.clearTimer()
   }
 
-  /** Looks for the line due now, or sets a timer for the next one. */
+  /** Speaks the lines due now (joined when the voice is behind), or sets a timer for the next. */
   tick(): void {
     this.clearTimer()
     const { voice } = this
@@ -196,38 +222,53 @@ export class DubScheduler {
     if (!voice || this.speaking) return
     if (clock.paused || clock.readyState < PLAYABLE) return
     const now = clock.currentTime
-    for (const line of this.deps.lines(now, now + WINDOW_S)) {
-      if (this.done.has(line.key) || line.end <= now) continue
+    const since = (this.since ??= now)
+    const due: DubLine[] = []
+    for (const line of this.deps.lines(now - MAX_LAG_S, now + WINDOW_S)) {
+      if (this.done.has(line.key) || line.start < this.cursor) continue
       if (line.start > now + EARLY_S) {
-        this.wake((line.start - EARLY_S - now) / this.rate())
-        return
+        if (due.length === 0)
+          this.wake((line.start - EARLY_S - now) / this.rate())
+        break
       }
       this.done.add(line.key)
-      if (line.text.trim() === '' || !this.fits(line, now)) continue
-      this.speak(line, voice, now)
-      return
+      if (line.text.trim() === '') continue
+      // A line already running when this pass started is said only if it still fits.
+      if (line.start < since - ON_TIME_S && !this.fits(line, now)) continue
+      due.push(line)
+      if (due.length === MAX_JOIN_LINES) break
     }
+    if (due.length > 0) this.speak(due, voice, now)
   }
 
-  /** The video paused or is buffering: stop the voice; the line is spoken again if it still fits. */
+  /** The video paused or is buffering: stop the voice; its lines are spoken again on play. */
   pause(): void {
     this.clearTimer()
-    const line = this.speaking
+    const current = this.speaking
     this.stopLine()
-    if (line) this.done.delete(line.key)
+    if (!current) return
+    for (const key of current.keys) this.done.delete(key)
+    this.cursor = current.cursor
   }
 
   /** The video jumps: stop the voice and forget what was spoken, so rewinding speaks again. */
   seek(): void {
     this.clearTimer()
     this.stopLine()
-    this.done.clear()
+    this.restart()
   }
 
   /** Stops the voice and every timer. */
   stop(): void {
     this.setVoice(null)
+    this.restart()
+  }
+
+  /** Starts a new pass from the current position. */
+  private restart(): void {
     this.done.clear()
+    this.since = null
+    this.cursor = Number.NEGATIVE_INFINITY
   }
 
   private rate(): number {
@@ -235,35 +276,45 @@ export class DubScheduler {
     return rate > 0 && Number.isFinite(rate) ? rate : 1
   }
 
-  /** On time, or late but able to end within {@link MAX_OVERRUN_MS} of its cue at full speed. */
+  /** Still running and able to end within {@link MAX_OVERRUN_MS} of its cue at full speed. */
   private fits(line: DubLine, now: number): boolean {
-    if (now - line.start <= ON_TIME_S) return true
+    if (line.end <= now) return false
     const left = ((line.end - now) * 1000) / this.rate()
     const fastest =
       this.estimate.estimate(line.text) / (MAX_FIT_RATE * this.rate())
     return fastest <= left + MAX_OVERRUN_MS
   }
 
-  private speak(line: DubLine, voice: DubVoice, now: number): void {
+  private speak(lines: DubLine[], voice: DubVoice, now: number): void {
     const engine = this.deps.engine()
     if (!engine) {
       this.deps.onFailure('no-voice')
       return
     }
-    const available = ((line.end - now) * 1000) / this.rate()
+    const first = lines[0]
+    const last = lines.at(-1)
+    if (!first || !last) return
+    const text = lines.map((line) => line.text.trim()).join(' ')
+    const behind = now - first.start > ON_TIME_S
+    const available = ((last.end - now) * 1000) / this.rate()
     const rate = fitRate(
-      this.estimate.estimate(line.text),
+      this.estimate.estimate(text),
       available,
-      this.rate()
+      this.rate(),
+      behind ? MAX_CATCHUP_RATE : MAX_FIT_RATE
     )
-    const current: Speaking = { key: line.key }
+    const current: Speaking = {
+      keys: lines.map((line) => line.key),
+      cursor: this.cursor
+    }
+    this.cursor = last.start
     this.speaking = current
     this.deps.onSpeaking?.(true)
     engine
-      .speak(line.text, { voice: voice.id, lang: voice.lang, rate })
+      .speak(text, { voice: voice.id, lang: voice.lang, rate })
       .then(
         (spokenMs) => {
-          this.estimate.record(line.text, spokenMs, rate)
+          this.estimate.record(text, spokenMs, rate)
         },
         (error: unknown) => {
           const reason = error instanceof SpeechError ? error.reason : 'failed'

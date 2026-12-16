@@ -89,6 +89,9 @@ export function hasOffscreen(): boolean {
  * @returns a promise that settles when the document is ready
  */
 export async function ensureOffscreen(): Promise<void> {
+  // The browser lists the document as soon as its creation starts, before its listener runs:
+  // a request then must wait for the creation, or it finds no receiving end.
+  if (creating) return creating
   if (await browser.offscreen.hasDocument()) return
   creating ??= browser.offscreen
     .createDocument({

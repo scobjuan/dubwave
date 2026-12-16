@@ -2,7 +2,7 @@ import type { CardState } from '@/overlay/download-card'
 import { formatMegabytes } from '@/shared/format'
 import { languageName } from '@/shared/languages'
 import { HostDownloadError } from '@/translate/client'
-import type { DownloadFn } from '@/translate/download'
+import type { VideoDownloadFn } from '@/translate/download'
 import type { LanguagePair } from '@/translate/engine'
 import type { AvailabilityResponse, DownloadPlan } from '@/translate/messages'
 
@@ -16,7 +16,7 @@ export interface CardView {
 export interface OfferDeps {
   ask: (pair: LanguagePair) => Promise<AvailabilityResponse>
   /** Starts the download the plan names, from the click handler. */
-  download: DownloadFn
+  download: VideoDownloadFn
   /** Browser interface language, for language names and numbers. */
   uiLanguage: string
 }
@@ -115,6 +115,10 @@ export class DownloadOffer {
           if (signal.aborted || !this.pair) return
           if (progress.phase === 'check') {
             this.card.show({ kind: 'checking' })
+            return
+          }
+          if (progress.phase === 'waiting') {
+            this.card.show({ kind: 'waiting', ...names })
             return
           }
           const fraction = progress.total ? progress.loaded / progress.total : 0

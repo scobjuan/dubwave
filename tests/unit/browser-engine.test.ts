@@ -56,6 +56,14 @@ describe('browser Translator API', () => {
     expect(translatorApi({ Translator: api })).toBe(api)
   })
 
+  it('is left out in Brave, which lists it but can never download its models', () => {
+    const api = fakeApi()
+    expect(
+      translatorApi({ Translator: api, navigator: { brave: {} } })
+    ).toBeUndefined()
+    expect(translatorApi({ Translator: api, navigator: {} })).toBe(api)
+  })
+
   it('maps the browser availability, with a pair still downloading as not ready', () => {
     expect(toAvailability('available')).toBe('available')
     expect(toAvailability('downloadable')).toBe('downloadable')
@@ -96,6 +104,36 @@ describe('browser Translator API', () => {
       sourceLanguage: 'en',
       targetLanguage: 'es'
     })
+  })
+
+  it('drops a stuck translator on reset, so the next batch creates a fresh one', async () => {
+    const destroy = vi.fn()
+    const api = fakeApi()
+    api.create
+      .mockReturnValueOnce(
+        Promise.resolve({
+          translate: () => new Promise<string>(() => undefined),
+          destroy
+        })
+      )
+      .mockReturnValueOnce(new Promise(() => undefined))
+    const engine = new BrowserTranslatorEngine(() => api)
+    void engine.translate(pair, ['Hi'])
+    await Promise.resolve()
+    engine.reset()
+    await Promise.resolve()
+    expect(destroy).toHaveBeenCalledOnce()
+    // A create that never settled is dropped too.
+    void engine.translate(pair, ['Hi'])
+    engine.reset()
+    expect(await engine.translate(pair, ['Hi'])).toEqual(['es(Hi)'])
+    expect(api.create).toHaveBeenCalledTimes(3)
+    // A create that fails after the reset is ignored.
+    api.create.mockReturnValueOnce(Promise.reject(notSupported()))
+    const failing = new BrowserTranslatorEngine(() => api)
+    const late = failing.translate(pair, ['Hi'])
+    failing.reset()
+    await expect(late).rejects.toThrow('Unable to create translator')
   })
 
   it('forgets a translator that failed and fails without the API', async () => {
@@ -143,6 +181,20 @@ describe('browser Translator API', () => {
     await vi.advanceTimersByTimeAsync(10)
     await expectation
     expect(stuck.create).toHaveBeenCalledTimes(2)
+  })
+
+  it('passes a stop signal to the browser and does not retry once stopped', async () => {
+    const api = fakeApi()
+    api.create.mockRejectedValue(notSupported())
+    const controller = new AbortController()
+    controller.abort()
+    await expect(
+      downloadPair(pair, () => undefined, { api, signal: controller.signal })
+    ).rejects.toThrow('Unable to create translator')
+    expect(api.create).toHaveBeenCalledOnce()
+    expect(api.create).toHaveBeenCalledWith(
+      expect.objectContaining({ signal: controller.signal })
+    )
   })
 
   it('does not retry other errors and needs the API', async () => {

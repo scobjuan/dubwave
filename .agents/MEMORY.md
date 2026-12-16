@@ -1,6 +1,6 @@
 # Project memory (max 250 lines, prune every session)
 
-Updated: 2026-12-14 | Version: 0.0.0 (unreleased) | Phase: 5 in progress (site adapters)
+Updated: 2026-12-16 | Version: 0.0.0 (unreleased) | Phase: 5 paused for reliability fixes
 
 Live state for the next session. Keep it short and current; git keeps the history.
 Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.md`.
@@ -30,31 +30,34 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 
 ## In progress (max 10)
 
-- Phase 3 (translation) merged 2026-12-10 (PR #10); owner's Firefox Cancel check of the host
-  download still open. Phase 4 (dubbing) merged by 2026-12-14 (PRs #13-#16).
-- Phase 5 step 1, YouTube, on `feat/youtube-adapter` (not pushed): ADR 0033 accepted 2026-12-14, adapter
-  registry, YouTube page script and source, next-video resync, speakable text filter, ADR 0034
-  accepted (Chromium: the card's Download opens a Dubwave window). make check green (538 unit);
-  PR #17 open, CI green (the host-download "axe while checking" spec only fails under local load).
-- Owner's manual run 2026-12-14: YouTube works in Firefox and in Chromium (window download made
-  en-es available to the host; no card after reload). The window is full size only under the
-  owner's dwm (tiling); 440x300 elsewhere.
+- Phases 3 and 4 merged; YouTube (Phase 5 step 1) merged 2026-12-15 (PR #17). Owner's Firefox
+  Cancel check of the host download still open.
+- `fix/reliable-dub` (local, includes `chore/agents-session-notes`, NOT pushed): 7 fix commits,
+  ADRs 0035-0039 `proposed`, make check and 42 e2e green.
+- Chromium Bergamot source fixed (ADR 0039, owner's choice a): Chromium builds download gzip
+  models from Mozilla's bucket with a host permission; Firefox keeps the CDN. Real en-es download
+  and translation checked headless in the Chromium build on 2026-12-16.
 
 ## Next steps (max 20)
 
-1. PR #17 (`feat/youtube-adapter`) open with CI green (2026-12-14): after the owner's merge,
-   delete the branch and update `main`.
-2. Then Vimeo, Coursera, Udemy (Phase 5 order).
-3. GitHub settings, each with the owner's OK: Pages source "GitHub Actions" (docs.yml), protect
+1. Ask the owner to accept ADRs 0035-0039, run the manual check on Windows/Chrome (pause and
+   play, dense automatic captions) and Brave (Bergamot download now works; install shows a
+   `storage.googleapis.com` permission), and OK pushing `fix/reliable-dub` with its PR.
+2. `host-download.spec.ts` axe test failed once and passed on rerun (2026-12-16): watch for
+   flakiness.
+3. Phase 5 step 2, Vimeo (PLAN order): spike on how the Vimeo player delivers captions, short
+   ADR, `feat/vimeo-adapter` from `main` once the fixes are merged.
+4. Then Coursera and Udemy (Phase 5 order).
+5. GitHub settings, each with the owner's OK: Pages source "GitHub Actions" (docs.yml), protect
    `main` (squash only, required CI), topics.
-4. Phase 7: re-enable the Release workflow (`gh workflow enable release.yml`); the owner disabled
+6. Phase 7: re-enable the Release workflow (`gh workflow enable release.yml`); the owner disabled
    it on 2026-12-04 so no 0.1.0 release PR opens early. `RELEASE_PLEASE_TOKEN` is already set
    (owner's fine-grained token, check its expiry). Onboarding offers "Allow on all sites" (ADR 0021).
-5. Spike still open: Firefox e2e with Playwright.
+7. Spike still open: Firefox e2e with Playwright.
 
 ## Blockers and waiting on owner (max 10)
 
-- Nothing.
+- Owner's OK to push `fix/reliable-dub` and open its PR.
 
 ## Open questions (max 10)
 
@@ -70,21 +73,6 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
   settings or store accounts yet. Dependabot is active and opens update PRs.
 
 ## Session log (max 40)
-
-- 2026-12-07 Language detection per PLAN order on `feat/language-detection`: `SourceLanguage`,
-  adapter sample and `<track>` load, controller wiring, docs, undeclared-language e2e. make check
-  (303 unit) and 25 e2e green. Owner's Firefox run: detection and Bergamot download pass; the
-  still checking bar looked frozen, so it now sweeps (`fix/checking-motion`, owner's choice).
-  Next: "Next steps" 1.
-
-- 2026-12-07 (later) PRs #4 and #5 merged by the owner, branches deleted. Lookahead pipeline on
-  `feat/lookahead-pipeline`: make check (318 unit) and 28 e2e green. Next: "Next steps" 1.
-
-- 2026-12-08 Owner OK'd pushing the lookahead: PR #6 opened. Translation cache per PLAN order on
-  `feat/translation-cache` (ADR 0030): make check (336 unit) and 29 e2e green. Owner approved the
-  Phase 3 states design (canvas); part 1, pairs and storage in Settings, on `feat/pair-list`;
-  part 2, notices on the video, on `feat/translation-state`: make check (369 unit) and 32 e2e
-  green. Owner OK'd pushing: PRs #7, #8, #9 opened, CI green. Next: "Next steps" 1.
 
 - 2026-12-09 Owner merged #6-#9, but #7-#9 landed in their stacked bases, not `main`. Rebuilt them
   on `main` as `feat/phase3-finish` (same tree that passed CI); owner OK'd pushing it and opening
@@ -104,8 +92,25 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
   OK'd pushing `feat/ducking` with its PR. Next: "Next steps" 1.
 
 - 2026-12-14 Owner merged #16 (ducking); branch deleted, `main` updated over HTTPS. Phase 5 per
-  PLAN order: YouTube spike (player's timedtext needs `pot`), ADR 0033 accepted 2026-12-14, adapter registry
-  and the YouTube adapter on `feat/youtube-adapter`. Next: "Next steps" 1.
+  PLAN order: YouTube spike (player's timedtext needs `pot`), adapter registry and the YouTube
+  adapter. Owner's manual runs on real YouTube led to fixes: next-video resync, no emojis or
+  music notes in the voice, and ADR 0034 (download window, Chromium per-origin Translator).
+  Firefox manual checks need a plain Firefox (webdriver flag empties YouTube captions). Owner
+  accepted ADR 0033 and 0034, OK'd PR #17 (CI caught a window-retry bug, fixed) and merged it on
+  2026-12-15; branch deleted. Owner ended the session. Next: "Next steps" 1.
+
+- 2026-12-15 Owner reported, from another computer: one line in two not dubbed, translation and
+  dub dead after pause/play until restart (Windows, Chrome), nothing in Brave, a colleague's
+  download stuck at 0%. Found and fixed on `fix/reliable-dub`: late-line drop rule, no time
+  limits in host/client/speech, Brave lacks Chrome's TranslateKit, window reported 0% while
+  waiting, offscreen creation race, window padding token. Found Mozilla CDN 406 for Chromium;
+  GCS spike done. Owner ended the session before choosing (asked to be asked tomorrow) and asked
+  for a shutdown. Next: "Next steps" 1.
+
+- 2026-12-16 Owner chose GCS + fixed host permission in the Chromium build only (option a).
+  ADR 0039, per-file URL and compression, gzip via `DecompressionStream`, model host kept out of
+  the content script registration (Chromium reports it as the whole host). Real download and
+  Bergamot translation checked in the Chromium build. make check and 42 e2e green.
 
 ## ADR index
 
