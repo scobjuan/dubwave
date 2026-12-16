@@ -35,27 +35,34 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 - Reliability fixes and the Chromium model source (ADR 0039) merged 2026-12-16 (PR #18, owner's
   OK after my real-engine checks in Chromium 157 and Brave 155). Owner accepted ADRs 0035-0039 on
   2026-12-16. No Windows check was possible here.
+- `feat/vimeo-adapter` (local, NOT pushed, includes the session notes): Vimeo adapter, ADR 0040
+  `proposed`, make check and 44 e2e green. Real embed of `player.vimeo.com/video/76979871`
+  (production build, Bergamot): English track chosen over the German default, lines translated
+  ahead, player tracks untouched, `.vp-captions` hidden. Playback not checkable here (KNOWLEDGE).
 
 ## Next steps (max 20)
 
-1. Phase 5 step 2, Vimeo (PLAN order): spike on how the Vimeo player delivers captions, short
-   ADR, `feat/vimeo-adapter` from `main`.
-2. `host-download.spec.ts` axe test is flaky under load (seen in PR #17 and on 2026-12-16).
-3. Then Coursera and Udemy (Phase 5 order).
-4. GitHub settings, each with the owner's OK: Pages source "GitHub Actions" (docs.yml), protect
+1. Ask the owner to run the manual Vimeo checks (manual-release-check.md items 11-13: playback
+   and dub on `vimeo.com` and an embed, CC menu choice, floating button vs. the player's
+   top-right buttons), accept ADR 0040 and OK pushing `feat/vimeo-adapter` with its PR.
+2. Then Coursera (Phase 5 order), from `main` once Vimeo is merged.
+3. `host-download.spec.ts` axe test is flaky under load (seen in PR #17 and on 2026-12-16).
+4. Then Udemy (Phase 5 order).
+5. GitHub settings, each with the owner's OK: Pages source "GitHub Actions" (docs.yml), protect
    `main` (squash only, required CI), topics.
-5. Phase 7: re-enable the Release workflow (`gh workflow enable release.yml`); the owner disabled
+6. Phase 7: re-enable the Release workflow (`gh workflow enable release.yml`); the owner disabled
    it on 2026-12-04 so no 0.1.0 release PR opens early. `RELEASE_PLEASE_TOKEN` is already set
    (owner's fine-grained token, check its expiry). Onboarding offers "Allow on all sites" (ADR 0021).
-6. Spike still open: Firefox e2e with Playwright.
+7. Spike still open: Firefox e2e with Playwright.
 
 ## Blockers and waiting on owner (max 10)
 
-- Nothing.
+- Owner's manual Vimeo check, ADR 0040 and the OK to push `feat/vimeo-adapter`.
 
 ## Open questions (max 10)
 
-- Nothing.
+- On the Vimeo embed the floating button sits over the player's top-right buttons: owner to say
+  whether it needs moving for that player.
 
 ## Environment status (max 15)
 
@@ -108,6 +115,9 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
   to push, open the PR, run the tests myself and merge if they pass: real-engine runs in Chromium
   and Brave (dense captions, two pauses, all lines spoken), CI green, merged PR #18. Notes on
   local `chore/agents-session-notes` (not pushed). Next: "Next steps" 1.
+  Owner accepted ADRs 0035-0039. Phase 5 step 2, Vimeo: spike (player tracks, mode resets,
+  detached track parsing in Chromium and Firefox, bot check on `vimeo.com`), ADR 0040, adapter,
+  fixture and docs on `feat/vimeo-adapter`; real embed checked headless.
 
 ## ADR index
 
