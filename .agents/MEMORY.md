@@ -33,26 +33,25 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 - Phases 3 and 4 merged; YouTube (Phase 5 step 1) merged 2026-12-15 (PR #17). Owner's Firefox
   Cancel check of the host download still open.
 - Reliability fixes and the Chromium model source (ADR 0039) merged 2026-12-16 (PR #18, owner's
-  OK after my real-engine checks in Chromium 157 and Brave 155). ADRs 0035-0039 still `proposed`:
-  the owner has not said whether they are accepted. No Windows check was possible here.
+  OK after my real-engine checks in Chromium 157 and Brave 155). Owner accepted ADRs 0035-0039 on
+  2026-12-16. No Windows check was possible here.
 
 ## Next steps (max 20)
 
-1. Ask the owner to accept ADRs 0035-0039 (mark them `accepted` with these notes in the next PR).
-2. Phase 5 step 2, Vimeo (PLAN order): spike on how the Vimeo player delivers captions, short
+1. Phase 5 step 2, Vimeo (PLAN order): spike on how the Vimeo player delivers captions, short
    ADR, `feat/vimeo-adapter` from `main`.
-3. `host-download.spec.ts` axe test is flaky under load (seen in PR #17 and on 2026-12-16).
-4. Then Coursera and Udemy (Phase 5 order).
-5. GitHub settings, each with the owner's OK: Pages source "GitHub Actions" (docs.yml), protect
+2. `host-download.spec.ts` axe test is flaky under load (seen in PR #17 and on 2026-12-16).
+3. Then Coursera and Udemy (Phase 5 order).
+4. GitHub settings, each with the owner's OK: Pages source "GitHub Actions" (docs.yml), protect
    `main` (squash only, required CI), topics.
-6. Phase 7: re-enable the Release workflow (`gh workflow enable release.yml`); the owner disabled
+5. Phase 7: re-enable the Release workflow (`gh workflow enable release.yml`); the owner disabled
    it on 2026-12-04 so no 0.1.0 release PR opens early. `RELEASE_PLEASE_TOKEN` is already set
    (owner's fine-grained token, check its expiry). Onboarding offers "Allow on all sites" (ADR 0021).
-7. Spike still open: Firefox e2e with Playwright.
+6. Spike still open: Firefox e2e with Playwright.
 
 ## Blockers and waiting on owner (max 10)
 
-- Owner's answer on ADRs 0035-0039.
+- Nothing.
 
 ## Open questions (max 10)
 

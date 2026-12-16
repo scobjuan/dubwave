@@ -1,7 +1,7 @@
 ---
 id: 0037
 title: Brave translates with Dubwave's own engine, not the browser Translator API
-status: proposed
+status: accepted
 date: 2026-12-15
 ---
 
