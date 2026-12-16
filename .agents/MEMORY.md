@@ -32,21 +32,16 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 
 - Phases 3 and 4 merged; YouTube (Phase 5 step 1) merged 2026-12-15 (PR #17). Owner's Firefox
   Cancel check of the host download still open.
-- `fix/reliable-dub` (local, includes `chore/agents-session-notes`, NOT pushed): 7 fix commits,
-  ADRs 0035-0039 `proposed`, make check and 42 e2e green.
-- Chromium Bergamot source fixed (ADR 0039, owner's choice a): Chromium builds download gzip
-  models from Mozilla's bucket with a host permission; Firefox keeps the CDN. Real en-es download
-  and translation checked headless in the Chromium build on 2026-12-16.
+- Reliability fixes and the Chromium model source (ADR 0039) merged 2026-12-16 (PR #18, owner's
+  OK after my real-engine checks in Chromium 157 and Brave 155). ADRs 0035-0039 still `proposed`:
+  the owner has not said whether they are accepted. No Windows check was possible here.
 
 ## Next steps (max 20)
 
-1. Ask the owner to accept ADRs 0035-0039, run the manual check on Windows/Chrome (pause and
-   play, dense automatic captions) and Brave (Bergamot download now works; install shows a
-   `storage.googleapis.com` permission), and OK pushing `fix/reliable-dub` with its PR.
-2. `host-download.spec.ts` axe test failed once and passed on rerun (2026-12-16): watch for
-   flakiness.
-3. Phase 5 step 2, Vimeo (PLAN order): spike on how the Vimeo player delivers captions, short
-   ADR, `feat/vimeo-adapter` from `main` once the fixes are merged.
+1. Ask the owner to accept ADRs 0035-0039 (mark them `accepted` with these notes in the next PR).
+2. Phase 5 step 2, Vimeo (PLAN order): spike on how the Vimeo player delivers captions, short
+   ADR, `feat/vimeo-adapter` from `main`.
+3. `host-download.spec.ts` axe test is flaky under load (seen in PR #17 and on 2026-12-16).
 4. Then Coursera and Udemy (Phase 5 order).
 5. GitHub settings, each with the owner's OK: Pages source "GitHub Actions" (docs.yml), protect
    `main` (squash only, required CI), topics.
@@ -57,7 +52,7 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 
 ## Blockers and waiting on owner (max 10)
 
-- Owner's OK to push `fix/reliable-dub` and open its PR.
+- Owner's answer on ADRs 0035-0039.
 
 ## Open questions (max 10)
 
@@ -110,7 +105,10 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 - 2026-12-16 Owner chose GCS + fixed host permission in the Chromium build only (option a).
   ADR 0039, per-file URL and compression, gzip via `DecompressionStream`, model host kept out of
   the content script registration (Chromium reports it as the whole host). Real download and
-  Bergamot translation checked in the Chromium build. make check and 42 e2e green.
+  Bergamot translation checked in the Chromium build. make check and 42 e2e green. Owner asked me
+  to push, open the PR, run the tests myself and merge if they pass: real-engine runs in Chromium
+  and Brave (dense captions, two pauses, all lines spoken), CI green, merged PR #18. Notes on
+  local `chore/agents-session-notes` (not pushed). Next: "Next steps" 1.
 
 ## ADR index
 
