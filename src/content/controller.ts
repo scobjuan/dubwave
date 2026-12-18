@@ -1,4 +1,4 @@
-import { createSource } from '@/adapters/registry'
+import { createSource, SITE_ADAPTERS } from '@/adapters/registry'
 import type { SubtitleSource } from '@/adapters/source'
 import { VideoFinder } from '@/detect/video-finder'
 import { Ducking } from '@/dub/ducking'
@@ -166,17 +166,22 @@ class VideoSession {
     this.language = new SourceLanguage(deps.detect, () => {
       this.refreshPair()
     })
-    this.source = createSource(video, ({ cues, lang, track }) => {
-      this.cues = cues
-      if (track !== this.track) {
-        this.track = track
-        this.language.reset()
-      }
-      if (track)
-        this.language.update(lang, (limit) => this.source.sample(limit))
-      this.render()
-      this.plan()
-    })
+    this.source = createSource(
+      video,
+      ({ cues, lang, track }) => {
+        this.cues = cues
+        if (track !== this.track) {
+          this.track = track
+          this.language.reset()
+        }
+        if (track)
+          this.language.update(lang, (limit) => this.source.sample(limit))
+        this.render()
+        this.plan()
+      },
+      SITE_ADAPTERS,
+      { target: () => this.target() }
+    )
   }
 
   setActive(active: boolean): void {
@@ -230,13 +235,18 @@ class VideoSession {
     this.source.stop()
   }
 
-  /** The pair to translate: the source language and the target, when they differ. */
-  private pair(): LanguagePair | null {
-    const source = this.language.language
-    const target = resolveTarget(
+  /** The language to translate into, from the settings and the interface language. */
+  private target(): string | null {
+    return resolveTarget(
       this.settings.targetLanguage,
       this.deps.translation.uiLanguage
     )
+  }
+
+  /** The pair to translate: the source language and the target, when they differ. */
+  private pair(): LanguagePair | null {
+    const source = this.language.language
+    const target = this.target()
     return source && target && source !== target ? { source, target } : null
   }
 

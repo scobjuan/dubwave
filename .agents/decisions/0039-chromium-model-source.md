@@ -1,7 +1,7 @@
 ---
 id: 0039
 title: Chromium builds download Bergamot models from Mozilla's bucket
-status: proposed
+status: accepted
 date: 2026-12-16
 ---
 

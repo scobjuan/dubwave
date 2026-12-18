@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import type { SubtitleUpdate } from '@/adapters/source'
+import { NO_CONTEXT, type SubtitleUpdate } from '@/adapters/source'
 import { PAGE_TAG } from '@/adapters/youtube/protocol'
 import {
   HIDE_CAPTIONS,
@@ -70,9 +70,9 @@ describe('youtubeAdapter', () => {
     expect(
       inside && youtubeAdapter.matches(inside, new URL('https://example.com/'))
     ).toBe(false)
-    expect(inside && youtubeAdapter.create(inside, vi.fn())).toBeInstanceOf(
-      YoutubeSource
-    )
+    expect(
+      inside && youtubeAdapter.create(inside, vi.fn(), NO_CONTEXT)
+    ).toBeInstanceOf(YoutubeSource)
   })
 })
 

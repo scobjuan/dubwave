@@ -28,9 +28,18 @@ YouTube, in addition:
 10. While the dub speaks, the original audio stays lowered (the player must not put the volume
     back).
 
+Vimeo, in addition:
+
+11. With the player's captions off, Dubwave's lines appear in the target language from a track
+    it can translate; the player's own captions stay off.
+12. Turning on another language in the player's CC menu moves Dubwave to it, the player's
+    captions stay hidden, and turning Dubwave off shows them again.
+13. A Vimeo embed on another site (with `player.vimeo.com` allowed) and a video page on
+    `vimeo.com` both work; check that the floating button does not hide the player's buttons.
+
 Chromium, once per release, in a browser started normally (not by Playwright, which hides this):
 
-11. On a fresh profile, the download card's Download opens the Dubwave window; Download there
+14. On a fresh profile, the download card's Download opens the Dubwave window; Download there
     shows progress on the card and in the window, the window closes by itself and the lines turn
     Spanish. After a reload the card does not come back. Closing the window early offers the
     download again.

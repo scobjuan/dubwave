@@ -1,7 +1,7 @@
 ---
 id: 0035
 title: The dub never drops a late line; it joins and speeds up to catch up
-status: proposed
+status: accepted
 date: 2026-12-15
 ---
 

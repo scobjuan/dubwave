@@ -20,9 +20,11 @@ Dubwave is built so that your data never leaves your device.
   The cache keeps translated lines under a fingerprint of the original line, not the original
   text, and nothing from private windows. You can clear them from the settings page or by
   removing the extension.
-- **What it sends.** Nothing about you or what you watch. The only network requests
-  Dubwave makes are the downloads of language models and voices, from public addresses,
-  without identifiers or cookies, and only after you choose **Download** on the video.
+- **What it sends.** Nothing about you or what you watch. Dubwave makes two kinds of
+  network requests. To read subtitles, it may ask the site you are watching for the subtitle
+  file of the video, as the site's player does when you turn subtitles on. Otherwise it only
+  downloads language models and voices, from public addresses, without identifiers or cookies,
+  and only after you choose **Download** on the video.
   Translation models come from Mozilla's public download servers, the same files Firefox uses
   for its own translations: `firefox-settings-attachments.cdn.mozilla.net` in Firefox, and
   Mozilla's model storage on `storage.googleapis.com` in Chrome, Edge, Brave, Opera and
