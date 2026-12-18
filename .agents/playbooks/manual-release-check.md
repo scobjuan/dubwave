@@ -39,7 +39,7 @@ Vimeo, in addition:
 
 Chromium, once per release, in a browser started normally (not by Playwright, which hides this):
 
-11. On a fresh profile, the download card's Download opens the Dubwave window; Download there
+14. On a fresh profile, the download card's Download opens the Dubwave window; Download there
     shows progress on the card and in the window, the window closes by itself and the lines turn
     Spanish. After a reload the card does not come back. Closing the window early offers the
     download again.
