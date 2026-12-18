@@ -1,6 +1,16 @@
 import tokensCss from '@/shared/design/tokens.css?inline'
 import type { Settings } from '@/shared/settings'
 
+import {
+  type Box,
+  CORNER,
+  findSpot,
+  holds,
+  isFarther,
+  pageObstacles,
+  playerOf,
+  type Spot
+} from './button-spot'
 import { type CardActions, DownloadCard } from './download-card'
 import layerCss from './layer.css?inline'
 import { NativeFallback } from './native-fallback'
@@ -14,6 +24,15 @@ export interface LayerText {
 /** Smallest player that gets a layer; smaller videos are previews or ads. */
 export const MIN_WIDTH = 160
 export const MIN_HEIGHT = 90
+
+/** Size of the floating button when it cannot be measured (2.75rem). */
+const BUTTON_SIZE = 44
+
+/**
+ * How long a control must stay under the button before it moves (ADR 0041): while a page enters
+ * fullscreen, its own header covers the resized video for a moment.
+ */
+export const SETTLE_MS = 400
 
 /** Inactivity before the button hides in fullscreen (ADR 0010). */
 export const IDLE_MS = 3000
@@ -106,6 +125,10 @@ export class Layer {
   private topLayer = false
   private frame = 0
   private idleTimer: ReturnType<typeof setTimeout> | undefined
+  private spot: Spot = CORNER
+  private spotFrame = ''
+  /** A farther spot seen at the last check, and since when (see {@link SETTLE_MS}). */
+  private nextSpot: { spot: Spot; since: number } | null = null
 
   private readonly onViewportChange = (): void => {
     if (this.frame) return
@@ -271,6 +294,7 @@ export class Layer {
       `width: ${String(rect.width)}px`,
       `height: ${String(rect.height)}px`
     ].join('; ')
+    if (visible && !this.button.hidden) this.moveButton(rect)
   }
 
   /** Removes the layer and every listener. */
@@ -342,6 +366,64 @@ export class Layer {
       host.removeAttribute('popover')
     }
     return this.topLayer
+  }
+
+  /**
+   * Keeps the floating button off the player's own controls (ADR 0041). It moves once a farther
+   * free spot has been found for {@link SETTLE_MS}, and that spot stays while the player keeps
+   * its size, so the button does not jump back when the player fades its controls out; a new size
+   * starts again from the corner.
+   * @param rect - the video's box
+   */
+  private moveButton(rect: DOMRect): void {
+    const frame: Box = {
+      left: rect.left,
+      top: rect.top,
+      right: rect.right,
+      bottom: rect.bottom
+    }
+    const key = `${String(rect.width)}x${String(rect.height)}`
+    if (key !== this.spotFrame) {
+      this.spotFrame = key
+      this.spot = CORNER
+      this.nextSpot = null
+    }
+    const size = this.button.getBoundingClientRect().width || BUTTON_SIZE
+    const host = this.host
+    const player = playerOf(this.options.video)
+    const found = findSpot(
+      frame,
+      size,
+      pageObstacles(this.doc, frame, {
+        isOwn: (element) => element === host,
+        inPlayer: (control) => holds(player, control)
+      })
+    )
+    this.settle(found)
+    this.root.style.setProperty('--dw-fab-top', `${String(this.spot.top)}px`)
+    this.root.style.setProperty(
+      '--dw-fab-right',
+      `${String(this.spot.right)}px`
+    )
+  }
+
+  /**
+   * Takes a farther spot once it has been found for {@link SETTLE_MS} in a row.
+   * @param found - the spot found now
+   */
+  private settle(found: Spot): void {
+    if (!isFarther(found, this.spot)) {
+      this.nextSpot = null
+      return
+    }
+    const now = Date.now()
+    const seen = this.nextSpot
+    if (seen?.spot.top !== found.top || seen.spot.right !== found.right)
+      this.nextSpot = { spot: found, since: now }
+    else if (now - seen.since >= SETTLE_MS) {
+      this.spot = found
+      this.nextSpot = null
+    }
   }
 
   /** Shows the button again and, in fullscreen, hides it after a pause (ADR 0010). */

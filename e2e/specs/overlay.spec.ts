@@ -175,3 +175,42 @@ test('the extension reads and drives the tab through the frame API', async ({
       .getByRole('button', { name: 'Dubwave subtitles' })
   ).toHaveAttribute('aria-pressed', 'true')
 })
+
+test('the floating button moves off the player buttons in its corner', async ({
+  page,
+  background
+}) => {
+  expect(background).toBeDefined()
+  await page.goto(`${SITE}/corner.html`)
+  const fab = page.getByRole('button', { name: 'Dubwave subtitles' })
+  const apart = async (name: string) => {
+    const [own, other] = await Promise.all([
+      fab.boundingBox(),
+      page.getByRole('button', { name }).boundingBox()
+    ])
+    if (!own || !other) return false
+    return (
+      own.x >= other.x + other.width ||
+      other.x >= own.x + own.width ||
+      own.y >= other.y + other.height ||
+      other.y >= own.y + own.height
+    )
+  }
+  // The button moves once the dock has been under it for a moment (ADR 0041).
+  for (const name of ['Like', 'Watch later', 'Share'])
+    await expect.poll(() => apart(name), { message: name }).toBe(true)
+  await fab.click()
+  await expect(fab).toHaveAttribute('aria-pressed', 'true')
+
+  // Scrolled under the page header: its Sign in button covers the Dubwave button but is not the
+  // player's, so the button keeps its spot.
+  const before = await fab.boundingBox()
+  const scroll = Math.round((before?.y ?? 0) - 20)
+  await page.evaluate((y) => {
+    scrollTo(0, y)
+  }, scroll)
+  await page.waitForTimeout(1000)
+  const after = await fab.boundingBox()
+  expect(after?.x).toBe(before?.x)
+  expect((after?.y ?? 0) - (before?.y ?? 0)).toBe(-scroll)
+})

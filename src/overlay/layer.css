@@ -67,8 +67,10 @@
 
 .dw-fab {
   position: absolute;
-  top: 12px;
-  right: 12px;
+
+  /* Moved off the player's own buttons by the layer (ADR 0041). */
+  top: var(--dw-fab-top, 12px);
+  right: var(--dw-fab-right, 12px);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -126,16 +128,20 @@
   white-space: nowrap;
 }
 
-/* Model download card, next to the floating button (approved mockup, ADR 0027). */
+/* Model download card, under the floating button (approved mockup, ADR 0027). */
 .dw-dl {
   position: absolute;
-  top: calc(12px + var(--dw-size-target) + var(--dw-space-2));
-  right: 12px;
+  top: calc(
+    var(--dw-fab-top, 12px) + var(--dw-size-target) + var(--dw-space-2)
+  );
+  right: var(--dw-fab-right, 12px);
   display: grid;
   gap: var(--dw-space-2);
   width: max-content;
-  max-width: min(20rem, calc(100% - 24px));
-  max-height: calc(100% - var(--dw-size-target) - 32px);
+  max-width: min(20rem, calc(100% - var(--dw-fab-right, 12px) - 12px));
+  max-height: calc(
+    100% - var(--dw-fab-top, 12px) - var(--dw-size-target) - 20px
+  );
   overflow: auto;
   padding: var(--dw-space-4);
   border: 1px solid var(--dw-color-border);

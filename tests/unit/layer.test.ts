@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { createMark, IDLE_MS, Layer } from '@/overlay/layer'
+import { createMark, IDLE_MS, Layer, SETTLE_MS } from '@/overlay/layer'
 import { DEFAULT_SETTINGS, type Settings } from '@/shared/settings'
 
 import type { FakeTrackList } from './support/media'
@@ -293,6 +293,69 @@ describe('Layer', () => {
       fullscreen = null
       document.dispatchEvent(new Event('fullscreenchange'))
       expect(hostOf().hasAttribute('popover')).toBe(false)
+    })
+  })
+
+  describe('floating button spot', () => {
+    let controlShown = true
+
+    beforeEach(() => {
+      controlShown = true
+      const control = document.createElement('button')
+      control.getBoundingClientRect = () =>
+        DOMRect.fromRect({ x: 602, y: 28, width: 40, height: 40 })
+      document.body.append(control)
+      Object.defineProperty(document, 'elementsFromPoint', {
+        configurable: true,
+        value: (x: number, y: number) =>
+          controlShown && x >= 602 && x <= 642 && y >= 28 && y <= 68
+            ? [control]
+            : []
+      })
+    })
+
+    afterEach(() => {
+      Reflect.deleteProperty(document, 'elementsFromPoint')
+    })
+
+    const spot = (): [string, string] => {
+      const root = q('.dw-layer')
+      return [
+        root.style.getPropertyValue('--dw-fab-top'),
+        root.style.getPropertyValue('--dw-fab-right')
+      ]
+    }
+
+    it('moves below a player button that stays, and stays there while it fades out', () => {
+      vi.useFakeTimers()
+      const { video, layer } = create()
+      expect(spot()).toEqual(['12px', '12px'])
+      vi.advanceTimersByTime(SETTLE_MS)
+      layer.update()
+      expect(spot()).toEqual(['56px', '12px'])
+      controlShown = false
+      layer.update()
+      expect(spot()).toEqual(['56px', '12px'])
+      video.getBoundingClientRect = () =>
+        DOMRect.fromRect({ x: 10, y: 20, width: 800, height: 450 })
+      layer.update()
+      expect(spot()).toEqual(['12px', '12px'])
+    })
+
+    it('ignores a control that covers the corner only for a moment', () => {
+      vi.useFakeTimers()
+      const { layer } = create()
+      controlShown = false
+      vi.advanceTimersByTime(SETTLE_MS)
+      layer.update()
+      controlShown = true
+      layer.update()
+      expect(spot()).toEqual(['12px', '12px'])
+    })
+
+    it('does not look for a spot while the button is off', () => {
+      create({ ...DEFAULT_SETTINGS, floatingButton: false })
+      expect(spot()).toEqual(['', ''])
     })
   })
 
