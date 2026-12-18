@@ -1,6 +1,6 @@
 # Project memory (max 250 lines, prune every session)
 
-Updated: 2026-12-16 | Version: 0.0.0 (unreleased) | Phase: 5 paused for reliability fixes
+Updated: 2026-12-17 | Version: 0.0.0 (unreleased) | Phase: 5 (Vimeo and button PRs open)
 
 Live state for the next session. Keep it short and current; git keeps the history.
 Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.md`.
@@ -35,16 +35,16 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 - Reliability fixes and the Chromium model source (ADR 0039) merged 2026-12-16 (PR #18, owner's
   OK after my real-engine checks in Chromium 157 and Brave 155). Owner accepted ADRs 0035-0039 on
   2026-12-16. No Windows check was possible here.
-- `feat/vimeo-adapter` (local, NOT pushed, includes the session notes): Vimeo adapter, ADR 0040
-  `proposed`, make check and 44 e2e green. Real embed of `player.vimeo.com/video/76979871`
-  (production build, Bergamot): English track chosen over the German default, lines translated
-  ahead, player tracks untouched, `.vp-captions` hidden. Playback not checkable here (KNOWLEDGE).
+- PR #19 `feat/vimeo-adapter` (Vimeo adapter, ADR 0040 proposed) and PR #20
+  `fix/button-off-player-controls` (floating button moves off the player's own buttons, ADR 0041
+  proposed), both from `main`, pushed 2026-12-17 with the owner's OK. Owner tests both before
+  accepting the ADRs and merging. Real embed checks passed here (see PR #19); `vimeo.com` and
+  Firefox are left to the owner. The second to merge needs a rebase (ADR index).
 
 ## Next steps (max 20)
 
-1. Ask the owner to run the manual Vimeo checks (manual-release-check.md items 11-13: playback
-   and dub on `vimeo.com` and an embed, CC menu choice, floating button vs. the player's
-   top-right buttons), accept ADR 0040 and OK pushing `feat/vimeo-adapter` with its PR.
+1. Wait for the owner's tests of PRs #19 and #20; fix what they find, then (on their word) accept
+   ADRs 0040 and 0041, merge, rebase the other PR, delete the branches and update `main`.
 2. Then Coursera (Phase 5 order), from `main` once Vimeo is merged.
 3. `host-download.spec.ts` axe test is flaky under load (seen in PR #17 and on 2026-12-16).
 4. Then Udemy (Phase 5 order).
@@ -57,12 +57,14 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 
 ## Blockers and waiting on owner (max 10)
 
-- Owner's manual Vimeo check, ADR 0040 and the OK to push `feat/vimeo-adapter`.
+- Owner's tests of PRs #19 and #20 and their word on ADRs 0040 and 0041.
 
 ## Open questions (max 10)
 
-- On the Vimeo embed the floating button sits over the player's top-right buttons: owner to say
-  whether it needs moving for that player.
+- Subtitles already in the target language (for example Spanish chosen in Vimeo's CC menu over
+  English audio) show but are not spoken (ADR 0032, unit test "does not speak when the subtitles
+  are already in the target language"). Asked the owner on 2026-12-17 whether the voice should read
+  them; no answer yet. Changing it needs an ADR superseding that part of 0032.
 
 ## Environment status (max 15)
 
@@ -74,10 +76,6 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
   settings or store accounts yet. Dependabot is active and opens update PRs.
 
 ## Session log (max 40)
-
-- 2026-12-09 Owner merged #6-#9, but #7-#9 landed in their stacked bases, not `main`. Rebuilt them
-  on `main` as `feat/phase3-finish` (same tree that passed CI); owner OK'd pushing it and opening
-  its PR. Owner ended the session with a shutdown. Next: "Next steps" 1.
 
 - 2026-12-10 Owner merged PR #10 (Phase 3 to `main`); deleted the merged and stacked branches.
   Phase 4 per PLAN order: system speech engine on `feat/speech-engine` (ADR 0031 proposed). Owner
@@ -118,6 +116,11 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
   Owner accepted ADRs 0035-0039. Phase 5 step 2, Vimeo: spike (player tracks, mode resets,
   detached track parsing in Chromium and Firefox, bot check on `vimeo.com`), ADR 0040, adapter,
   fixture and docs on `feat/vimeo-adapter`; real embed checked headless.
+
+- 2026-12-17 Owner asked me to run the Vimeo checks myself and to move the floating button off
+  the players' buttons (seen on YouTube). Real embed checks over CDP passed (items 11, 12, pause,
+  seek, off); `vimeo.com` blocked by Cloudflare. Button fix with hit-testing (ADR 0041) on its
+  own branch. Owner asked for both PRs and tests them before accepting: #19 and #20 opened.
 
 ## ADR index
 
