@@ -43,3 +43,4 @@ One decision per file. Never edit an accepted ADR to change its decision: write 
 | [0037](0037-brave-uses-own-translator.md)              | Brave translates with Dubwave's own engine, not the browser Translator API         | proposed           |
 | [0038](0038-download-liveness-and-fallback.md)         | Downloads show they are alive, stop when stalled, and fall back to Dubwave's model | proposed           |
 | [0039](0039-chromium-model-source.md)                  | Chromium builds download Bergamot models from Mozilla's bucket                     | proposed           |
+| [0041](0041-floating-button-avoids-player-controls.md) | The floating button keeps clear of the player's own buttons                        | proposed           |

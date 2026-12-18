@@ -13,7 +13,8 @@ translation at once. Videos watched in a private window are not kept.
 ## Turning it on
 
 - **Button on the video.** A round Dubwave button appears in the top right corner of each
-  video. Click it to turn subtitles on or off. In fullscreen it hides after a few seconds
+  video. When the player has its own buttons there, it moves just below them (or beside them),
+  so it never covers them. Click it to turn subtitles on or off. In fullscreen it hides after a few seconds
   without moving the mouse. This also works when a player puts the video itself in
   fullscreen (for example with the browser's own video controls).
 - **Popup.** Click the Dubwave icon in the toolbar and use the switch at the top.
