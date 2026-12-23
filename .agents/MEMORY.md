@@ -1,6 +1,6 @@
 # Project memory (max 250 lines, prune every session)
 
-Updated: 2026-12-17 | Version: 0.0.0 (unreleased) | Phase: 5 (Vimeo and button PRs open)
+Updated: 2026-12-22 | Version: 0.0.0 (unreleased) | Phase: 5 (Vimeo merged, Coursera next)
 
 Live state for the next session. Keep it short and current; git keeps the history.
 Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.md`.
@@ -30,22 +30,22 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 
 ## In progress (max 10)
 
-- Phases 3 and 4 merged; YouTube (Phase 5 step 1) merged 2026-12-15 (PR #17). Owner's Firefox
-  Cancel check of the host download still open.
+- Phases 3 and 4 merged; YouTube (Phase 5 step 1) merged 2026-12-15 (PR #17).
 - Reliability fixes and the Chromium model source (ADR 0039) merged 2026-12-16 (PR #18, owner's
   OK after my real-engine checks in Chromium 157 and Brave 155). Owner accepted ADRs 0035-0039 on
   2026-12-16. No Windows check was possible here.
-- PR #19 `feat/vimeo-adapter` (Vimeo adapter, ADR 0040 proposed) and PR #20
-  `fix/button-off-player-controls` (floating button moves off the player's own buttons, ADR 0041
-  proposed), both from `main`, pushed 2026-12-17 with the owner's OK. Owner tests both before
-  accepting the ADRs and merging. Real embed checks passed here (see PR #19); `vimeo.com` and
-  Firefox are left to the owner. The second to merge needs a rebase (ADR index).
+- Vimeo (Phase 5 step 2, PR #19, ADR 0040) and the floating button off the player's buttons
+  (PR #20, ADR 0041) merged 2026-12-22 on the owner's word after my real-player checks in
+  Chromium (`vimeo.com` and an embed). Vimeo playback in Firefox is not checked: Cloudflare
+  blocks the automated Firefox on `player.vimeo.com`; the owner's next Firefox run covers it.
+- Dependabot PRs #21-#23 open with green CI, waiting on the owner.
 
 ## Next steps (max 20)
 
-1. Wait for the owner's tests of PRs #19 and #20; fix what they find, then (on their word) accept
-   ADRs 0040 and 0041, merge, rebase the other PR, delete the branches and update `main`.
-2. Then Coursera (Phase 5 order), from `main` once Vimeo is merged.
+1. Coursera (Phase 5 order): branch `feat/coursera-adapter` from `main`, spike first
+   (`add-site-adapter.md`).
+2. Owner's Firefox run on Vimeo (items 11-13 of `manual-release-check.md`) and the Firefox Cancel
+   check of the host download.
 3. `host-download.spec.ts` axe test is flaky under load (seen in PR #17 and on 2026-12-16).
 4. Then Udemy (Phase 5 order).
 5. GitHub settings, each with the owner's OK: Pages source "GitHub Actions" (docs.yml), protect
@@ -57,7 +57,7 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 
 ## Blockers and waiting on owner (max 10)
 
-- Owner's tests of PRs #19 and #20 and their word on ADRs 0040 and 0041.
+- Owner's word on Dependabot PRs #21-#23 and on the open question below.
 
 ## Open questions (max 10)
 
@@ -76,12 +76,6 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
   settings or store accounts yet. Dependabot is active and opens update PRs.
 
 ## Session log (max 40)
-
-- 2026-12-10 Owner merged PR #10 (Phase 3 to `main`); deleted the merged and stacked branches.
-  Phase 4 per PLAN order: system speech engine on `feat/speech-engine` (ADR 0031 proposed). Owner
-  installed Speech Dispatcher; audible spike (owner's OK) found Firefox marks its voices not
-  local (fixed) and Chromium needs a switch on Linux. make check green. Owner ended the session with a shutdown before
-  answering on ADR 0031 and the push. Next: "Next steps" 1.
 
 - 2026-12-12 Owner accepted ADR 0031 and OK'd PR #13; merged #11, #12 (rebased by Dependabot after
   a lockfile conflict, on the owner's OK) and #13. Voice picker on `feat/voice-picker` (owner
@@ -121,6 +115,12 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
   the players' buttons (seen on YouTube). Real embed checks over CDP passed (items 11, 12, pause,
   seek, off); `vimeo.com` blocked by Cloudflare. Button fix with hit-testing (ADR 0041) on its
   own branch. Owner asked for both PRs and tests them before accepting: #19 and #20 opened.
+
+- 2026-12-22 Owner asked me to prepare their pending checks, then to run them myself and merge if
+  they pass (button confirmed by the owner). Combined build of both PRs; Chromium and Firefox
+  profiles prepared. The "error" the owner saw: Vimeo now refuses the embed of 76979871 in any
+  Chromium (not Dubwave); checked the embed with 313204479 instead. All Vimeo items passed in
+  Chromium; Firefox blocked by Cloudflare. Accepted ADRs 0040 and 0041, merged #19 and #20.
 
 ## ADR index
 
