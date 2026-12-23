@@ -1,7 +1,7 @@
 ---
 id: 0041
 title: The floating button keeps clear of the player's own buttons
-status: proposed
+status: accepted
 date: 2026-12-17
 ---
 
