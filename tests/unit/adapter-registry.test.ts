@@ -1,7 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { createSource, SITE_ADAPTERS } from '@/adapters/registry'
-import type { SiteAdapter, SubtitleSource } from '@/adapters/source'
+import {
+  NO_CONTEXT,
+  type SiteAdapter,
+  type SubtitleSource
+} from '@/adapters/source'
 import { TextTrackSource } from '@/adapters/text-track-source'
 
 import { FakeTrack, makeVideo } from './support/media'
@@ -39,8 +43,12 @@ describe('createSource', () => {
     const secondCreate = vi.spyOn(second, 'create')
     const onUpdate = vi.fn()
     expect(createSource(video, onUpdate, [first, second])).toBe(siteSource)
-    expect(firstCreate).toHaveBeenCalledWith(video, onUpdate)
+    expect(firstCreate).toHaveBeenCalledWith(video, onUpdate, NO_CONTEXT)
     expect(secondCreate).not.toHaveBeenCalled()
+    const context = { target: () => 'es' }
+    createSource(video, onUpdate, [first], context)
+    expect(firstCreate).toHaveBeenLastCalledWith(video, onUpdate, context)
+    expect(NO_CONTEXT.target()).toBeNull()
   })
 
   it('uses the generic adapter when the frame address cannot be read', () => {
@@ -52,6 +60,10 @@ describe('createSource', () => {
     } as unknown as Document)
     expect(createSource(video, vi.fn(), [site])).toBeInstanceOf(TextTrackSource)
     expect(matches).not.toHaveBeenCalled()
+  })
+
+  it('registers YouTube, then Vimeo', () => {
+    expect(SITE_ADAPTERS.map((item) => item.id)).toEqual(['youtube', 'vimeo'])
   })
 
   it('asks the registered site adapters by default', () => {

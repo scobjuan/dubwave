@@ -38,6 +38,15 @@ export interface SubtitleSource {
   upcoming(from: number, to: number): Cue[]
 }
 
+/** What a site adapter may ask the page's Dubwave about while it chooses a track. */
+export interface SourceContext {
+  /** The language Dubwave translates into now, or null when none is set. */
+  target: () => string | null
+}
+
+/** A context with no target language, for sources built without one. */
+export const NO_CONTEXT: SourceContext = { target: () => null }
+
 /** A site adapter: which videos it serves and how to read their subtitles. */
 export interface SiteAdapter {
   /** Short id, for tests and logs. */
@@ -52,6 +61,11 @@ export interface SiteAdapter {
    * Builds the source of one video.
    * @param video - video element
    * @param onUpdate - receives the updates
+   * @param context - the page's Dubwave state the adapter may use (ADR 0040)
    */
-  create(video: HTMLVideoElement, onUpdate: UpdateFn): SubtitleSource
+  create(
+    video: HTMLVideoElement,
+    onUpdate: UpdateFn,
+    context: SourceContext
+  ): SubtitleSource
 }

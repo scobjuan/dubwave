@@ -1,7 +1,7 @@
 ---
 id: 0036
 title: Time limits and recovery for stuck translators and voices
-status: proposed
+status: accepted
 date: 2026-12-15
 ---
 

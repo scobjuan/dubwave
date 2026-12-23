@@ -1,7 +1,7 @@
 ---
 id: 0038
 title: Downloads show they are alive, stop when stalled, and fall back to Dubwave's model
-status: proposed
+status: accepted
 date: 2026-12-15
 ---
 

@@ -1,5 +1,6 @@
-import { type Cue, joinActiveCues, sampleLines } from '@/shared/cue'
+import { type Cue, joinActiveCues } from '@/shared/cue'
 
+import { cuesAt, cuesBetween, sampleCues } from '../cue-timeline'
 import type { SiteAdapter, SubtitleSource, UpdateFn } from '../source'
 import { parseJson3 } from './json3'
 import { isYoutubeUrl } from './pages'
@@ -102,11 +103,7 @@ export class YoutubeSource implements SubtitleSource {
    * @returns the first lines of the track, for language detection
    */
   sample(limit: number): string[] {
-    const cues = this.track?.cues ?? []
-    return sampleLines(
-      cues.slice(0, limit * 2).map((cue) => cue.text),
-      limit
-    )
+    return sampleCues(this.track?.cues ?? [], limit)
   }
 
   /**
@@ -115,12 +112,7 @@ export class YoutubeSource implements SubtitleSource {
    * @returns the cues overlapping the window, ordered by start
    */
   upcoming(from: number, to: number): Cue[] {
-    const cues: Cue[] = []
-    for (const cue of this.track?.cues ?? []) {
-      if (cue.start >= to) break
-      if (cue.end > from) cues.push(cue)
-    }
-    return cues
+    return cuesBetween(this.track?.cues ?? [], from, to)
   }
 
   private send(kind: ExtensionMessage['kind']): void {
@@ -163,10 +155,7 @@ export class YoutubeSource implements SubtitleSource {
   /** Reports the active cues; on a time change only when they changed. */
   private emit(force: boolean): void {
     const track = this.track
-    const now = this.video.currentTime
-    const cues = (track?.cues ?? []).filter(
-      (cue) => cue.start <= now && now < cue.end
-    )
+    const cues = cuesAt(track?.cues ?? [], this.video.currentTime)
     const key = cues.map((cue) => cue.id).join('|')
     if (!force && key === this.activeKey) return
     this.activeKey = key

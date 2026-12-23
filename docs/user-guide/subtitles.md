@@ -80,8 +80,10 @@ translation below), the text size, color, background opacity and position (botto
 and hide the button on videos. Screen reader users can have each line announced.
 
 Supported now: HTML5 videos with subtitle tracks, including players inside shadow DOM and
-embedded frames, and YouTube (in the language spoken in the video: captions written by people first, else
-automatic captions).
+embedded frames, YouTube (in the language spoken in the video: captions written by people first, else
+automatic captions) and Vimeo (the captions chosen in the player, else a track Dubwave can
+translate).
 On YouTube, Dubwave turns the player's captions on by itself and hides YouTube's own captions
-while it is on. Other site-specific players (Vimeo, Coursera, Udemy and others) arrive with
-their adapters.
+while it is on; on Vimeo it hides the player's captions while it is on. A Vimeo video embedded
+in another site also needs `player.vimeo.com` allowed. Other site-specific players (Coursera,
+Udemy and others) arrive with their adapters.

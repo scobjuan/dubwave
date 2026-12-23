@@ -38,8 +38,9 @@ One decision per file. Never edit an accepted ADR to change its decision: write 
 | [0032](0032-dub-scheduler.md)                          | Dub scheduler timing, late lines, calibration and mode                             | accepted           |
 | [0033](0033-site-adapters-and-youtube.md)              | Site adapter registry and YouTube subtitles from the player's requests             | accepted           |
 | [0034](0034-translator-download-window.md)             | Browser translator models download from a Dubwave window                           | accepted           |
-| [0035](0035-dub-never-drops-lines.md)                  | The dub never drops a late line; it joins and speeds up to catch up                | proposed           |
-| [0036](0036-stuck-engine-recovery.md)                  | Time limits and recovery for stuck translators and voices                          | proposed           |
-| [0037](0037-brave-uses-own-translator.md)              | Brave translates with Dubwave's own engine, not the browser Translator API         | proposed           |
-| [0038](0038-download-liveness-and-fallback.md)         | Downloads show they are alive, stop when stalled, and fall back to Dubwave's model | proposed           |
-| [0039](0039-chromium-model-source.md)                  | Chromium builds download Bergamot models from Mozilla's bucket                     | proposed           |
+| [0035](0035-dub-never-drops-lines.md)                  | The dub never drops a late line; it joins and speeds up to catch up                | accepted           |
+| [0036](0036-stuck-engine-recovery.md)                  | Time limits and recovery for stuck translators and voices                          | accepted           |
+| [0037](0037-brave-uses-own-translator.md)              | Brave translates with Dubwave's own engine, not the browser Translator API         | accepted           |
+| [0038](0038-download-liveness-and-fallback.md)         | Downloads show they are alive, stop when stalled, and fall back to Dubwave's model | accepted           |
+| [0039](0039-chromium-model-source.md)                  | Chromium builds download Bergamot models from Mozilla's bucket                     | accepted           |
+| [0040](0040-vimeo-adapter.md)                          | Vimeo subtitles from the player's track list, read through a detached track        | accepted           |
