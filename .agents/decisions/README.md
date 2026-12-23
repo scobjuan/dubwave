@@ -43,4 +43,4 @@ One decision per file. Never edit an accepted ADR to change its decision: write 
 | [0037](0037-brave-uses-own-translator.md)              | Brave translates with Dubwave's own engine, not the browser Translator API         | accepted           |
 | [0038](0038-download-liveness-and-fallback.md)         | Downloads show they are alive, stop when stalled, and fall back to Dubwave's model | accepted           |
 | [0039](0039-chromium-model-source.md)                  | Chromium builds download Bergamot models from Mozilla's bucket                     | accepted           |
-| [0040](0040-vimeo-adapter.md)                          | Vimeo subtitles from the player's track list, read through a detached track        | proposed           |
+| [0040](0040-vimeo-adapter.md)                          | Vimeo subtitles from the player's track list, read through a detached track        | accepted           |

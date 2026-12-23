@@ -1,7 +1,7 @@
 ---
 id: 0040
 title: Vimeo subtitles from the player's track list, read through a detached track
-status: proposed
+status: accepted
 date: 2026-12-16
 ---
 
