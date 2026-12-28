@@ -1,7 +1,7 @@
 ---
 id: 0043
 title: Coursera works through the generic text track adapter, which now picks a track to translate
-status: proposed
+status: accepted
 date: 2026-12-27
 ---
 
@@ -34,11 +34,12 @@ track (German), and it kept reading the old track when a page swapped the tracks
 ## Alternatives considered
 
 - A Coursera adapter with a detached track, as on Vimeo: only needed if the player resets the
-  track modes, which the owner's manual run has to show.
+  track modes, and it does not (owner's manual run).
 - Matching on generated class names: they change with every release of the site.
 
 ## Consequences
 
 - Every site with several plain text tracks gets the better choice, not only Coursera.
-- Not yet checked on the real site: whether the player resets the modes Dubwave sets. If it
-  does, Coursera needs its own adapter and a new ADR.
+- The owner checked real lectures in Chromium on 2026-12-27: the player keeps the modes Dubwave
+  sets. Firefox is not checked yet. If the player starts resetting them, Coursera needs its own
+  adapter and a new ADR.

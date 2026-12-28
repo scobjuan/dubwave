@@ -1,6 +1,6 @@
 # Project memory (max 250 lines, prune every session)
 
-Updated: 2026-12-27 | Version: 0.0.0 (unreleased) | Phase: 5 (Coursera awaiting the owner's check)
+Updated: 2026-12-27 | Version: 0.0.0 (unreleased) | Phase: 5 (Coursera in review, Udemy next)
 
 Live state for the next session. Keep it short and current; git keeps the history.
 Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.md`.
@@ -38,31 +38,27 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
   (PR #20, ADR 0041) merged 2026-12-22 on the owner's word after my real-player checks in
   Chromium (`vimeo.com` and an embed). Vimeo playback in Firefox is not checked: Cloudflare
   blocks the automated Firefox on `player.vimeo.com`; the owner's next Firefox run covers it.
-- Local, not pushed: `feat/dub-target-subtitles` (ADR 0042) and, on top, `feat/coursera` (ADR 0043).
-- Dependabot PRs #23-#26 open, waiting on the owner.
+- PRs open: `feat/dub-target-subtitles` (ADR 0042) and, on top, `feat/coursera` (ADR 0043). Owner
+  tested both in Chromium on Coursera, YouTube and Vimeo on 2026-12-27 (`~/.cache/dubwave-test`).
 
 ## Next steps (max 20)
 
-1. Owner tests both branches with `~/.cache/dubwave-test/abrir.sh` (Chromium profile with the
-   `feat/coursera` build, Spanish target and model ready); push only after their word. Coursera
-   (items of `manual-release-check.md`). If it holds: mark Coursera supported in
-   `docs/reference/supported-sites.md` and `docs/user-guide/subtitles.md`, then PRs in order (0042
-   first; rebase `feat/coursera` on `main` after its merge). If the player resets the modes: a
-   Coursera adapter with a detached track, new ADR.
-2. Owner's Firefox run on Vimeo (items 11-13 of `manual-release-check.md`) and the Firefox Cancel
+1. Merge the PR of `feat/dub-target-subtitles`, then retarget the PR of `feat/coursera` to `main`,
+   rebase it and merge it, each with the owner's OK. Then Udemy (Phase 5 order): spike first; check
+   `robots.txt` before opening anything, the owner may have to report the player structure.
+2. Owner's Firefox run on Coursera and Vimeo (items 11-13 of `manual-release-check.md`) and the Firefox Cancel
    check of the host download.
 3. `host-download.spec.ts` axe test is flaky under load (seen in PR #17 and on 2026-12-16).
-4. Then Udemy (Phase 5 order).
-5. GitHub settings, each with the owner's OK: Pages source "GitHub Actions" (docs.yml), protect
+4. GitHub settings, each with the owner's OK: Pages source "GitHub Actions" (docs.yml), protect
    `main` (squash only, required CI), topics.
-6. Phase 7: re-enable the Release workflow (`gh workflow enable release.yml`); the owner disabled
+5. Phase 7: re-enable the Release workflow (`gh workflow enable release.yml`); the owner disabled
    it on 2026-12-04 so no 0.1.0 release PR opens early. `RELEASE_PLEASE_TOKEN` is already set
    (owner's fine-grained token, check its expiry). Onboarding offers "Allow on all sites" (ADR 0021).
-7. Spike still open: Firefox e2e with Playwright.
+6. Spike still open: Firefox e2e with Playwright.
 
 ## Blockers and waiting on owner (max 10)
 
-- Owner's word on ADRs 0042 and 0043, on pushing their branches, and the Coursera check.
+- Owner's OK to merge the two open PRs.
 
 ## Open questions (max 10)
 

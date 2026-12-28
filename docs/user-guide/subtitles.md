@@ -89,5 +89,5 @@ automatic captions) and Vimeo (the captions chosen in the player, else a track D
 translate).
 On YouTube, Dubwave turns the player's captions on by itself and hides YouTube's own captions
 while it is on; on Vimeo it hides the player's captions while it is on. A Vimeo video embedded
-in another site also needs `player.vimeo.com` allowed. Other site-specific players (Coursera,
-Udemy and others) arrive with their adapters.
+in another site also needs `player.vimeo.com` allowed. Coursera works through its own subtitle
+tracks. Other site-specific players (Udemy and others) arrive with their adapters.
