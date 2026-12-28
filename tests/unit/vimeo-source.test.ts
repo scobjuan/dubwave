@@ -210,6 +210,24 @@ describe('VimeoSource', () => {
     source.stop()
   })
 
+  it('knows when the viewer turned the loaded track on', () => {
+    const { video, list, source, updates, loader } = setup('es')
+    const spanish = addTrack(video, 'es')
+    source.start()
+    loader.calls[0]?.done([line('Hola', 0)])
+    expect(source.picked).toBe(false)
+    const count = updates.length
+    spanish.mode = 'hidden'
+    list.dispatchEvent(new Event('change'))
+    expect(source.picked).toBe(true)
+    expect(updates).toHaveLength(count + 1)
+    spanish.mode = 'disabled'
+    list.dispatchEvent(new Event('change'))
+    expect(source.picked).toBe(false)
+    expect(loader.calls).toHaveLength(1)
+    source.stop()
+  })
+
   it('tries the next track when a file does not load, and ignores late answers', () => {
     const { video, source, updates, loader } = setup('es')
     addTrack(video, 'en', { isDefault: true })

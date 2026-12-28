@@ -18,6 +18,8 @@ export interface CaptionsMessage {
   kind: 'captions'
   videoId: string
   lang: string
+  /** Language spoken in the video, null when the player does not say. */
+  spoken: string | null
   body: string
 }
 
@@ -77,11 +79,13 @@ export function parsePageMessage(data: unknown): PageMessage | null {
     return { tag: PAGE_TAG, kind: 'video', videoId: data.videoId }
   }
   if (data.kind !== 'captions') return null
-  if (!hasKeys(data, ['tag', 'kind', 'videoId', 'lang', 'body'])) return null
-  const { videoId, lang, body } = data
+  if (!hasKeys(data, ['tag', 'kind', 'videoId', 'lang', 'spoken', 'body']))
+    return null
+  const { videoId, lang, spoken, body } = data
   if (!isVideoId(videoId) || !isLanguageTag(lang)) return null
+  if (spoken !== null && !isLanguageTag(spoken)) return null
   if (typeof body !== 'string' || body.length > MAX_BODY) return null
-  return { tag: PAGE_TAG, kind: 'captions', videoId, lang, body }
+  return { tag: PAGE_TAG, kind: 'captions', videoId, lang, spoken, body }
 }
 
 /**

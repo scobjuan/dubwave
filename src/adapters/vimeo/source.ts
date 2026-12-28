@@ -118,6 +118,8 @@ export class VimeoSource implements SubtitleSource {
   private style: HTMLStyleElement | null = null
   private observer: MutationObserver | null = null
   private activeKey = ''
+  /** The file the viewer turned on in the player, if any. */
+  private pickedSrc: string | null = null
   private running = false
   private readonly onTime = (): void => {
     this.emit(false)
@@ -142,6 +144,11 @@ export class VimeoSource implements SubtitleSource {
   /** True when the player lists at least one caption file. */
   get available(): boolean {
     return this.playerTracks().length > 0
+  }
+
+  /** True when the loaded file is the one the viewer turned on in the CC menu. */
+  get picked(): boolean {
+    return this.pickedSrc !== null && this.pickedSrc === this.loaded?.src
   }
 
   /** Starts following the player's tracks and time, and hides its caption layer. */
@@ -215,6 +222,8 @@ export class VimeoSource implements SubtitleSource {
   private choose(): void {
     if (!this.running) return
     const tracks = this.playerTracks()
+    const wasPicked = this.picked
+    this.pickedSrc = tracks.find((track) => track.chosen)?.src ?? null
     // The player moved to another video: the old lines must go at once.
     if (
       this.loaded &&
@@ -229,7 +238,11 @@ export class VimeoSource implements SubtitleSource {
       this.pending = null
       return
     }
-    if (best.src === this.loaded?.src || best.src === this.pending?.src) return
+    if (best.src === this.loaded?.src || best.src === this.pending?.src) {
+      // The same file, now turned on or off by the viewer.
+      if (this.picked !== wasPicked) this.emit(true)
+      return
+    }
     this.load(order)
   }
 

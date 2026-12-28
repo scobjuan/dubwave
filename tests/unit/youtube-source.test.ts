@@ -45,8 +45,20 @@ function setup() {
     time = seconds
     video.dispatchEvent(new Event(type))
   }
-  const captions = (videoId = 'abc', lang = 'en', payload = body) => {
-    send({ tag: PAGE_TAG, kind: 'captions', videoId, lang, body: payload })
+  const captions = (
+    videoId = 'abc',
+    lang = 'en',
+    payload = body,
+    spoken: string | null = null
+  ) => {
+    send({
+      tag: PAGE_TAG,
+      kind: 'captions',
+      videoId,
+      lang,
+      spoken,
+      body: payload
+    })
   }
   const videoChange = (videoId: string | null) => {
     send({ tag: PAGE_TAG, kind: 'video', videoId })
@@ -185,6 +197,24 @@ describe('YoutubeSource', () => {
     expect(updates).toHaveLength(count)
   })
 
+  it('knows captions picked over the spoken language, once the player says it', () => {
+    const { source, updates, captions } = setup()
+    source.start()
+    expect(source.picked).toBe(false)
+    captions('abc', 'es-419')
+    expect(source.picked).toBe(false)
+    const count = updates.length
+    captions('abc', 'es-419', body, 'en')
+    expect(source.picked).toBe(true)
+    expect(updates).toHaveLength(count + 1)
+    // Sent again without the language: what is known stays.
+    captions('abc', 'es-419')
+    expect(source.picked).toBe(true)
+    captions('abc', 'es-419', body, 'es')
+    expect(source.picked).toBe(false)
+    source.stop()
+  })
+
   it('ignores forged, foreign and broken messages', () => {
     const { source, updates, send, captions } = setup()
     source.start()
@@ -194,6 +224,7 @@ describe('YoutubeSource', () => {
       kind: 'captions',
       videoId: 'abc',
       lang: 'en',
+      spoken: 'en',
       body
     }
     send(good, { source: null })

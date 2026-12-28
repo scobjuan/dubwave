@@ -83,6 +83,21 @@ describe('TextTrackSource', () => {
     source.stop()
   })
 
+  it('knows when the current track is one the viewer had showing', () => {
+    const english = new FakeTrack('subtitles', 'en')
+    const spanish = new FakeTrack('subtitles', 'es')
+    const { video, list } = makeVideo(document, [english, spanish])
+    const source = new TextTrackSource(video, vi.fn())
+    expect(source.picked).toBe(false)
+    source.start()
+    expect(source.picked).toBe(false)
+    spanish.mode = 'showing'
+    list.dispatchEvent(new Event('change'))
+    expect(source.picked).toBe(true)
+    source.stop()
+    expect(source.picked).toBe(false)
+  })
+
   it('picks up tracks added by the page later', () => {
     const { video, list } = makeVideo(document, [])
     const onUpdate = vi.fn()

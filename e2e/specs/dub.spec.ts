@@ -256,3 +256,26 @@ test('the video asks for a click when the browser refuses to speak', async ({
   // The subtitles keep working.
   await expect(page.locator('.dw-subs__line')).toHaveText(/^\[es\] /)
 })
+
+test('subtitles the viewer picks in the target language are read as they are', async ({
+  page,
+  background
+}) => {
+  await page.goto(`${SITE}/vimeo/player.html`)
+  await page.waitForFunction(
+    () => (document.querySelector('video')?.readyState ?? 0) >= 3
+  )
+  await fakeVoices(background)
+  await page.getByRole('button', { name: 'Español' }).click()
+  await page.getByRole('button', { name: 'Dubwave subtitles' }).click()
+  await video(page, 'play')
+  await expect
+    .poll(
+      async () => ((await isolated(background, '__spoken')) as Spoken[]).length
+    )
+    .toBeGreaterThanOrEqual(1)
+  const [first] = (await isolated(background, '__spoken')) as Spoken[]
+  expect(first).toMatchObject({ lang: 'es' })
+  expect(first?.text).toMatch(/^Uno/)
+  await expect(page.locator('.dw-subs__line')).not.toHaveText(/^\[es\]/)
+})

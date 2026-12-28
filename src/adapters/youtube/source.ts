@@ -1,4 +1,5 @@
 import { type Cue, joinActiveCues } from '@/shared/cue'
+import { primaryLanguage } from '@/shared/languages'
 
 import { cuesAt, cuesBetween, sampleCues } from '../cue-timeline'
 import type { SiteAdapter, SubtitleSource, UpdateFn } from '../source'
@@ -22,6 +23,7 @@ interface Track {
   id: object
   videoId: string
   lang: string
+  spoken: string | null
   body: string
   cues: Cue[]
 }
@@ -71,6 +73,13 @@ export class YoutubeSource implements SubtitleSource {
   /** True once captions of the current video arrived. */
   get available(): boolean {
     return (this.track?.cues.length ?? 0) > 0
+  }
+
+  /** True when the captions are not in the language the player says is spoken. */
+  get picked(): boolean {
+    const track = this.track
+    if (!track?.spoken) return false
+    return primaryLanguage(track.lang) !== primaryLanguage(track.spoken)
   }
 
   /** Starts listening, hides YouTube's captions and asks for the player's captions. */
@@ -137,8 +146,14 @@ export class YoutubeSource implements SubtitleSource {
       current?.videoId === message.videoId &&
       current.lang === message.lang &&
       current.body === message.body
-    )
+    ) {
+      // The player may only know the spoken language once its track list is loaded.
+      if (message.spoken !== null && current.spoken !== message.spoken) {
+        current.spoken = message.spoken
+        this.emit(true)
+      }
       return
+    }
     const cues = parseJson3(message.body, message.lang)
     if (!cues) return
     this.videoId = message.videoId
@@ -146,6 +161,7 @@ export class YoutubeSource implements SubtitleSource {
       id: {},
       videoId: message.videoId,
       lang: message.lang,
+      spoken: message.spoken,
       body: message.body,
       cues
     }

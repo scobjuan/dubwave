@@ -83,6 +83,7 @@ class VideoSession {
   private silentLanguage: string | null = null
   private reading = false
   private track: object | null = null
+  private picked = false
   private cues: Cue[] = []
   private readonly onTime = (): void => {
     this.plan()
@@ -176,6 +177,10 @@ class VideoSession {
         }
         if (track)
           this.language.update(lang, (limit) => this.source.sample(limit))
+        if (this.source.picked !== this.picked) {
+          this.picked = this.source.picked
+          this.updateDub()
+        }
         this.render()
         this.plan()
       },
@@ -258,19 +263,29 @@ class VideoSession {
     const pair = this.pair()
     this.lookahead.setPair(pair)
     void this.offer.update(this.reading ? pair : null)
-    this.updateDub(pair)
+    this.updateDub()
     this.render()
     this.plan()
   }
 
   /**
-   * Follows the mode and the voice: the dub speaks while Dubwave is on, the mode includes the
-   * voice and the target language has a voice.
+   * The viewer picked subtitles that are already in the target language over other audio: there
+   * is nothing to translate, and the voice reads them as they are (ADR 0042).
    */
-  private updateDub(pair: LanguagePair | null): void {
-    const target = pair?.target ?? null
+  private readsOriginal(): boolean {
+    const source = this.language.language
+    return this.picked && source !== null && source === this.target()
+  }
+
+  /**
+   * Follows the mode and the voice: the dub speaks while Dubwave is on, the mode includes the
+   * voice, there are lines in the target language and that language has a voice.
+   */
+  private updateDub(): void {
+    const target = this.target()
     const speaks =
       this.reading &&
+      (this.pair() !== null || this.readsOriginal()) &&
       this.settings.mode !== 'subtitles' &&
       isTargetLanguage(target) &&
       target !== this.silentLanguage
@@ -282,14 +297,16 @@ class VideoSession {
   }
 
   /**
-   * Translated lines of the window, for the dub. Lines still being translated are left out, and
-   * so are lines with nothing to say aloud (music notes, sound descriptions, emojis).
+   * Lines of the window in the target language, for the dub. Lines still being translated are
+   * left out, and so are lines with nothing to say aloud (music notes, sound descriptions,
+   * emojis).
    */
   private dubLines(from: number, to: number): DubLine[] {
     if (!this.dubVoice) return []
+    const original = this.readsOriginal()
     return this.source.upcoming(from, to).flatMap((cue) => {
-      const translated = this.lookahead.get(cue.text)
-      const text = translated === undefined ? '' : speakableText(translated)
+      const line = original ? cue.text : this.lookahead.get(cue.text)
+      const text = line === undefined ? '' : speakableText(line)
       return text
         ? [{ key: lineKey(cue), start: cue.start, end: cue.end, text }]
         : []
@@ -303,7 +320,7 @@ class VideoSession {
     const language = this.dubVoice.lang
     this.silentLanguage = language
     this.notices.noVoice(language)
-    this.updateDub(this.pair())
+    this.updateDub()
     this.render()
   }
 
