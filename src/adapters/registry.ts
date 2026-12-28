@@ -44,5 +44,5 @@ export function createSource(
     : undefined
   return adapter
     ? adapter.create(video, onUpdate, context)
-    : new TextTrackSource(video, onUpdate)
+    : new TextTrackSource(video, onUpdate, context)
 }

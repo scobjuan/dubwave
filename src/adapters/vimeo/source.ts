@@ -1,5 +1,4 @@
 import { type Cue, joinActiveCues } from '@/shared/cue'
-import { isTargetLanguage, primaryLanguage } from '@/shared/languages'
 
 import { cuesAt, cuesBetween, sampleCues } from '../cue-timeline'
 import type {
@@ -9,6 +8,7 @@ import type {
   UpdateFn
 } from '../source'
 import { toCue } from '../text-track-source'
+import { type TrackChoice, trackOrder } from '../track-order'
 import { isVimeoUrl } from './pages'
 
 /** Hides the Vimeo player's own caption layer while Dubwave reads the captions (ADR 0008). */
@@ -19,41 +19,6 @@ export const PLAYER_SELECTOR = '.vp-video-wrapper'
 
 const SUBTITLE_KINDS = new Set(['subtitles', 'captions'])
 const TIME_EVENTS = ['timeupdate', 'seeked', 'loadedmetadata'] as const
-
-/** What the choice of a track needs to know about it. */
-export interface TrackChoice {
-  /** Language the player declares (`srclang`). */
-  lang: string
-  /** The player marks it as the default track. */
-  isDefault: boolean
-  /** The viewer turned it on in the player's CC menu. */
-  chosen: boolean
-}
-
-/**
- * Orders the player's tracks by preference (ADR 0040): the track the viewer turned on; else a
- * track in a language Dubwave translates that is not the target, the default one first; else
- * the default track; else the rest in the player's order.
- * @param tracks - the player's subtitle tracks, in its order
- * @param target - the language Dubwave translates into, or null
- * @returns the tracks to try, best first
- */
-export function trackOrder<T extends TrackChoice>(
-  tracks: readonly T[],
-  target: string | null
-): T[] {
-  const rank = (track: T): number => {
-    if (track.chosen) return 0
-    const lang = primaryLanguage(track.lang)
-    const useful = isTargetLanguage(lang) && lang !== target
-    if (useful) return track.isDefault ? 1 : 2
-    return track.isDefault ? 3 : 4
-  }
-  return tracks
-    .map((track, index) => ({ track, index, rank: rank(track) }))
-    .sort((a, b) => a.rank - b.rank || a.index - b.index)
-    .map(({ track }) => track)
-}
 
 /**
  * Loads a caption file and calls `done` once, with its cues or with null when it failed.

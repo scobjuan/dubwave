@@ -98,6 +98,58 @@ describe('TextTrackSource', () => {
     expect(source.picked).toBe(false)
   })
 
+  it('picks a track worth translating when none is on, in any order they arrive', () => {
+    const german = new FakeTrack('captions', 'de')
+    const english = new FakeTrack('captions', 'en')
+    const { video, list } = makeVideo(document, [german])
+    const onUpdate = vi.fn()
+    const source = new TextTrackSource(video, onUpdate, { target: () => 'es' })
+    source.start()
+    expect(german.mode).toBe('hidden')
+    list.add(new FakeTrack('captions', 'es'))
+    list.add(english)
+    expect(english.mode).toBe('hidden')
+    expect(onUpdate).toHaveBeenLastCalledWith(
+      expect.objectContaining({ lang: 'en', track: english })
+    )
+    expect(source.picked).toBe(false)
+    // The viewer's own choice wins, and stays when more tracks arrive.
+    german.mode = 'showing'
+    list.dispatchEvent(new Event('change'))
+    list.add(new FakeTrack('captions', 'en'))
+    expect(onUpdate).toHaveBeenLastCalledWith(
+      expect.objectContaining({ lang: 'de', track: german })
+    )
+    source.stop()
+  })
+
+  it('moves on when the page swaps the tracks for the next video', () => {
+    const old = new FakeTrack('captions', 'en', 'showing')
+    const { video, list } = makeVideo(document, [old])
+    const onUpdate = vi.fn()
+    const source = new TextTrackSource(video, onUpdate)
+    source.start()
+    list.remove(old)
+    expect(onUpdate).toHaveBeenLastCalledWith(
+      expect.objectContaining({ text: '', track: null })
+    )
+    expect(source.picked).toBe(false)
+    const element = document.createElement('track')
+    video.append(element)
+    const next = new FakeTrack('captions', 'en')
+    list.add(next)
+    const count = onUpdate.mock.calls.length
+    element.dispatchEvent(new Event('load'))
+    expect(onUpdate).toHaveBeenCalledTimes(count + 1)
+    next.say(cue('New line'))
+    expect(onUpdate).toHaveBeenLastCalledWith(
+      expect.objectContaining({ text: 'New line', track: next })
+    )
+    source.stop()
+    expect(old.mode).toBe('hidden')
+    expect(next.mode).toBe('disabled')
+  })
+
   it('picks up tracks added by the page later', () => {
     const { video, list } = makeVideo(document, [])
     const onUpdate = vi.fn()

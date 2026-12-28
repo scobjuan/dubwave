@@ -5,7 +5,8 @@
 | Any page with `<video>` and text tracks | HTML5 TextTrack and `<track>` elements | Supported |
 | YouTube                                 | Manual and automatic captions          | Supported |
 | Vimeo (vimeo.com and embeds)            | The player's caption files (WebVTT)    | Supported |
-| Coursera, Udemy                         | Platform subtitle files                | Planned   |
+| Coursera                                | HTML5 `<track>` elements               | Supported |
+| Udemy                                   | Platform subtitle files                | Planned   |
 | Netflix, Prime Video, Disney+           | Platform subtitle files (TTML, WebVTT) | Planned   |
 | Videos without subtitles, live streams  | Speech recognition on the device       | Later     |
 
@@ -20,3 +21,7 @@ translate into your language. Vimeo's own captions are hidden while Dubwave is o
 when it is turned off; Dubwave never changes the player's caption setting. Vimeo videos embedded
 in other sites play from `player.vimeo.com`: allow that site too (or all sites) for Dubwave to
 reach them.
+
+On Coursera, Dubwave uses the subtitles you turned on in the player, or picks a track it can
+translate into your language when none is on. The player's subtitles are hidden while Dubwave is on
+and come back when it is turned off.
