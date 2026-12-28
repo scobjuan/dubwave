@@ -6,7 +6,13 @@ import {
 } from '@/shared/cue'
 import { isOwnTrack } from '@/shared/own-tracks'
 
-import type { SubtitleSource, UpdateFn } from './source'
+import {
+  NO_CONTEXT,
+  type SourceContext,
+  type SubtitleSource,
+  type UpdateFn
+} from './source'
+import { trackOrder } from './track-order'
 
 const SUBTITLE_KINDS = new Set(['subtitles', 'captions'])
 
@@ -61,15 +67,17 @@ export class TextTrackSource implements SubtitleSource {
     // The cues of a `<track>` element arrived: language detection can read them before playback.
     this.emit()
   }
-  private trackElements: HTMLTrackElement[] = []
+  private readonly trackElements = new Set<HTMLTrackElement>()
 
   /**
    * @param video - video element
    * @param onUpdate - called with the text to display (empty when nothing is said)
+   * @param context - the current target language
    */
   constructor(
     private readonly video: HTMLVideoElement,
-    private readonly onUpdate: UpdateFn
+    private readonly onUpdate: UpdateFn,
+    private readonly context: SourceContext = NO_CONTEXT
   ) {}
 
   /** True when the video has at least one subtitle or caption track. */
@@ -86,10 +94,8 @@ export class TextTrackSource implements SubtitleSource {
   start(): void {
     const tracks = this.video.textTracks
     tracks.addEventListener('addtrack', this.onTracksChange)
+    tracks.addEventListener('removetrack', this.onTracksChange)
     tracks.addEventListener('change', this.onTracksChange)
-    this.trackElements = [...this.video.querySelectorAll('track')]
-    for (const element of this.trackElements)
-      element.addEventListener('load', this.onTrackLoad)
     this.choose()
   }
 
@@ -97,10 +103,11 @@ export class TextTrackSource implements SubtitleSource {
   stop(): void {
     const tracks = this.video.textTracks
     tracks.removeEventListener('addtrack', this.onTracksChange)
+    tracks.removeEventListener('removetrack', this.onTracksChange)
     tracks.removeEventListener('change', this.onTracksChange)
     for (const element of this.trackElements)
       element.removeEventListener('load', this.onTrackLoad)
-    this.trackElements = []
+    this.trackElements.clear()
     this.track?.removeEventListener('cuechange', this.onCueChange)
     this.track = null
     this.shown = null
@@ -150,16 +157,29 @@ export class TextTrackSource implements SubtitleSource {
     return [...this.video.textTracks].filter(isSubtitleTrack)
   }
 
+  /** Follows the `<track>` elements of the video, also the ones the page adds later. */
+  private followElements(): void {
+    for (const element of this.video.querySelectorAll('track')) {
+      if (this.trackElements.has(element)) continue
+      this.trackElements.add(element)
+      element.addEventListener('load', this.onTrackLoad)
+    }
+  }
+
   /**
-   * Picks the track the viewer chose (a newly "showing" one) or keeps the current one; falls back
-   * to the first subtitle track. The chosen track is set to "hidden": cues still load and fire,
+   * Picks the track the viewer chose (the last "showing" one), else the best one to translate
+   * (ADR 0043); a page that swaps its tracks for the next video gets a new choice. The chosen track is set to "hidden": cues still load and fire,
    * but the browser does not draw them.
    */
   private choose(): void {
     const tracks = this.subtitleTracks()
+    this.followElements()
+    for (const track of this.savedModes.keys())
+      if (!tracks.includes(track)) this.savedModes.delete(track)
     const shown = tracks.find((track) => track.mode === 'showing')
     if (shown) this.shown = shown
-    const next = shown ?? this.track ?? tracks[0] ?? null
+    else if (this.shown && !tracks.includes(this.shown)) this.shown = null
+    const next = this.shown ?? this.best(tracks)
     if (next !== this.track) {
       this.track?.removeEventListener('cuechange', this.onCueChange)
       this.track = next
@@ -176,6 +196,17 @@ export class TextTrackSource implements SubtitleSource {
       if (track.mode !== wanted) track.mode = wanted
     }
     this.emit()
+  }
+
+  /** The best track to translate when none is showing (a `default` track shows by itself). */
+  private best(tracks: readonly TextTrack[]): TextTrack | null {
+    const choices = tracks.map((track) => ({
+      track,
+      lang: track.language,
+      isDefault: false,
+      chosen: false
+    }))
+    return trackOrder(choices, this.context.target())[0]?.track ?? null
   }
 
   private emit(): void {

@@ -80,6 +80,9 @@ In Settings you can choose to show only the translation or both lines (original 
 translation below), the text size, color, background opacity and position (bottom or top),
 and hide the button on videos. Screen reader users can have each line announced.
 
+When a video has several subtitle tracks, Dubwave reads the one you turned on in the player. With
+none on, it picks one it can translate into your language.
+
 Supported now: HTML5 videos with subtitle tracks, including players inside shadow DOM and
 embedded frames, YouTube (in the language spoken in the video: captions written by people first, else
 automatic captions) and Vimeo (the captions chosen in the player, else a track Dubwave can

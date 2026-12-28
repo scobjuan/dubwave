@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Coursera-like lecture fixture</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        margin: 1rem;
+      }
+
+      video {
+        display: block;
+        width: min(100%, 640px);
+        height: auto;
+        background: #000;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Coursera-like lecture fixture</h1>
+      <!-- Mirrors the Coursera player (ADR 0043): many caption tracks, none marked default, the
+           first in a language Dubwave does not translate; the browser draws the one turned on. -->
+      <div class="css-player">
+        <video src="../sync.webm" crossorigin="anonymous" preload="auto" muted></video>
+      </div>
+      <div role="group" aria-label="Subtitles">
+        <button type="button" data-lang="">Off</button>
+        <button type="button" data-lang="de">Deutsch</button>
+        <button type="button" data-lang="en">English</button>
+        <button type="button" data-lang="es">Español</button>
+      </div>
+      <button type="button" id="next">Next lecture</button>
+    </main>
+    <script>
+      const video = document.querySelector('video')
+      const files = {
+        de: '../vimeo/captions.de.vtt',
+        en: '../sync.vtt',
+        es: '../sync.es.vtt'
+      }
+      // The page builds its tracks with a script and swaps them for the next lecture.
+      const load = (languages) => {
+        for (const old of video.querySelectorAll('track')) old.remove()
+        for (const lang of languages) {
+          const track = document.createElement('track')
+          track.kind = 'captions'
+          track.srclang = lang
+          track.src = files[lang]
+          video.append(track)
+        }
+      }
+      for (const button of document.querySelectorAll('[data-lang]')) {
+        button.addEventListener('click', () => {
+          for (const track of video.textTracks)
+            track.mode = track.language === button.dataset.lang ? 'showing' : 'disabled'
+        })
+      }
+      document.querySelector('#next').addEventListener('click', () => load(['de']))
+      load(['de', 'en', 'es'])
+    </script>
+  </body>
+</html>

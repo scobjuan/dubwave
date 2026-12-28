@@ -1,6 +1,6 @@
 # Project memory (max 250 lines, prune every session)
 
-Updated: 2026-12-27 | Version: 0.0.0 (unreleased) | Phase: 5 (Vimeo merged, Coursera next)
+Updated: 2026-12-27 | Version: 0.0.0 (unreleased) | Phase: 5 (Coursera awaiting the owner's check)
 
 Live state for the next session. Keep it short and current; git keeps the history.
 Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.md`.
@@ -38,14 +38,16 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
   (PR #20, ADR 0041) merged 2026-12-22 on the owner's word after my real-player checks in
   Chromium (`vimeo.com` and an embed). Vimeo playback in Firefox is not checked: Cloudflare
   blocks the automated Firefox on `player.vimeo.com`; the owner's next Firefox run covers it.
-- `main` CI red since #20: test race (cache key digest); fix on local `fix/flaky-translate-test`.
+- Local, not pushed: `feat/dub-target-subtitles` (ADR 0042) and, on top, `feat/coursera` (ADR 0043).
 - Dependabot PRs #23-#26 open, waiting on the owner.
 
 ## Next steps (max 20)
 
-1. Push `fix/flaky-translate-test` and open its PR (owner's OK), then Coursera: branch
-   `feat/coursera-adapter` from `main`, spike first (`add-site-adapter.md`). The spike needs the
-   owner's browser (see Blockers).
+1. Owner checks Coursera on the real site with `.output/chrome-mv3` of `feat/coursera` (Coursera
+   items of `manual-release-check.md`). If it holds: mark Coursera supported in
+   `docs/reference/supported-sites.md` and `docs/user-guide/subtitles.md`, then PRs in order (0042
+   first; rebase `feat/coursera` on `main` after its merge). If the player resets the modes: a
+   Coursera adapter with a detached track, new ADR.
 2. Owner's Firefox run on Vimeo (items 11-13 of `manual-release-check.md`) and the Firefox Cancel
    check of the host download.
 3. `host-download.spec.ts` axe test is flaky under load (seen in PR #17 and on 2026-12-16).
@@ -59,16 +61,12 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 
 ## Blockers and waiting on owner (max 10)
 
-- Owner's word on Dependabot PRs #23-#26 and on the open question below.
-- Coursera spike: `robots.txt` disallows `/lecture/` for automated agents and courses need a
-  login. Do not open lectures automatically; the owner reports the player markup.
+- Owner reviews and merges Dependabot PRs #23-#26 themselves.
+- Owner's word on ADRs 0042 and 0043, on pushing their branches, and the Coursera check.
 
 ## Open questions (max 10)
 
-- Subtitles already in the target language (for example Spanish chosen in Vimeo's CC menu over
-  English audio) show but are not spoken (ADR 0032, unit test "does not speak when the subtitles
-  are already in the target language"). Asked the owner on 2026-12-17 whether the voice should read
-  them; no answer yet. Changing it needs an ADR superseding that part of 0032.
+- None.
 
 ## Environment status (max 15)
 
@@ -119,8 +117,9 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
   Chromium (not Dubwave); checked the embed with 313204479 instead. All Vimeo items passed in
   Chromium; Firefox blocked by Cloudflare. Accepted ADRs 0040 and 0041, merged #19 and #20.
 
-- 2026-12-27 Found `main` CI red since #20 and fixed the test race. Coursera spike stopped at
-  `robots.txt`; waiting on the owner's page report. Next: "Next steps" 1.
+- 2026-12-27 Fixed a test race that left `main` CI red since #20, merged as PR #27 on the owner's OK.
+  Owner wants target language subtitles read aloud (ADR 0042) and reported Coursera's player
+  structure (`robots.txt` keeps me out): generic adapter improved (ADR 0043). Next: "Next steps" 1.
 
 ## ADR index
 

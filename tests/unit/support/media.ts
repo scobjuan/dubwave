@@ -65,6 +65,15 @@ export class FakeTrackList extends EventTarget {
     this.tracks.push(track)
     this.dispatchEvent(new Event('addtrack'))
   }
+
+  /**
+   * Removes a track and fires `removetrack`.
+   * @param track - a track of the list
+   */
+  remove(track: FakeTrack): void {
+    this.tracks.splice(this.tracks.indexOf(track), 1)
+    this.dispatchEvent(new Event('removetrack'))
+  }
 }
 
 /**
