@@ -43,8 +43,9 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 
 ## Next steps (max 20)
 
-1. Owner checks Coursera on the real site with `.output/chrome-mv3` of `feat/coursera` (Coursera
-   items of `manual-release-check.md`). If it holds: mark Coursera supported in
+1. Owner tests both branches with `~/.cache/dubwave-test/abrir.sh` (Chromium profile with the
+   `feat/coursera` build, Spanish target and model ready); push only after their word. Coursera
+   (items of `manual-release-check.md`). If it holds: mark Coursera supported in
    `docs/reference/supported-sites.md` and `docs/user-guide/subtitles.md`, then PRs in order (0042
    first; rebase `feat/coursera` on `main` after its merge). If the player resets the modes: a
    Coursera adapter with a detached track, new ADR.
@@ -61,7 +62,6 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 
 ## Blockers and waiting on owner (max 10)
 
-- Owner reviews and merges Dependabot PRs #23-#26 themselves.
 - Owner's word on ADRs 0042 and 0043, on pushing their branches, and the Coursera check.
 
 ## Open questions (max 10)
