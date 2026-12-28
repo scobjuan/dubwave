@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Udemy-like lecture fixture</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        margin: 1rem;
+      }
+
+      .player {
+        position: relative;
+        width: min(100%, 640px);
+        background: #000;
+      }
+
+      .player video {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+
+      .captions {
+        position: absolute;
+        inset: auto 0 3rem;
+        text-align: center;
+        color: #fff;
+        font-size: 1.25rem;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Udemy-like lecture fixture</h1>
+      <!-- Mirrors the Udemy lecture player (ADR 0044): no text tracks; the caption files are in a
+           store held by a React component above the video, and the player draws the lines. -->
+      <div class="player">
+        <video src="../sync.webm" preload="auto" muted></video>
+        <div class="captions"><div data-purpose="captions-cue-text"></div></div>
+      </div>
+      <div role="group" aria-label="Captions">
+        <button type="button" data-lang="">Off</button>
+        <button type="button" data-lang="de_DE">Deutsch</button>
+        <button type="button" data-lang="es_ES">Español</button>
+        <button type="button" data-lang="en_US">English</button>
+      </div>
+      <button type="button" id="next">Next lecture</button>
+    </main>
+    <script>
+      const video = document.querySelector('video')
+      const drawn = document.querySelector('[data-purpose="captions-cue-text"]')
+      const files = {
+        de_DE: '../vimeo/captions.de.vtt',
+        es_ES: '../sync.es.vtt',
+        en_US: '../sync.vtt'
+      }
+      const store = { captions: null }
+      const load = (locales) => {
+        const list = locales.map((locale) => ({
+          locale,
+          mode: 'hidden',
+          url: `${new URL(files[locale], location.href)}?Signature=fixture`
+        }))
+        // Array-like, as the store of the real player.
+        store.captions = { length: list.length, slice: () => list.slice() }
+      }
+      const root = { memoizedProps: null, return: null }
+      video.__reactFiber$fixture = {
+        memoizedProps: { className: 'video' },
+        return: { memoizedProps: { captionsStore: store }, return: root }
+      }
+      for (const button of document.querySelectorAll('[data-lang]')) {
+        button.addEventListener('click', () => {
+          for (const caption of store.captions.slice())
+            caption.mode = caption.locale === button.dataset.lang ? 'showing' : 'hidden'
+          drawn.textContent = button.dataset.lang ? `Player: ${button.dataset.lang}` : ''
+        })
+      }
+      document.querySelector('#next').addEventListener('click', () => load(['de_DE']))
+      load(['de_DE', 'es_ES', 'en_US'])
+    </script>
+  </body>
+</html>

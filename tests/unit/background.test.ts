@@ -84,9 +84,10 @@ describe('content script registration', () => {
     await syncContentScripts()
     expect(registered.map((script) => script.id)).toEqual([
       'dubwave-page-youtube',
+      'dubwave-page-udemy',
       CONTENT_SCRIPT_ID
     ])
-    expect(registered[1]?.matches).toEqual(['<all_urls>'])
+    expect(registered.at(-1)?.matches).toEqual(['<all_urls>'])
   })
 
   it('registers the YouTube page script in the page world for granted YouTube sites', async () => {
@@ -120,7 +121,7 @@ describe('content script registration', () => {
     expect(registered).toHaveLength(1)
     expect(fakeBrowser.scripting.unregisterContentScripts).toHaveBeenCalledWith(
       {
-        ids: ['dubwave-page-youtube', CONTENT_SCRIPT_ID]
+        ids: ['dubwave-page-youtube', 'dubwave-page-udemy', CONTENT_SCRIPT_ID]
       }
     )
   })

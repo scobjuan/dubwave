@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { loadDetachedTrack } from '@/adapters/caption-files'
 import { NO_CONTEXT, type SubtitleUpdate } from '@/adapters/source'
 import { type TrackChoice, trackOrder } from '@/adapters/track-order'
 import { FIXTURE_PATH, isVimeoUrl } from '@/adapters/vimeo/pages'
 import {
   HIDE_CAPTIONS,
-  loadDetachedTrack,
   vimeoAdapter,
   VimeoSource
 } from '@/adapters/vimeo/source'

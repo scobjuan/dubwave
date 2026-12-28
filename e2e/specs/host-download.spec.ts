@@ -56,18 +56,24 @@ test('Cancel stops a local model download and offers it again', async ({
   )
 })
 
-test('the card passes axe while downloading and while checking', async ({
-  page
-}) => {
-  const axe = () =>
-    new AxeBuilder({ page })
+const violations = async (page: Page) =>
+  (
+    await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
       .analyze()
+  ).violations
+
+// One download per scan: a scan can outlast the rest of the fake download.
+test('the card passes axe while downloading', async ({ page }) => {
   await page.getByRole('button', { name: 'Download' }).click()
   await expect(page.getByRole('button', { name: 'Cancel' })).toBeVisible()
-  expect((await axe()).violations).toEqual([])
+  expect(await violations(page)).toEqual([])
+})
+
+test('the card passes axe while checking', async ({ page }) => {
+  await page.getByRole('button', { name: 'Download' }).click()
   await expect(page.locator('.dw-dl__title')).toHaveText('Checking the model')
-  expect((await axe()).violations).toEqual([])
+  expect(await violations(page)).toEqual([])
 })
 
 test('the checking bar moves, and stays still with reduced motion', async ({

@@ -6,13 +6,15 @@ import {
   type UpdateFn
 } from './source'
 import { TextTrackSource } from './text-track-source'
+import { udemyAdapter } from './udemy/source'
 import { vimeoAdapter } from './vimeo/source'
 import { youtubeAdapter } from './youtube/source'
 
-/** Site adapters, asked in order before the generic text track adapter (ADR 0033, ADR 0040). */
+/** Site adapters, asked in order before the generic text track adapter (ADR 0033, ADR 0040, ADR 0044). */
 export const SITE_ADAPTERS: readonly SiteAdapter[] = [
   youtubeAdapter,
-  vimeoAdapter
+  vimeoAdapter,
+  udemyAdapter
 ]
 
 const frameUrl = (video: HTMLVideoElement): URL | null => {

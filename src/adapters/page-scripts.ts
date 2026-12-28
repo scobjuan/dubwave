@@ -1,5 +1,6 @@
 import type { ScriptPublicPath } from 'wxt/utils/inject-script'
 
+import { isUdemyUrl, udemyPatterns } from './udemy/pages'
 import { isYoutubeUrl, youtubePatterns } from './youtube/pages'
 
 /**
@@ -27,6 +28,12 @@ export const PAGE_SCRIPTS: readonly PageScript[] = [
     file: '/content-scripts/youtube-page.js',
     patterns: youtubePatterns(),
     serves: (url) => isYoutubeUrl(url)
+  },
+  {
+    id: 'dubwave-page-udemy',
+    file: '/content-scripts/udemy-page.js',
+    patterns: udemyPatterns(),
+    serves: (url) => isUdemyUrl(url)
   }
 ]
 

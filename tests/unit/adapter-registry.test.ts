@@ -63,8 +63,12 @@ describe('createSource', () => {
     expect(matches).not.toHaveBeenCalled()
   })
 
-  it('registers YouTube, then Vimeo', () => {
-    expect(SITE_ADAPTERS.map((item) => item.id)).toEqual(['youtube', 'vimeo'])
+  it('registers YouTube, Vimeo and Udemy, in that order', () => {
+    expect(SITE_ADAPTERS.map((item) => item.id)).toEqual([
+      'youtube',
+      'vimeo',
+      'udemy'
+    ])
   })
 
   it('asks the registered site adapters by default', () => {
