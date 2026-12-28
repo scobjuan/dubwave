@@ -21,6 +21,11 @@ export type UpdateFn = (update: SubtitleUpdate) => void
 export interface SubtitleSource {
   /** True when the video has subtitles this source can read. */
   readonly available: boolean
+  /**
+   * True when the viewer picked the current track over the language spoken in the video, as far
+   * as the site tells: lines already in the target language are then read aloud (ADR 0042).
+   */
+  readonly picked: boolean
   /** Starts reading cues; updates follow through the source's callback. */
   start(): void
   /** Stops reading and gives the page back what the source changed. */

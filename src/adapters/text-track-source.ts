@@ -48,6 +48,8 @@ export function toCue(item: TextTrackCue, track: TextTrack): Cue {
  */
 export class TextTrackSource implements SubtitleSource {
   private track: TextTrack | null = null
+  /** The track the viewer (or the page) had showing. */
+  private shown: TextTrack | null = null
   private readonly savedModes = new Map<TextTrack, TextTrackMode>()
   private readonly onCueChange = (): void => {
     this.emit()
@@ -75,6 +77,11 @@ export class TextTrackSource implements SubtitleSource {
     return this.subtitleTracks().length > 0
   }
 
+  /** True when the current track was showing: the viewer or the page turned it on. */
+  get picked(): boolean {
+    return this.track !== null && this.track === this.shown
+  }
+
   /** Starts reading cues. */
   start(): void {
     const tracks = this.video.textTracks
@@ -96,6 +103,7 @@ export class TextTrackSource implements SubtitleSource {
     this.trackElements = []
     this.track?.removeEventListener('cuechange', this.onCueChange)
     this.track = null
+    this.shown = null
     for (const [track, mode] of this.savedModes) track.mode = mode
     this.savedModes.clear()
   }
@@ -150,6 +158,7 @@ export class TextTrackSource implements SubtitleSource {
   private choose(): void {
     const tracks = this.subtitleTracks()
     const shown = tracks.find((track) => track.mode === 'showing')
+    if (shown) this.shown = shown
     const next = shown ?? this.track ?? tracks[0] ?? null
     if (next !== this.track) {
       this.track?.removeEventListener('cuechange', this.onCueChange)

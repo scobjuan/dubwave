@@ -8,6 +8,7 @@ import {
   KEPT_PAYLOADS,
   playerTracks,
   preferredTrack,
+  spokenLanguage,
   timedtextOf
 } from '@/adapters/youtube/page-script'
 import { EXTENSION_TAG, PAGE_TAG } from '@/adapters/youtube/protocol'
@@ -161,6 +162,32 @@ describe('player tracks', () => {
     expect(playerTracks({})).toEqual([])
   })
 
+  it('knows the spoken language from the automatic captions, or not at all', () => {
+    const player = new FakePlayer()
+    expect(spokenLanguage(player)).toBeNull()
+    player.loaded = true
+    expect(spokenLanguage(player)).toBe('en')
+    expect(
+      spokenLanguage({
+        getOption: () => [{ languageCode: 'not a tag', kind: 'asr' }]
+      })
+    ).toBeNull()
+  })
+
+  it('sends no spoken language while there is no player', async () => {
+    const setup = fakePage()
+    installPageScript(setup.page)
+    setup.enable()
+    const count = setup.posted.length
+    setup.setPlayer(null)
+    await setup.page.fetch(timedtext())
+    await flush()
+    expect(setup.posted.slice(count)).toEqual([
+      expect.objectContaining({ kind: 'captions', spoken: null })
+    ])
+    setup.disable()
+  })
+
   it('prefers a track a person wrote in the spoken language', () => {
     const ted = [
       { languageCode: 'ar' },
@@ -265,6 +292,8 @@ describe('installPageScript', () => {
         kind: 'captions',
         videoId: 'abc',
         lang: 'en',
+        // The player has not loaded its track list yet.
+        spoken: null,
         body: timedtext()
       }
     ])
@@ -272,7 +301,7 @@ describe('installPageScript', () => {
     await setup.page.fetch(timedtext('abc', 'es'))
     await flush()
     expect(setup.posted.at(-1)).toEqual(
-      expect.objectContaining({ kind: 'captions', lang: 'es' })
+      expect.objectContaining({ kind: 'captions', lang: 'es', spoken: 'en' })
     )
   })
 

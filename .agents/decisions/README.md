@@ -45,3 +45,4 @@ One decision per file. Never edit an accepted ADR to change its decision: write 
 | [0039](0039-chromium-model-source.md)                  | Chromium builds download Bergamot models from Mozilla's bucket                     | accepted           |
 | [0040](0040-vimeo-adapter.md)                          | Vimeo subtitles from the player's track list, read through a detached track        | accepted           |
 | [0041](0041-floating-button-avoids-player-controls.md) | The floating button keeps clear of the player's own buttons                        | accepted           |
+| [0042](0042-read-picked-target-subtitles.md)           | The voice reads subtitles the viewer picked in the target language                 | accepted           |

@@ -118,6 +118,7 @@ describe('YouTube messages', () => {
   const captions = {
     tag: PAGE_TAG,
     kind: 'captions',
+    spoken: 'en',
     videoId: 'dQw4w9WgXcQ',
     lang: 'es-419',
     body: '{}'
@@ -125,6 +126,8 @@ describe('YouTube messages', () => {
 
   it('accepts valid page messages', () => {
     expect(parsePageMessage(captions)).toEqual(captions)
+    const unsure = { ...captions, spoken: null }
+    expect(parsePageMessage(unsure)).toEqual(unsure)
     const video = { tag: PAGE_TAG, kind: 'video', videoId: 'abc' }
     expect(parsePageMessage(video)).toEqual(video)
     expect(parsePageMessage({ ...video, videoId: null })).toEqual({
@@ -144,6 +147,8 @@ describe('YouTube messages', () => {
       { tag: PAGE_TAG, kind: 'captions', videoId: 'abc', lang: 'en' },
       { ...captions, videoId: 'bad id!' },
       { ...captions, lang: 'english language' },
+      { ...captions, spoken: 'the spoken one' },
+      { ...captions, spoken: 5 },
       { ...captions, body: 5 },
       { ...captions, body: 'x'.repeat(MAX_BODY + 1) },
       { tag: PAGE_TAG, kind: 'video', videoId: 5 },

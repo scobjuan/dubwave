@@ -36,6 +36,11 @@ interface Timedtext {
   lang: string
 }
 
+/** A timed text payload kept for the extension. */
+interface Payload extends Timedtext {
+  body: string
+}
+
 /** Attempts to turn the captions on while the player loads, and the pause between them. */
 export const CAPTION_ATTEMPTS = 20
 export const ATTEMPT_MS = 500
@@ -126,6 +131,18 @@ export function defaultLanguage(player: Player): string | null {
   return responseTracks(renderer)[captionIndex]?.languageCode ?? null
 }
 
+/**
+ * The language spoken in the video: automatic captions exist only in that language, else the
+ * player's default track says it.
+ * @param player - the player element
+ * @returns the language tag, or null when the player does not say
+ */
+export function spokenLanguage(player: Player): string | null {
+  const automatic = playerTracks(player).find((track) => track.kind === 'asr')
+  const language = automatic?.languageCode ?? defaultLanguage(player)
+  return isLanguageTag(language) ? language : null
+}
+
 const primary = (code: string): string => code.split('-')[0] ?? code
 
 /**
@@ -160,7 +177,7 @@ class PageScript {
   /** Whether the script turned the captions on, so it turns them off again. */
   private turnedOn = false
   private attempt: number | null = null
-  private readonly kept = new Map<string, PageMessage>()
+  private readonly kept = new Map<string, Payload>()
 
   constructor(private readonly win: Window & typeof globalThis) {}
 
@@ -206,6 +223,17 @@ class PageScript {
     this.win.postMessage(message, this.win.location.origin)
   }
 
+  /** Sends a payload of the current video, with the language the player says is spoken. */
+  private postCaptions(payload: Payload): void {
+    const player = this.player()
+    this.post({
+      tag: PAGE_TAG,
+      kind: 'captions',
+      ...payload,
+      spoken: player ? spokenLanguage(player) : null
+    })
+  }
+
   private onMessage(event: MessageEvent): void {
     if (event.source !== this.win) return
     const request = parseExtensionMessage(event.data)
@@ -230,9 +258,8 @@ class PageScript {
     this.current = videoId
     if (!this.enabled) return
     this.post({ tag: PAGE_TAG, kind: 'video', videoId })
-    for (const message of this.kept.values())
-      if (message.kind === 'captions' && message.videoId === videoId)
-        this.post(message)
+    for (const payload of this.kept.values())
+      if (payload.videoId === videoId) this.postCaptions(payload)
     if (changed || force) this.startCaptions()
   }
 
@@ -280,15 +307,10 @@ class PageScript {
   private found(url: string, body: string): void {
     const origin = timedtextOf(url, this.win.location.href)
     if (!origin || body.length > MAX_BODY) return
-    const message: PageMessage = {
-      tag: PAGE_TAG,
-      kind: 'captions',
-      ...origin,
-      body
-    }
+    const payload: Payload = { ...origin, body }
     const key = `${origin.videoId}|${origin.lang}`
     this.kept.delete(key)
-    this.kept.set(key, message)
+    this.kept.set(key, payload)
     while (this.kept.size > KEPT_PAYLOADS) {
       const oldest = this.kept.keys().next().value
       if (oldest === undefined) break
@@ -298,7 +320,7 @@ class PageScript {
     // A payload of another video: the player has probably moved on, so sync first; a payload the
     // player does not report as current waits in `kept` for the next sync.
     if (origin.videoId !== this.current) this.sync(false)
-    else this.post(message)
+    else this.postCaptions(payload)
   }
 
   private hookFetch(): void {

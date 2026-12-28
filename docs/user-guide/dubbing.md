@@ -8,6 +8,12 @@ voice falls behind, it reads the lines it owes together and faster (up to 2x) un
 catches up with the video. Pausing, seeking or buffering stops the voice; it picks up again
 with the current line.
 
+When you turn on subtitles that are already in your language over audio in another one, there is
+nothing to translate and the voice reads them as they are. On YouTube, subtitles in the language
+spoken in the video are never read aloud. On other sites Dubwave cannot tell which language is
+spoken: if you turn on subtitles in the same language as the audio, choose the **Subtitles** mode
+to keep the voice silent.
+
 The voice reads only the words of each line. Emojis, music notes (♪), sound descriptions
 such as `[Music]` or `(applause)`, and speaker marks such as `>>` stay in the subtitles but are
 not read aloud. Song lyrics between music notes are read. A line with nothing else to say is

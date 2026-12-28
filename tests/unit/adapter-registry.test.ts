@@ -12,6 +12,7 @@ import { FakeTrack, makeVideo } from './support/media'
 
 const siteSource: SubtitleSource = {
   available: true,
+  picked: false,
   start: () => undefined,
   stop: () => undefined,
   sample: () => [],

@@ -747,13 +747,34 @@ describe('Controller', () => {
       expect(engine.speak).not.toHaveBeenCalled()
     })
 
-    it('does not speak when the subtitles are already in the target language', async () => {
+    it('does not speak target language subtitles nobody turned on', async () => {
       mockI18n('en')
       playing()
       const engine = engineOf(() => Promise.resolve(1))
       start(engine, { targetLanguage: 'auto' })
       await settle()
       expect(engine.speak).not.toHaveBeenCalled()
+    })
+
+    it('reads subtitles the viewer turned on in the target language as they are', async () => {
+      mockI18n('en')
+      const { track } = playing()
+      track.mode = 'showing'
+      const engine = engineOf(() => new Promise<number>(() => undefined))
+      start(engine, { targetLanguage: 'en', voices: { en: 'voice-en' } })
+      await settle()
+      expect(engine.speak).toHaveBeenCalledWith('Hello there', {
+        voice: 'voice-en',
+        lang: 'en',
+        rate: 1
+      })
+      expect(prefixing).not.toHaveBeenCalled()
+      controller?.applySettings({
+        ...DEFAULT_SETTINGS,
+        targetLanguage: 'en',
+        mode: 'subtitles'
+      })
+      expect(engine.cancel).toHaveBeenCalled()
     })
   })
 })
