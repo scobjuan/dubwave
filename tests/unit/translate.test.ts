@@ -576,11 +576,13 @@ describe('background translation router', () => {
       expect(onTranslationMessage(request(['Hi']), self, sendResponse)).toBe(
         true
       )
-      await flush()
-      expect(sendResponse).toHaveBeenCalledWith({
-        ok: true,
-        engine: 'fake',
-        texts: ['[es] Hi']
+      // The cache key is hashed off the main thread: one macrotask may not be enough.
+      await vi.waitFor(() => {
+        expect(sendResponse).toHaveBeenCalledWith({
+          ok: true,
+          engine: 'fake',
+          texts: ['[es] Hi']
+        })
       })
     })
   })

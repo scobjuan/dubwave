@@ -1,6 +1,6 @@
 # Project memory (max 250 lines, prune every session)
 
-Updated: 2026-12-22 | Version: 0.0.0 (unreleased) | Phase: 5 (Vimeo merged, Coursera next)
+Updated: 2026-12-27 | Version: 0.0.0 (unreleased) | Phase: 5 (Vimeo merged, Coursera next)
 
 Live state for the next session. Keep it short and current; git keeps the history.
 Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.md`.
@@ -38,12 +38,14 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
   (PR #20, ADR 0041) merged 2026-12-22 on the owner's word after my real-player checks in
   Chromium (`vimeo.com` and an embed). Vimeo playback in Firefox is not checked: Cloudflare
   blocks the automated Firefox on `player.vimeo.com`; the owner's next Firefox run covers it.
-- Dependabot PRs #21-#23 open with green CI, waiting on the owner.
+- `main` CI red since #20: test race (cache key digest); fix on local `fix/flaky-translate-test`.
+- Dependabot PRs #23-#26 open, waiting on the owner.
 
 ## Next steps (max 20)
 
-1. Coursera (Phase 5 order): branch `feat/coursera-adapter` from `main`, spike first
-   (`add-site-adapter.md`).
+1. Push `fix/flaky-translate-test` and open its PR (owner's OK), then Coursera: branch
+   `feat/coursera-adapter` from `main`, spike first (`add-site-adapter.md`). The spike needs the
+   owner's browser (see Blockers).
 2. Owner's Firefox run on Vimeo (items 11-13 of `manual-release-check.md`) and the Firefox Cancel
    check of the host download.
 3. `host-download.spec.ts` axe test is flaky under load (seen in PR #17 and on 2026-12-16).
@@ -57,7 +59,9 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 
 ## Blockers and waiting on owner (max 10)
 
-- Owner's word on Dependabot PRs #21-#23 and on the open question below.
+- Owner's word on Dependabot PRs #23-#26 and on the open question below.
+- Coursera spike: `robots.txt` disallows `/lecture/` for automated agents and courses need a
+  login. Do not open lectures automatically; the owner reports the player markup.
 
 ## Open questions (max 10)
 
@@ -76,13 +80,6 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
   settings or store accounts yet. Dependabot is active and opens update PRs.
 
 ## Session log (max 40)
-
-- 2026-12-12 Owner accepted ADR 0031 and OK'd PR #13; merged #11, #12 (rebased by Dependabot after
-  a lockfile conflict, on the owner's OK) and #13. Voice picker on `feat/voice-picker` (owner
-  chose voice + variant lists). Owner merged #14; dub scheduler on `feat/dub-scheduler`
-  (ADR 0032 proposed). Owner tested the dub in a Chromium I prepared, merged #15; ducking on
-  `feat/ducking`. Owner's manual runs passed in Chromium and Firefox; owner accepted ADR 0032 and
-  OK'd pushing `feat/ducking` with its PR. Next: "Next steps" 1.
 
 - 2026-12-14 Owner merged #16 (ducking); branch deleted, `main` updated over HTTPS. Phase 5 per
   PLAN order: YouTube spike (player's timedtext needs `pot`), adapter registry and the YouTube
@@ -121,6 +118,9 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
   profiles prepared. The "error" the owner saw: Vimeo now refuses the embed of 76979871 in any
   Chromium (not Dubwave); checked the embed with 313204479 instead. All Vimeo items passed in
   Chromium; Firefox blocked by Cloudflare. Accepted ADRs 0040 and 0041, merged #19 and #20.
+
+- 2026-12-27 Found `main` CI red since #20 and fixed the test race. Coursera spike stopped at
+  `robots.txt`; waiting on the owner's page report. Next: "Next steps" 1.
 
 ## ADR index
 
