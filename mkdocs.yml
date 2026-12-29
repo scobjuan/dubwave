@@ -43,6 +43,7 @@ nav:
   - Home: index.md
   - Getting started:
       - Installation: getting-started/installation.md
+      - First steps: getting-started/first-steps.md
   - User guide:
       - Subtitles: user-guide/subtitles.md
       - Dubbing: user-guide/dubbing.md

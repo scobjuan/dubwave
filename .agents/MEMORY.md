@@ -1,6 +1,6 @@
 # Project memory (max 250 lines, prune every session)
 
-Updated: 2026-12-28 | Version: 0.0.0 (unreleased) | Phase: 5 done, 6 next
+Updated: 2026-12-28 | Version: 0.0.0 (unreleased) | Phase: 7 (6 postponed)
 
 Live state for the next session. Keep it short and current; git keeps the history.
 Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.md`.
@@ -36,28 +36,30 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
   2026-12-16. No Windows check was possible here.
 - Vimeo (Phase 5 step 2, PR #19, ADR 0040) and the floating button off the player's buttons
   (PR #20, ADR 0041) merged 2026-12-22 on the owner's word after my real-player checks in
-  Chromium (`vimeo.com` and an embed). Vimeo playback in Firefox is not checked: Cloudflare
-  blocks the automated Firefox on `player.vimeo.com`; the owner's next Firefox run covers it.
+  Chromium (`vimeo.com` and an embed). Firefox checked by the owner on 2026-12-28.
 - Target language subtitles read aloud (PR #28, ADR 0042) and Coursera (Phase 5 step 3, PR #29,
   ADR 0043) merged 2026-12-27 after the owner's Chromium run on the real sites.
 
 ## Next steps (max 20)
 
-1. Phase 6 (PLAN order): Netflix, with the owner's go-ahead. Branch from `main`, spike first; check
-   `robots.txt`. It needs an account: prepare a console snippet that copies its own result.
-2. Owner's Firefox run on Udemy, Coursera and Vimeo (items 11-13 of `manual-release-check.md`) and the Firefox Cancel
-   check of the host download.
+1. Phase 7 (owner's choice 2026-12-28): onboarding done (approved by the owner, `feat/onboarding`). Next in
+   PLAN order: WCAG 2.2 AA audit, then announcements, budgets, Firefox parity, docs, store assets.
+   Phase 6 is postponed: the owner has no Netflix, Prime Video or Disney+ account now. Ready for Netflix:
+   `~/.cache/dubwave-test/probe-netflix` (measuring extension; the owner presses its button and pastes the
+   report). Before 0.1.0, ask whether it ships without these three sites (ADR 0009 lists them).
+2. Firefox Cancel check of the host download (owner's Firefox run on Udemy, Coursera and Vimeo passed
+   on 2026-12-28).
 3. Udemy Business (`<company>.udemy.com`) is not covered (ADR 0044): needs someone with an account.
 4. GitHub settings, each with the owner's OK: Pages source "GitHub Actions" (docs.yml), protect
    `main` (squash only, required CI), topics.
 5. Phase 7: re-enable the Release workflow (`gh workflow enable release.yml`); the owner disabled
    it on 2026-12-04 so no 0.1.0 release PR opens early. `RELEASE_PLEASE_TOKEN` is already set
-   (owner's fine-grained token, check its expiry). Onboarding offers "Allow on all sites" (ADR 0021).
+   (owner's fine-grained token, check its expiry).
 6. Spike still open: Firefox e2e with Playwright.
 
 ## Blockers and waiting on owner (max 10)
 
-- Nothing pending.
+- Accounts for Netflix, Prime Video and Disney+ (Phase 6).
 
 ## Open questions (max 10)
 
@@ -113,7 +115,9 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 - 2026-12-28 Udemy: spike on a course preview, owner's console reports from a lecture, ADR 0044, adapter
   with a page script, Vimeo's file reading shared (`caption-files.ts`). Real preview checked in Chromium
   with the fake translator. The flaky `host-download` axe test (also failing on `main`) split in two.
-  Owner tested a lecture in the Chromium I left open, accepted ADR 0044 and OK'd the PR and its merge.
+  Owner tested a lecture in the Chromium I left open, accepted ADR 0044 and OK'd the PR and its merge. PR #30 merged, `main` CI
+  green. Firefox run on Udemy, Coursera and Vimeo passed (I prepare and open the browser). Owner has no Netflix,
+  Prime Video or Disney+ account: Phase 6 postponed, Phase 7 started with the welcome page.
 
 ## ADR index
 

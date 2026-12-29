@@ -2,7 +2,6 @@
 import { computed, onMounted, ref } from 'vue'
 import { browser } from 'wxt/browser'
 
-import { TOGGLE_COMMAND } from '@/background/commands'
 import { t } from '@/shared/i18n'
 import {
   AUTO_TARGET,
@@ -24,6 +23,7 @@ import DwSwitch from '@/ui/components/DwSwitch.vue'
 import DwVoicePicker from '@/ui/components/DwVoicePicker.vue'
 import { useSettings } from '@/ui/composables/use-settings'
 import TranslationPairs from '@/ui/options/TranslationPairs.vue'
+import { toggleShortcut } from '@/ui/shortcut'
 import {
   grantedSites,
   hasAllSites,
@@ -58,9 +58,7 @@ const refreshAccess = async (): Promise<void> => {
 
 onMounted(async () => {
   await refreshAccess()
-  const commands = await browser.commands.getAll()
-  shortcut.value =
-    commands.find((command) => command.name === TOGGLE_COMMAND)?.shortcut ?? ''
+  shortcut.value = await toggleShortcut()
 })
 
 const sections = computed(() => [

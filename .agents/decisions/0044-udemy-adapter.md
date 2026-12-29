@@ -46,5 +46,5 @@ console reports from a real lecture (lectures need an account):
   language picked in the player's menu.
 - The names `captionsStore` and `captions` are Udemy's internals: if they change, the lines stop
   and the page keeps working. The fixture `e2e/site/udemy/lecture.html` mirrors them.
-- The owner checked real lectures in Chromium on 2026-12-28. Firefox is not checked yet.
+- The owner checked real lectures in Chromium and Firefox on 2026-12-28.
 - Udemy Business (`<company>.udemy.com`) is not covered: it could not be checked.

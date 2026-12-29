@@ -7,6 +7,7 @@ import {
 } from '@/background/download-window'
 import { syncContentScripts } from '@/background/registration'
 import { onTranslationMessage } from '@/background/translation'
+import { welcome } from '@/background/welcome'
 
 // Keeps the content script registered for the sites the user granted (ADR 0021), handles the
 // keyboard shortcut (ADR 0010) and routes translation requests to the translation host
@@ -17,7 +18,10 @@ export default defineBackground({
     const sync = (): void => {
       syncContentScripts().catch(() => undefined)
     }
-    browser.runtime.onInstalled.addListener(sync)
+    browser.runtime.onInstalled.addListener(({ reason }) => {
+      sync()
+      welcome(reason).catch(() => undefined)
+    })
     browser.runtime.onStartup.addListener(sync)
     browser.permissions.onAdded.addListener(sync)
     browser.permissions.onRemoved.addListener(sync)

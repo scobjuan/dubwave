@@ -824,5 +824,144 @@
   "downloadInvalid": {
     "message": "Esta ventana no pudo saber qué idiomas descargar. Ciérrala y vuelve a pulsar Descargar en el video.",
     "description": "Shown in the download window when its address names no valid language pair."
+  },
+  "welcomeTitle": {
+    "message": "Te damos la bienvenida a Dubwave",
+    "description": "Title of the welcome page, opened once after installing."
+  },
+  "welcomeStep": {
+    "message": "Paso $CURRENT$ de $TOTAL$",
+    "description": "Welcome page: position in the steps, read by screen readers.",
+    "placeholders": {
+      "current": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "welcomeIntroTitle": {
+    "message": "Mira cualquier video en tu idioma",
+    "description": "Welcome page, step 1: heading."
+  },
+  "welcomeIntroText": {
+    "message": "Dubwave traduce los subtítulos del video que estás viendo y los lee en voz alta mientras se reproduce.",
+    "description": "Welcome page, step 1: what Dubwave does."
+  },
+  "welcomeSubtitles": {
+    "message": "Subtítulos traducidos",
+    "description": "Welcome page, step 1: feature."
+  },
+  "welcomeSubtitlesHint": {
+    "message": "Solos o debajo de la línea original",
+    "description": "Welcome page, step 1: detail of the subtitles feature."
+  },
+  "welcomeVoice": {
+    "message": "Una voz que lo dobla",
+    "description": "Welcome page, step 1: feature."
+  },
+  "welcomeVoiceHint": {
+    "message": "El audio original baja mientras habla",
+    "description": "Welcome page, step 1: detail of the voice feature."
+  },
+  "welcomePrivate": {
+    "message": "Privado por diseño",
+    "description": "Welcome page, step 1: feature."
+  },
+  "welcomePrivateHint": {
+    "message": "Funciona en este dispositivo. Gratis y sin cuenta.",
+    "description": "Welcome page, step 1: detail of the privacy feature."
+  },
+  "welcomeStart": {
+    "message": "Empezar",
+    "description": "Welcome page, step 1: button to the next step."
+  },
+  "welcomeLanguageTitle": {
+    "message": "¿En qué idioma quieres escuchar?",
+    "description": "Welcome page, step 2: heading and name of the language choice."
+  },
+  "welcomeLanguagePicked": {
+    "message": "Elegimos el idioma de tu navegador. El idioma de cada video se detecta solo.",
+    "description": "Welcome page, step 2: hint when the browser language is available."
+  },
+  "welcomeLanguageChoose": {
+    "message": "Por ahora Dubwave traduce al $LANGUAGES$. El idioma de cada video se detecta solo.",
+    "description": "Welcome page, step 2: hint when the browser language is not available.",
+    "placeholders": {
+      "languages": {
+        "content": "$1"
+      }
+    }
+  },
+  "welcomeLanguageBrowser": {
+    "message": "Idioma del navegador",
+    "description": "Welcome page, step 2: detail of the browser language option."
+  },
+  "welcomeLanguageOther": {
+    "message": "Para videos en $LANGUAGE$",
+    "description": "Welcome page, step 2: detail of the other language option.",
+    "placeholders": {
+      "language": {
+        "content": "$1"
+      }
+    }
+  },
+  "welcomeBack": {
+    "message": "Atrás",
+    "description": "Welcome page: button to the previous step."
+  },
+  "welcomeContinue": {
+    "message": "Continuar",
+    "description": "Welcome page: button to the next step."
+  },
+  "welcomeReadyTitle": {
+    "message": "Todo listo",
+    "description": "Welcome page, step 3: heading."
+  },
+  "welcomeAccessTitle": {
+    "message": "Mostrar el botón de Dubwave en los videos",
+    "description": "Welcome page, step 3: heading of the site access card."
+  },
+  "welcomeAccessText": {
+    "message": "Tu navegador te pedirá confirmar el acceso a todos los sitios. Dubwave lo usa solo para encontrar videos y sus subtítulos.",
+    "description": "Welcome page, step 3: why Dubwave asks for access."
+  },
+  "welcomeAccessSkip": {
+    "message": "También puedes omitirlo y permitir los sitios uno por uno desde el icono de la barra.",
+    "description": "Welcome page, step 3: the alternative to all sites."
+  },
+  "welcomeHowTitle": {
+    "message": "Cómo usarlo",
+    "description": "Welcome page, step 3: heading of the instructions."
+  },
+  "welcomeHowOpen": {
+    "message": "Abre un video con subtítulos.",
+    "description": "Welcome page, step 3: instruction."
+  },
+  "welcomeHowButton": {
+    "message": "Haz clic en el botón de Dubwave sobre el video.",
+    "description": "Welcome page, step 3: instruction with access to all sites."
+  },
+  "welcomeHowToolbar": {
+    "message": "Haz clic en el icono de Dubwave en la barra del navegador y actívalo.",
+    "description": "Welcome page, step 3: instruction without access to all sites."
+  },
+  "welcomeHowShortcut": {
+    "message": "O pulsa $SHORTCUT$ para activarlo o desactivarlo.",
+    "description": "Welcome page, step 3: the keyboard shortcut.",
+    "placeholders": {
+      "shortcut": {
+        "content": "$1"
+      }
+    }
+  },
+  "welcomeHowPin": {
+    "message": "Fija Dubwave en la barra para tener sus controles a mano.",
+    "description": "Welcome page, step 3: instruction."
+  },
+  "welcomeDone": {
+    "message": "Listo",
+    "description": "Welcome page, step 3: button that closes the page."
   }
 }
