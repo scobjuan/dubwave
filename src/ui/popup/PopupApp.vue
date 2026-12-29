@@ -2,7 +2,6 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { type Browser, browser } from 'wxt/browser'
 
-import { TOGGLE_COMMAND } from '@/background/commands'
 import { isFrameChanged, type TabStatus } from '@/shared/frame-api'
 import { t } from '@/shared/i18n'
 import {
@@ -27,6 +26,7 @@ import DwSegmented from '@/ui/components/DwSegmented.vue'
 import DwSwitch from '@/ui/components/DwSwitch.vue'
 import DwVoicePicker from '@/ui/components/DwVoicePicker.vue'
 import { useSettings } from '@/ui/composables/use-settings'
+import { toggleShortcut } from '@/ui/shortcut'
 import {
   hasAllSites,
   hasSite,
@@ -103,9 +103,7 @@ onMounted(async () => {
   browser.runtime.onMessage.addListener(onMessage)
   const [tab] = await browser.tabs.query({ active: true, currentWindow: true })
   host.value = hostOf(tab?.url)
-  const commands = await browser.commands.getAll()
-  shortcut.value =
-    commands.find((command) => command.name === TOGGLE_COMMAND)?.shortcut ?? ''
+  shortcut.value = await toggleShortcut()
   if (tab?.id !== undefined && host.value) {
     tabId.value = tab.id
     const [injected, granted, all] = await Promise.all([

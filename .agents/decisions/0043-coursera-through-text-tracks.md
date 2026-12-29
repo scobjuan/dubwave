@@ -41,5 +41,5 @@ track (German), and it kept reading the old track when a page swapped the tracks
 
 - Every site with several plain text tracks gets the better choice, not only Coursera.
 - The owner checked real lectures in Chromium on 2026-12-27: the player keeps the modes Dubwave
-  sets. Firefox is not checked yet. If the player starts resetting them, Coursera needs its own
+  sets. Firefox passed the same run on 2026-12-28. If the player starts resetting them, Coursera needs its own
   adapter and a new ADR.
