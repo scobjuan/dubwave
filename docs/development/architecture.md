@@ -54,6 +54,12 @@ translates that is not the target, which site adapters read from `SourceContext.
 The player's caption layer (`.vp-captions`) is hidden while the source runs. The e2e fixture
 `e2e/site/vimeo/player.html` mirrors the player's markup and its mode resets.
 
+The Udemy adapter (`src/adapters/udemy/`, ADR 0044) reads caption files the same way
+(`src/adapters/caption-files.ts`, shared with Vimeo), but Udemy's players have no `<track>`
+elements: a page script reads their list of files from the React components around the video, every
+half second while a source asks for it, and the source validates each list (`protocol.ts`). The e2e
+fixture is `e2e/site/udemy/lecture.html`.
+
 ## Translation host
 
 Translation runs in one place per browser (ADR 0027): content scripts and extension pages send

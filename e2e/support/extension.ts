@@ -61,8 +61,8 @@ export const test = base.extend<ExtensionFixtures>({
     const worker =
       context.serviceWorkers()[0] ??
       (await context.waitForEvent('serviceworker'))
-    // The background registers the content script and the YouTube page script on install
-    // (ADR 0021, ADR 0033); wait for both.
+    // The background registers the content script and the page scripts of YouTube and
+    // Udemy on install (ADR 0021, ADR 0033, ADR 0044); wait for the three.
     await expect
       .poll(() =>
         worker.evaluate(
@@ -74,7 +74,7 @@ export const test = base.extend<ExtensionFixtures>({
             ).length
         )
       )
-      .toBe(2)
+      .toBe(3)
     await use(worker)
   },
   extensionId: async ({ background }, use) => {

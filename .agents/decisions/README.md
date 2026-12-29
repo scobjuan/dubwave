@@ -47,3 +47,4 @@ One decision per file. Never edit an accepted ADR to change its decision: write 
 | [0041](0041-floating-button-avoids-player-controls.md) | The floating button keeps clear of the player's own buttons                        | accepted           |
 | [0042](0042-read-picked-target-subtitles.md)           | The voice reads subtitles the viewer picked in the target language                 | accepted           |
 | [0043](0043-coursera-through-text-tracks.md)           | Coursera works through the generic text track adapter                              | accepted           |
+| [0044](0044-udemy-adapter.md)                          | Udemy subtitles from the player's own list of files                                | accepted           |

@@ -6,7 +6,7 @@
 | YouTube                                 | Manual and automatic captions          | Supported |
 | Vimeo (vimeo.com and embeds)            | The player's caption files (WebVTT)    | Supported |
 | Coursera                                | HTML5 `<track>` elements               | Supported |
-| Udemy                                   | Platform subtitle files                | Planned   |
+| Udemy                                   | The player's caption files (WebVTT)    | Supported |
 | Netflix, Prime Video, Disney+           | Platform subtitle files (TTML, WebVTT) | Planned   |
 | Videos without subtitles, live streams  | Speech recognition on the device       | Later     |
 
@@ -25,3 +25,8 @@ reach them.
 On Coursera, Dubwave uses the subtitles you turned on in the player, or picks a track it can
 translate into your language when none is on. The player's subtitles are hidden while Dubwave is on
 and come back when it is turned off.
+
+On Udemy, Dubwave uses the captions you turned on in a lecture, or picks a file it can translate
+into your language when none is on. In the preview videos of a course page it always picks the file
+itself. Udemy's captions are hidden while Dubwave is on and come back when it is turned off. Udemy
+Business sites (`company.udemy.com`) are not supported yet.

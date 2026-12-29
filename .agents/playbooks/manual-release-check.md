@@ -44,6 +44,13 @@ Coursera, in addition:
 - With subtitles on in the player: they are hidden while Dubwave is on and come back after.
 - The next lecture, without reloading the page, replaces the old lines.
 
+Udemy, in addition (a lecture, with an account):
+
+- With the player's captions off, Dubwave's lines appear from a file it can translate.
+- Turning on another language in the player moves Dubwave to it; the player's captions stay hidden
+  while Dubwave is on and come back after.
+- The next lecture, without reloading the page, replaces the old lines.
+
 Chromium, once per release, in a browser started normally (not by Playwright, which hides this):
 
 14. On a fresh profile, the download card's Download opens the Dubwave window; Download there

@@ -1,6 +1,6 @@
+import { isLanguageTag } from '../language-tag'
 import { isYoutubeUrl } from './pages'
 import {
-  isLanguageTag,
   isVideoId,
   MAX_BODY,
   PAGE_TAG,

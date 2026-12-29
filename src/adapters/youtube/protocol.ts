@@ -4,6 +4,8 @@
  * side validates every one.
  */
 
+import { isLanguageTag } from '../language-tag'
+
 /** Tag of the messages the page script sends. */
 export const PAGE_TAG = 'dubwave-youtube-page'
 /** Tag of the messages the extension sends to the page script. */
@@ -40,7 +42,6 @@ export interface ExtensionMessage {
 }
 
 const VIDEO_ID = /^[\w-]{1,64}$/
-const LANGUAGE = /^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8}){0,3}$/
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -57,14 +58,6 @@ const hasKeys = (value: Record<string, unknown>, keys: string[]): boolean => {
  */
 export const isVideoId = (value: unknown): value is string =>
   typeof value === 'string' && VIDEO_ID.test(value)
-
-/**
- * True for a valid language tag.
- * @param value - candidate
- * @returns whether it looks like a BCP 47 language tag
- */
-export const isLanguageTag = (value: unknown): value is string =>
-  typeof value === 'string' && LANGUAGE.test(value)
 
 /**
  * Validates a message from the page script.

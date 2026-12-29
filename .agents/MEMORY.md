@@ -1,6 +1,6 @@
 # Project memory (max 250 lines, prune every session)
 
-Updated: 2026-12-27 | Version: 0.0.0 (unreleased) | Phase: 5 (Coursera merged, Udemy next)
+Updated: 2026-12-28 | Version: 0.0.0 (unreleased) | Phase: 5 done, 6 next
 
 Live state for the next session. Keep it short and current; git keeps the history.
 Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.md`.
@@ -30,7 +30,7 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 
 ## In progress (max 10)
 
-- Phases 3 and 4 merged; YouTube (Phase 5 step 1) merged 2026-12-15 (PR #17).
+- Phases 3, 4 and 5 done: YouTube merged 2026-12-15 (PR #17), Udemy (ADR 0044) on 2026-12-28.
 - Reliability fixes and the Chromium model source (ADR 0039) merged 2026-12-16 (PR #18, owner's
   OK after my real-engine checks in Chromium 157 and Brave 155). Owner accepted ADRs 0035-0039 on
   2026-12-16. No Windows check was possible here.
@@ -43,11 +43,11 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 
 ## Next steps (max 20)
 
-1. Udemy (Phase 5 order): branch `feat/udemy-adapter` from `main`, spike first. Check `robots.txt`
-   before opening anything; the owner may have to report the player structure from their browser.
-2. Owner's Firefox run on Coursera and Vimeo (items 11-13 of `manual-release-check.md`) and the Firefox Cancel
+1. Phase 6 (PLAN order): Netflix, with the owner's go-ahead. Branch from `main`, spike first; check
+   `robots.txt`. It needs an account: prepare a console snippet that copies its own result.
+2. Owner's Firefox run on Udemy, Coursera and Vimeo (items 11-13 of `manual-release-check.md`) and the Firefox Cancel
    check of the host download.
-3. `host-download.spec.ts` axe test is flaky under load (seen in PR #17 and on 2026-12-16).
+3. Udemy Business (`<company>.udemy.com`) is not covered (ADR 0044): needs someone with an account.
 4. GitHub settings, each with the owner's OK: Pages source "GitHub Actions" (docs.yml), protect
    `main` (squash only, required CI), topics.
 5. Phase 7: re-enable the Release workflow (`gh workflow enable release.yml`); the owner disabled
@@ -73,14 +73,6 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
   settings or store accounts yet. Dependabot is active and opens update PRs.
 
 ## Session log (max 40)
-
-- 2026-12-14 Owner merged #16 (ducking); branch deleted, `main` updated over HTTPS. Phase 5 per
-  PLAN order: YouTube spike (player's timedtext needs `pot`), adapter registry and the YouTube
-  adapter. Owner's manual runs on real YouTube led to fixes: next-video resync, no emojis or
-  music notes in the voice, and ADR 0034 (download window, Chromium per-origin Translator).
-  Firefox manual checks need a plain Firefox (webdriver flag empties YouTube captions). Owner
-  accepted ADR 0033 and 0034, OK'd PR #17 (CI caught a window-retry bug, fixed) and merged it on
-  2026-12-15; branch deleted. Owner ended the session. Next: "Next steps" 1.
 
 - 2026-12-15 Owner reported, from another computer: one line in two not dubbed, translation and
   dub dead after pause/play until restart (Windows, Chrome), nothing in Brave, a colleague's
@@ -117,6 +109,11 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
   keeps me out): generic adapter improved (ADR 0043). Owner merged Dependabot #23-#26, tested in the
   Chromium I prepared (`~/.cache/dubwave-test/abrir.sh`) and OK'd PRs #28 and #29. Merged branches
   deleted. Next: "Next steps" 1.
+
+- 2026-12-28 Udemy: spike on a course preview, owner's console reports from a lecture, ADR 0044, adapter
+  with a page script, Vimeo's file reading shared (`caption-files.ts`). Real preview checked in Chromium
+  with the fake translator. The flaky `host-download` axe test (also failing on `main`) split in two.
+  Owner tested a lecture in the Chromium I left open, accepted ADR 0044 and OK'd the PR and its merge.
 
 ## ADR index
 
