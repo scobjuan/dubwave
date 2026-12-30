@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Heavy page fixture</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        margin: 1rem;
+      }
+
+      #player {
+        position: relative;
+        width: 640px;
+        background: #000;
+      }
+
+      video {
+        display: block;
+        width: 100%;
+      }
+
+      #dock {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>A heavy page</h1>
+      <div id="player">
+        <video src="/sync.webm" preload="auto" loop muted playsinline>
+          <track kind="subtitles" src="/sync.vtt" srclang="en" default />
+        </video>
+        <div id="dock"><button type="button">Share</button></div>
+      </div>
+      <p id="clock"></p>
+      <div id="comments"></div>
+    </main>
+    <script>
+      // As large as a YouTube page with its comments loaded (40,000 elements), and never still.
+      const comments = document.getElementById('comments')
+      const rows = document.createDocumentFragment()
+      for (let i = 0; i < 5000; i += 1) {
+        const row = document.createElement('div')
+        for (const tag of ['a', 'button', 'div']) {
+          const outer = document.createElement(tag)
+          const inner = document.createElement('span')
+          inner.textContent = `${tag} ${i}`
+          outer.append(inner)
+          row.append(outer)
+        }
+        row.append(document.createElement('hr'))
+        rows.append(row)
+      }
+      comments.append(rows)
+      const clock = document.getElementById('clock')
+      setInterval(() => {
+        const tick = document.createElement('span')
+        tick.textContent = String(performance.now())
+        clock.replaceChildren(tick)
+      }, 100)
+    </script>
+  </body>
+</html>

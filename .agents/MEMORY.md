@@ -31,8 +31,10 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 ## In progress (max 10)
 
 - Phases 3, 4 and 5 done: YouTube merged 2026-12-15 (PR #17), Udemy (ADR 0044) on 2026-12-28.
-- Phase 7: welcome page (PR #31) and WCAG audit (`fix/accessibility`, ADR 0045) done, the audit tested by the
+- Phase 7: welcome page (PR #31) and WCAG audit (PR #32, ADR 0045) done, the audit tested by the
   owner in Chromium on 2026-12-29. Not tried: a real screen reader, the keyboard order in Firefox.
+- Performance budgets done (`feat/performance-budgets`, ADR 0046): YouTube main-thread use with Dubwave on went
+  from 223 to 17 ms/s; `Pace`, geometry before hit tests, sliced shadow root search, e2e budget.
 - Vimeo (Phase 5 step 2, PR #19, ADR 0040) and the floating button off the player's buttons
   (PR #20, ADR 0041) merged 2026-12-22 on the owner's word after my real-player checks in
   Chromium (`vimeo.com` and an embed). Firefox checked by the owner on 2026-12-28.
@@ -41,8 +43,9 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 
 ## Next steps (max 20)
 
-1. Check that the `fix/accessibility` PR is merged and `main` CI is green, then Phase 7 in PLAN order:
-   performance budgets, Firefox parity (include the keyboard order), docs, store assets, 0.1.0.
+1. Check that the `feat/performance-budgets` PR is merged and `main` CI is green, then Phase 7 in PLAN order:
+   Firefox parity (include the keyboard order and the performance work), docs and privacy policy, store
+   assets, 0.1.0.
    Phase 6 is postponed: the owner has no Netflix, Prime Video or Disney+ account now. Ready for Netflix:
    `~/.cache/dubwave-test/probe-netflix` (measuring extension; the owner presses its button and pastes the
    report). Before 0.1.0, ask whether it ships without these three sites (ADR 0009 lists them).
@@ -103,7 +106,8 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
   not see. Stopped at: owner ended the day before trying it or approving the commit. Next: "Next steps" 1.
 
 - 2026-12-29 Owner's keyboard test failed on YouTube (button 63 Tabs away): `FocusOrder` and ADR 0045, accepted.
-  Second test passed; owner OK'd push, PR and merge on green CI. Next: "Next steps" 1.
+  Second test passed; PR #32 merged, `main` CI green. Performance budgets: profiled real YouTube, found and
+  fixed two costly searches. Next: "Next steps" 1.
 
 ## ADR index
 

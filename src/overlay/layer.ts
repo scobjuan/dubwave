@@ -1,11 +1,11 @@
 import tokensCss from '@/shared/design/tokens.css?inline'
+import { Pace } from '@/shared/pace'
 import type { Settings } from '@/shared/settings'
 
 import {
   type Box,
   CORNER,
   findSpot,
-  holds,
   isFarther,
   pageObstacles,
   playerOf,
@@ -37,6 +37,9 @@ const BUTTON_SIZE = 44
  * fullscreen, its own header covers the resized video for a moment.
  */
 export const SETTLE_MS = 400
+
+/** Longest wait for another look at the player's controls on slow pages (ADR 0046). */
+const MAX_SEARCH_MS = 2000
 
 /** Inactivity before the button hides in fullscreen (ADR 0010). */
 export const IDLE_MS = 3000
@@ -134,6 +137,7 @@ export class Layer {
   private idleTimer: ReturnType<typeof setTimeout> | undefined
   private spot: Spot = CORNER
   private spotFrame = ''
+  private readonly search = new Pace(SETTLE_MS, MAX_SEARCH_MS)
   /** A farther spot seen at the last check, and since when (see {@link SETTLE_MS}). */
   private nextSpot: { spot: Spot; since: number } | null = null
 
@@ -419,22 +423,24 @@ export class Layer {
       this.spot = CORNER
       this.nextSpot = null
     }
-    const size = this.button.getBoundingClientRect().width || BUTTON_SIZE
-    const host = this.host
-    const player = playerOf(this.options.video)
-    const found = findSpot(
-      frame,
-      size,
-      pageObstacles(this.doc, frame, {
-        isOwn: (element) => element === host,
-        inPlayer: (control) => holds(player, control)
-      })
-    )
-    this.settle(found)
+    if (this.search.wait === 0)
+      this.settle(this.search.run(() => this.lookForSpot(frame)))
     this.root.style.setProperty('--dw-fab-top', `${String(this.spot.top)}px`)
     this.root.style.setProperty(
       '--dw-fab-right',
       `${String(this.spot.right)}px`
+    )
+  }
+
+  private lookForSpot(frame: Box): Spot {
+    const { host } = this
+    return findSpot(
+      frame,
+      this.button.getBoundingClientRect().width || BUTTON_SIZE,
+      pageObstacles(this.doc, frame, {
+        isOwn: (element) => element === host,
+        player: playerOf(this.options.video)
+      })
     )
   }
 

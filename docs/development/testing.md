@@ -13,6 +13,9 @@
   root, an embedded frame), served on `http://127.0.0.1:4310` by `e2e/support/serve-site.mjs`
   with byte-range support so videos can seek. The sample video is synthetic (a plain color clip made with
   ffmpeg); fixtures never contain copyrighted media.
+- **Main-thread budget** (ADR 0046): `e2e/specs/performance.spec.ts` profiles the content script on
+  a page of 40,000 elements. It may use at most 50 ms of every second, and 50 ms in a row. The
+  report shows the measured numbers as annotations.
 - **Site adapters** are tested against recorded fixtures (subtitle payloads and minimal
   page markup), never against live paid services. Before each release the owner runs the
   manual checklist on the real sites.
