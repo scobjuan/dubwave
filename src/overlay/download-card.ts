@@ -95,10 +95,15 @@ export interface CardActions {
 /**
  * The model download card of the in-page layer, next to the floating button: asks before a
  * one-time download, shows its progress and the outcome. Progress is announced to screen
- * readers every 25%. Built with DOM calls; every text is set with `textContent`.
+ * readers every 25%, in a live region of its own ({@link live}). Built with DOM calls; every text is set with `textContent`.
  */
 export class DownloadCard {
   readonly element: HTMLDivElement
+  /**
+   * Announcements for screen readers. To be placed next to the card, not inside: a region that
+   * appears together with its text is often not announced.
+   */
+  readonly live: HTMLDivElement
   private readonly title: HTMLElement
   private readonly text: HTMLSpanElement
   private readonly progress: HTMLDivElement
@@ -106,18 +111,22 @@ export class DownloadCard {
   private readonly percent: HTMLSpanElement
   private readonly primary: HTMLButtonElement
   private readonly secondary: HTMLButtonElement
-  private readonly live: HTMLDivElement
   private state: CardState = { kind: 'hidden' }
   private announced = 0
-  private readyTimer: ReturnType<typeof setTimeout> | undefined
+  private closeTimer: ReturnType<typeof setTimeout> | undefined
+  private hovered = false
+  /** The keyboard focus is in the card; a focus that came from a click does not count. */
+  private focused = false
 
   /**
    * @param doc - document that owns the nodes
    * @param actions - button callbacks
+   * @param opener - control that gets the keyboard focus when the card closes with it
    */
   constructor(
     doc: Document,
-    private readonly actions: CardActions
+    private readonly actions: CardActions,
+    private readonly opener: HTMLElement
   ) {
     const make = <K extends keyof HTMLElementTagNameMap>(
       tag: K,
@@ -130,6 +139,7 @@ export class DownloadCard {
     this.element = make('div', 'dw-dl')
     this.element.setAttribute('role', 'group')
     this.element.setAttribute('aria-labelledby', 'dw-dl-title')
+    this.element.tabIndex = -1
     this.element.hidden = true
     this.title = make('strong', 'dw-dl__title')
     this.title.id = 'dw-dl-title'
@@ -150,18 +160,28 @@ export class DownloadCard {
     row.append(this.primary, this.secondary)
     this.live = make('div', 'dw-dl__live')
     this.live.setAttribute('aria-live', 'polite')
-    this.element.append(
-      this.title,
-      this.text,
-      this.progress,
-      this.percent,
-      row,
-      this.live
-    )
+    this.element.append(this.title, this.text, this.progress, this.percent, row)
 
     // Clicks stay inside the card: the page must not see them (for example as play or pause).
     this.element.addEventListener('click', (event) => {
       event.stopPropagation()
+    })
+    this.element.addEventListener('pointerenter', () => {
+      this.hovered = true
+      this.schedule()
+    })
+    this.element.addEventListener('pointerleave', () => {
+      this.hovered = false
+      this.schedule()
+    })
+    this.element.addEventListener('focusin', (event) => {
+      this.focused = (event.target as Element).matches(':focus-visible')
+      this.schedule()
+    })
+    this.element.addEventListener('focusout', (event) => {
+      if (this.element.contains(event.relatedTarget as Node | null)) return
+      this.focused = false
+      this.schedule()
     })
     this.primary.addEventListener('click', () => {
       if (this.state.kind === 'ask') this.actions.onDownload()
@@ -181,13 +201,15 @@ export class DownloadCard {
   }
 
   /**
-   * Shows a state; `ready` closes by itself after {@link READY_MS}.
+   * Shows a state; `ready` closes by itself after {@link READY_MS} and notices after
+   * {@link NOTICE_MS}. The keyboard focus stays in the card while it is open.
    * @param state - new state
    */
   show(state: CardState): void {
-    clearTimeout(this.readyTimer)
     if (state.kind !== 'downloading') this.announced = 0
     this.state = state
+    // Before anything is hidden: a hidden control loses the focus to the page.
+    if (state.kind === 'hidden' && this.focused) this.opener.focus()
     this.element.hidden = state.kind === 'hidden'
     this.element.classList.toggle(
       'dw-dl--failed',
@@ -205,6 +227,11 @@ export class DownloadCard {
       this.primary.textContent = primary
       this.secondary.textContent = secondary
       this.text.hidden = text === ''
+      const focusedGoesAway =
+        this.focused &&
+        ((primary === '' && this.primary.matches(':focus')) ||
+          (secondary === '' && this.secondary.matches(':focus')))
+      if (focusedGoesAway && title !== '') this.element.focus()
       this.primary.hidden = primary === ''
       this.secondary.hidden = secondary === ''
     }
@@ -228,6 +255,9 @@ export class DownloadCard {
     switch (state.kind) {
       case 'hidden':
         set('', '', '', '')
+        this.announce('')
+        this.hovered = false
+        this.focused = false
         break
       case 'ask':
         set(
@@ -238,6 +268,7 @@ export class DownloadCard {
           t('dlDownload'),
           t('dlNotNow')
         )
+        this.announce(t('dlAskTitle', [state.from, state.to]))
         break
       case 'downloading': {
         const { sizes } = state
@@ -256,43 +287,60 @@ export class DownloadCard {
         const step = Math.floor(value / 25) * 25
         if (step > this.announced) {
           this.announced = step
-          this.live.textContent = t('dlProgressAnnounce', String(step))
-        }
+          this.announce(t('dlProgressAnnounce', String(step)))
+        } else if (step === 0) this.announce('')
         break
       }
       case 'waiting':
         set(t('dlWaiting'), t('dlWaitingHint'), '', t('dlCancel'))
-        this.live.textContent = t('dlWaiting')
+        this.announce(t('dlWaiting'))
         break
       case 'checking':
         set(t('dlChecking'), t('dlCheckingHint'), '', '')
-        this.live.textContent = t('dlChecking')
+        this.announce(t('dlChecking'))
         break
       case 'ready':
         set(t('dlReady'), '', '', '')
-        this.live.textContent = t('dlReady')
-        this.readyTimer = setTimeout(() => {
-          this.show({ kind: 'hidden' })
-        }, READY_MS)
+        this.announce(t('dlReady'))
         break
       case 'failed':
         set(t('dlFailed'), t('dlFailedHint'), t('dlRetry'), t('dlNotNow'))
-        this.live.textContent = t('dlFailed')
+        this.announce(t('dlFailed'))
         break
       case 'notice': {
         const [title, text, close] = noticeTexts(state)
         set(title, text, '', close)
-        this.live.textContent = title
-        this.readyTimer = setTimeout(() => {
-          this.show({ kind: 'hidden' })
-        }, NOTICE_MS)
+        this.announce(title)
         break
       }
     }
+    this.schedule()
+  }
+
+  /** Changes the announcement; the same text is not announced again. */
+  private announce(text: string): void {
+    if (this.live.textContent !== text) this.live.textContent = text
+  }
+
+  /**
+   * Starts the wait that closes the card. A notice stays while the pointer or the keyboard focus
+   * is on it, so that it can be read without hurry (WCAG 2.2.1).
+   */
+  private schedule(): void {
+    clearTimeout(this.closeTimer)
+    const { kind } = this.state
+    if (kind !== 'ready' && kind !== 'notice') return
+    if (kind === 'notice' && (this.hovered || this.focused)) return
+    this.closeTimer = setTimeout(
+      () => {
+        this.show({ kind: 'hidden' })
+      },
+      kind === 'ready' ? READY_MS : NOTICE_MS
+    )
   }
 
   /** Stops the pending timer. */
   destroy(): void {
-    clearTimeout(this.readyTimer)
+    clearTimeout(this.closeTimer)
   }
 }

@@ -25,6 +25,7 @@ import DwMark from '@/ui/components/DwMark.vue'
 import DwSegmented from '@/ui/components/DwSegmented.vue'
 import DwSwitch from '@/ui/components/DwSwitch.vue'
 import DwVoicePicker from '@/ui/components/DwVoicePicker.vue'
+import { useKeptFocus } from '@/ui/composables/use-kept-focus'
 import { useSettings } from '@/ui/composables/use-settings'
 import { toggleShortcut } from '@/ui/shortcut'
 import {
@@ -41,6 +42,8 @@ const host = ref<string | null>(null)
 const status = ref<TabStatus>({ injected: false, videos: 0, active: false })
 const access = ref(false)
 const shortcut = ref('')
+
+useKeptFocus(access)
 
 const uiLanguage = browser.i18n.getUILanguage()
 
@@ -373,6 +376,7 @@ const openSettings = (): Promise<void> => browser.runtime.openOptionsPage()
 
 .dw-popup__range {
   width: 100%;
+  min-height: 1.5rem;
   accent-color: var(--dw-color-accent);
 }
 

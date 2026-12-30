@@ -12,6 +12,7 @@ import {
   type Spot
 } from './button-spot'
 import { type CardActions, DownloadCard } from './download-card'
+import { FocusOrder } from './focus-order'
 import layerCss from './layer.css?inline'
 import { NativeFallback } from './native-fallback'
 
@@ -19,6 +20,9 @@ import { NativeFallback } from './native-fallback'
 export interface LayerText {
   text: string
   original: string
+  /** Languages of both lines, so that screen readers pronounce them right; absent if unknown. */
+  lang?: string | null
+  originalLang?: string | null
 }
 
 /** Smallest player that gets a layer; smaller videos are previews or ads. */
@@ -88,6 +92,8 @@ export interface LayerOptions {
   settings: Settings
   /** Accessible name of the floating button. */
   label: string
+  /** Interface language: the page around the layer may be in another one. */
+  lang?: string
   onToggle: () => void
   /** Buttons of the model download card; without them the card does nothing. */
   card?: CardActions
@@ -120,6 +126,7 @@ export class Layer {
   private readonly resizeObserver: ResizeObserver | null
   private readonly interval: ReturnType<typeof setInterval>
   private readonly native: NativeFallback
+  private readonly focusOrder: FocusOrder
   private settings: Settings
   private active = false
   private topLayer = false
@@ -170,6 +177,7 @@ export class Layer {
 
     this.root = doc.createElement('div')
     this.root.className = 'dw-layer'
+    if (options.lang) this.root.lang = options.lang
 
     this.subs = doc.createElement('div')
     this.subs.className = 'dw-subs'
@@ -198,10 +206,25 @@ export class Layer {
       options.onToggle()
     })
 
-    this.card = new DownloadCard(doc, options.card ?? NO_CARD_ACTIONS)
+    this.card = new DownloadCard(
+      doc,
+      options.card ?? NO_CARD_ACTIONS,
+      this.button
+    )
 
-    this.root.append(this.subs, this.live, this.button, this.card.element)
+    this.root.append(
+      this.subs,
+      this.live,
+      this.button,
+      this.card.element,
+      this.card.live
+    )
     shadow.append(style, this.root)
+    this.focusOrder = new FocusOrder({
+      video,
+      host: this.host,
+      root: this.root
+    })
 
     this.resizeObserver =
       typeof ResizeObserver === 'undefined'
@@ -263,12 +286,19 @@ export class Layer {
       view.original !== view.text
         ? view.original
         : ''
+    const lang = view.lang ?? ''
+    this.line.lang = lang
+    this.original.lang = view.originalLang ?? ''
     this.line.textContent = text
     this.original.textContent = text ? original : ''
     this.subs.hidden = text === ''
     this.native.show(text && original ? `${original}\n${text}` : text)
-    if (this.settings.announce && text && this.live.textContent !== text)
-      this.live.textContent = text
+    // Emptied between lines, so that a line said twice is announced twice.
+    const announced = this.settings.announce ? text : ''
+    if (this.live.textContent !== announced) {
+      this.live.lang = lang
+      this.live.textContent = announced
+    }
   }
 
   /** Moves and sizes the layer over the video; hides it for tiny or hidden players. */
@@ -311,6 +341,7 @@ export class Layer {
     this.doc.removeEventListener('fullscreenchange', this.onFullscreenChange)
     this.doc.removeEventListener('pointermove', this.onPointerMove)
     this.setTopLayer(false)
+    this.focusOrder.destroy()
     this.card.destroy()
     this.native.destroy()
     this.host.remove()

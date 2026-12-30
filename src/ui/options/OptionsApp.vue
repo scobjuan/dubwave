@@ -21,6 +21,7 @@ import DwMark from '@/ui/components/DwMark.vue'
 import DwSegmented from '@/ui/components/DwSegmented.vue'
 import DwSwitch from '@/ui/components/DwSwitch.vue'
 import DwVoicePicker from '@/ui/components/DwVoicePicker.vue'
+import { useKeptFocus } from '@/ui/composables/use-kept-focus'
 import { useSettings } from '@/ui/composables/use-settings'
 import TranslationPairs from '@/ui/options/TranslationPairs.vue'
 import { toggleShortcut } from '@/ui/shortcut'
@@ -145,6 +146,8 @@ const setField = <K extends 'theme' | 'floatingButton' | 'announce'>(
 ): Promise<void> => update((current) => ({ ...current, [key]: value }))
 
 const setTheme = (theme: Theme): Promise<void> => setField('theme', theme)
+
+useKeptFocus([allSites, allowed, settings])
 
 // Permission requests run first in click handlers: browsers require a user gesture.
 const allowAll = async (): Promise<void> => {
@@ -755,6 +758,7 @@ const changeShortcut = async (): Promise<void> => {
 
 .dw-field {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--dw-space-1);
   font-size: var(--dw-font-size-label);
   font-weight: var(--dw-font-weight-medium);
@@ -885,6 +889,7 @@ const changeShortcut = async (): Promise<void> => {
 
 .dw-range {
   width: 100%;
+  min-height: 1.5rem;
   accent-color: var(--dw-color-accent);
 }
 

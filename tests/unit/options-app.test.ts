@@ -211,6 +211,19 @@ describe('OptionsApp', () => {
     expect(wrapper.text()).toContain('No sites yet.')
   })
 
+  it('keeps the keyboard focus in the section after removing a site', async () => {
+    const wrapper = mount(OptionsApp, { attachTo: document.body })
+    await flushPromises()
+    const remove = wrapper.get<HTMLElement>(
+      '[aria-label="Remove videos.example.com"]'
+    )
+    remove.element.focus()
+    await remove.trigger('click')
+    await flushPromises()
+    expect(document.activeElement?.id).toBe('dw-sites-title')
+    wrapper.unmount()
+  })
+
   it('adds and removes always-on sites, asking for access first', async () => {
     const wrapper = await open()
     const input = wrapper.get('#dw-new-site')

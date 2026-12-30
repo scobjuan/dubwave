@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Busy page fixture</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        margin: 1rem;
+      }
+
+      #player {
+        width: 640px;
+        background: #000;
+      }
+
+      video {
+        display: block;
+        width: 100%;
+      }
+
+      li {
+        margin-block: 1rem;
+      }
+    </style>
+  </head>
+  <body>
+    <header><a href="#home">Home</a></header>
+    <main>
+      <h1>A page with many controls</h1>
+      <div id="player">
+        <video src="/sync.webm" preload="auto" playsinline>
+          <track kind="subtitles" src="/sync.es.vtt" srclang="es" default />
+        </video>
+        <button type="button">Play</button>
+        <button type="button">Mute</button>
+      </div>
+      <ul id="related"></ul>
+    </main>
+    <script>
+      // As on real video sites: dozens of links between the player and the end of the page.
+      const related = document.getElementById('related')
+      for (let i = 1; i <= 60; i += 1) {
+        const link = document.createElement('a')
+        link.href = `#video-${i}`
+        link.textContent = `Video ${i}`
+        const item = document.createElement('li')
+        item.append(link)
+        related.append(item)
+      }
+    </script>
+  </body>
+</html>

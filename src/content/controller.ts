@@ -112,6 +112,7 @@ class VideoSession {
       video,
       settings,
       label,
+      lang: deps.translation.uiLanguage,
       onToggle,
       card: {
         onDownload: () => {
@@ -348,9 +349,14 @@ class VideoSession {
       this.updateNotices()
       return
     }
+    const pair = this.pair()
+    const source = this.language.language
+    const isTranslated = cues.length > 0 && ready
     this.layer.show({
-      text: cues.length > 0 && ready ? translated.join('\n') : original,
-      original
+      text: isTranslated ? translated.join('\n') : original,
+      original,
+      lang: isTranslated && pair ? pair.target : source,
+      originalLang: source
     })
     this.updateNotices()
   }
