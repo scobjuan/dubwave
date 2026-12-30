@@ -52,6 +52,7 @@ export class FocusOrder {
       'pointerdown',
       () => {
         this.offered = false
+        this.tab = null
       },
       capture
     )
@@ -80,6 +81,8 @@ export class FocusOrder {
   }
 
   private follow(event: KeyboardEvent): void {
+    // The timer below can be late: a new key ends the previous press.
+    this.tab = null
     if (event.key !== 'Tab' || event.ctrlKey || event.altKey || event.metaKey)
       return
     this.tab = event.shiftKey ? 'back' : 'forward'
