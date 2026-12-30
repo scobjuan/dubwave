@@ -20,6 +20,7 @@ import { mockI18n } from './support/i18n'
 describe('DownloadCard', () => {
   let actions: { [K in keyof CardActions]: Mock<() => void> }
   let card: DownloadCard
+  let opener: HTMLButtonElement
 
   const q = (selector: string): HTMLElement => {
     const found = card.element.querySelector<HTMLElement>(selector)
@@ -42,8 +43,9 @@ describe('DownloadCard', () => {
       onRetry: vi.fn<() => void>(),
       onCancel: vi.fn<() => void>()
     }
-    card = new DownloadCard(document, actions)
-    document.body.append(card.element)
+    opener = document.createElement('button')
+    card = new DownloadCard(document, actions, opener)
+    document.body.append(opener, card.element, card.live)
   })
 
   afterEach(() => {
@@ -93,14 +95,14 @@ describe('DownloadCard', () => {
     expect(q('.dw-dl__bar').style.width).toBe('10%')
     // The browser's own model downloads in a Dubwave window, which Cancel closes (ADR 0034).
     expect(visibleButtons()).toEqual(['Cancel'])
-    expect(q('.dw-dl__live').textContent).toBe('')
+    expect(card.live.textContent).toBe('')
     show(0.3)
-    expect(q('.dw-dl__live').textContent).toBe('Download 25% complete')
+    expect(card.live.textContent).toBe('Download 25% complete')
     show(0.4)
-    expect(q('.dw-dl__live').textContent).toBe('Download 25% complete')
+    expect(card.live.textContent).toBe('Download 25% complete')
     show(1.5)
     expect(q('.dw-dl__progress').getAttribute('aria-valuenow')).toBe('100')
-    expect(q('.dw-dl__live').textContent).toBe('Download 100% complete')
+    expect(card.live.textContent).toBe('Download 100% complete')
     // The primary button does nothing while a download runs.
     buttons()[0]?.click()
     expect(actions.onDownload).not.toHaveBeenCalled()
@@ -138,7 +140,7 @@ describe('DownloadCard', () => {
     expect(progress.getAttribute('aria-hidden')).toBe('true')
     expect(q('.dw-dl__bar').style.width).toBe('')
     expect(visibleButtons()).toEqual([])
-    expect(q('.dw-dl__live').textContent).toBe('Checking the model')
+    expect(card.live.textContent).toBe('Checking the model')
 
     card.show({
       kind: 'downloading',
@@ -180,7 +182,7 @@ describe('DownloadCard', () => {
     expect(progress.hidden).toBe(false)
     expect(progress.classList.contains('dw-dl__progress--checking')).toBe(true)
     expect(progress.getAttribute('aria-hidden')).toBe('true')
-    expect(q('.dw-dl__live').textContent).toBe('Continue in the Dubwave window')
+    expect(card.live.textContent).toBe('Continue in the Dubwave window')
     expect(visibleButtons()).toEqual(['Cancel'])
     buttons()[1]?.click()
     expect(actions.onCancel).toHaveBeenCalledOnce()
@@ -190,9 +192,70 @@ describe('DownloadCard', () => {
     vi.useFakeTimers()
     card.show({ kind: 'ready' })
     expect(q('.dw-dl__title').textContent).toBe('Ready. Translating now.')
-    expect(q('.dw-dl__live').textContent).toBe('Ready. Translating now.')
+    expect(card.live.textContent).toBe('Ready. Translating now.')
     vi.advanceTimersByTime(READY_MS)
     expect(card.current).toEqual({ kind: 'hidden' })
+    expect(card.element.hidden).toBe(true)
+  })
+
+  it('announces the question, and a second failure too', () => {
+    card.show({ kind: 'ask', from: 'Spanish', to: 'English' })
+    expect(card.live.textContent).toBe(
+      'Spanish → English needs a one-time download'
+    )
+    card.show({ kind: 'failed' })
+    card.show({
+      kind: 'downloading',
+      from: 'Spanish',
+      to: 'English',
+      fraction: 0
+    })
+    expect(card.live.textContent).toBe('')
+    card.show({ kind: 'failed' })
+    expect(card.live.textContent).toBe('Download failed')
+    card.show({ kind: 'hidden' })
+    expect(card.live.textContent).toBe('')
+  })
+
+  it('keeps its live region outside the card, which starts hidden', () => {
+    expect(card.element.contains(card.live)).toBe(false)
+    expect(card.live.getAttribute('aria-live')).toBe('polite')
+  })
+
+  it('keeps the keyboard focus when the focused button goes away', () => {
+    vi.useFakeTimers()
+    card.show({ kind: 'ask', from: 'Spanish', to: 'English' })
+    buttons()[0]?.focus()
+    card.show({ kind: 'checking' })
+    expect(document.activeElement).toBe(card.element)
+    card.show({ kind: 'ready' })
+    vi.advanceTimersByTime(READY_MS)
+    expect(card.element.hidden).toBe(true)
+    expect(document.activeElement).toBe(opener)
+  })
+
+  it('does not take the focus when it was elsewhere', () => {
+    const other = document.createElement('button')
+    document.body.append(other)
+    other.focus()
+    card.show({ kind: 'ask', from: 'Spanish', to: 'English' })
+    card.show({ kind: 'checking' })
+    card.show({ kind: 'hidden' })
+    expect(document.activeElement).toBe(other)
+  })
+
+  it('keeps a notice open while the pointer or the focus is on it', () => {
+    vi.useFakeTimers()
+    card.show({ kind: 'notice', notice: 'unknown' })
+    card.element.dispatchEvent(new Event('pointerenter'))
+    vi.advanceTimersByTime(NOTICE_MS * 2)
+    expect(card.element.hidden).toBe(false)
+    buttons()[1]?.focus()
+    card.element.dispatchEvent(new Event('pointerleave'))
+    vi.advanceTimersByTime(NOTICE_MS * 2)
+    expect(card.element.hidden).toBe(false)
+    buttons()[1]?.blur()
+    vi.advanceTimersByTime(NOTICE_MS)
     expect(card.element.hidden).toBe(true)
   })
 
@@ -246,7 +309,7 @@ describe('DownloadCard', () => {
       'Subtitles stay in Japanese. Dubwave translates English and Spanish for now.'
     )
     expect(visibleButtons()).toEqual(['OK'])
-    expect(q('.dw-dl__live').textContent).toBe(
+    expect(card.live.textContent).toBe(
       'Japanese → Spanish is not available yet'
     )
     expect(q('[role="progressbar"]').hidden).toBe(true)

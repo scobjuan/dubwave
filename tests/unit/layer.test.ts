@@ -66,7 +66,13 @@ describe('Layer', () => {
     const { video } = makeVideo(document, [], rect)
     document.body.append(video)
     const onToggle = vi.fn()
-    layer = new Layer({ video, settings, label: 'Dubwave subtitles', onToggle })
+    layer = new Layer({
+      video,
+      settings,
+      label: 'Dubwave subtitles',
+      lang: 'es',
+      onToggle
+    })
     return { video, onToggle, layer }
   }
 
@@ -138,6 +144,34 @@ describe('Layer', () => {
     layer.setActive(true)
     layer.show({ text: 'Line', original: '' })
     expect(live.textContent).toBe('Line')
+  })
+
+  it('tells the language of each line and of its own controls', () => {
+    const { layer } = create({ ...DEFAULT_SETTINGS, announce: true })
+    expect(q('.dw-layer').lang).toBe('es')
+    layer.setActive(true)
+    layer.show({
+      text: 'Hola',
+      original: 'Hello',
+      lang: 'es',
+      originalLang: 'en'
+    })
+    expect(q('.dw-subs__line').lang).toBe('es')
+    expect(q('.dw-subs__original').lang).toBe('en')
+    expect(q('.dw-live').lang).toBe('es')
+    // Unknown: an empty lang, so that the interface language is not inherited.
+    layer.show({ text: 'Hm', original: 'Hm' })
+    expect(q('.dw-subs__line').getAttribute('lang')).toBe('')
+  })
+
+  it('announces a line again when it is said again after a pause', () => {
+    const { layer } = create({ ...DEFAULT_SETTINGS, announce: true })
+    layer.setActive(true)
+    layer.show({ text: 'No', original: '' })
+    layer.show({ text: '', original: '' })
+    expect(q('.dw-live').textContent).toBe('')
+    layer.show({ text: 'No', original: '' })
+    expect(q('.dw-live').textContent).toBe('No')
   })
 
   it('hides the layer over tiny players', () => {

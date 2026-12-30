@@ -7,6 +7,7 @@ import { t } from '@/shared/i18n'
 import { askAvailability, askStorage } from '@/translate/client'
 import { downloadByPlan } from '@/translate/download'
 import type { LanguagePair } from '@/translate/engine'
+import { useKeptFocus } from '@/ui/composables/use-kept-focus'
 import { describeRow, PairList, type RowAction } from '@/ui/pair-list'
 
 const language = browser.i18n.getUILanguage()
@@ -36,6 +37,7 @@ onMounted(async () => {
 })
 
 const rows = computed(() => state.value.rows)
+useKeptFocus(state)
 
 const saved = computed(() => {
   const { info } = state.value

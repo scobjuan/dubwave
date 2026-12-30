@@ -66,7 +66,8 @@ a short note on the video tells you why: the pair is not available yet (Dubwave 
 English and Spanish for now), the subtitle language could not be told, or the translator stopped
 answering (**Translation paused**, shown after three failed tries in a row; Dubwave keeps trying
 and hides it once lines come back). Each note shows once per video and pair, closes by itself
-after a few seconds, and never covers the download card. **OK** or **Hide** closes it at once.
+after a few seconds (not while the pointer or the keyboard focus is on it), and never covers the
+download card. **OK** or **Hide** closes it at once.
 
 Settings lists every language pair under **Language pairs**: whether it is ready and which
 translator handles it (the browser's own or a local model, with its size). You can download a
@@ -92,3 +93,14 @@ while it is on; on Vimeo it hides the player's captions while it is on. A Vimeo 
 in another site also needs `player.vimeo.com` allowed. Coursera works through its own subtitle
 tracks, and Udemy lectures through the caption files of their player. Other site-specific players
 arrive with their adapters.
+
+## Keyboard and screen readers
+
+- Everything works with the keyboard. The Dubwave button and the notes under it come just before the
+  player's own controls: click the video, or move to the player with ++tab++, and the next stop is
+  Dubwave. ++shift+tab++ on the player's first control goes back to it.
+- In fullscreen the first ++tab++ goes to the Dubwave button. It hides after a few seconds, and comes
+  back when it gets the focus.
+- To hear the lines with your screen reader, turn on **Read subtitles to screen readers** in
+  Settings, **Appearance and accessibility**. Each line is read in its own language, if your screen
+  reader has a voice for it.

@@ -1,6 +1,6 @@
 # Project memory (max 250 lines, prune every session)
 
-Updated: 2026-12-28 | Version: 0.0.0 (unreleased) | Phase: 7 (6 postponed)
+Updated: 2026-12-29 | Version: 0.0.0 (unreleased) | Phase: 7 (6 postponed)
 
 Live state for the next session. Keep it short and current; git keeps the history.
 Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.md`.
@@ -31,9 +31,8 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 ## In progress (max 10)
 
 - Phases 3, 4 and 5 done: YouTube merged 2026-12-15 (PR #17), Udemy (ADR 0044) on 2026-12-28.
-- Reliability fixes and the Chromium model source (ADR 0039) merged 2026-12-16 (PR #18, owner's
-  OK after my real-engine checks in Chromium 157 and Brave 155). Owner accepted ADRs 0035-0039 on
-  2026-12-16. No Windows check was possible here.
+- Phase 7: welcome page (PR #31) and WCAG audit (`fix/accessibility`, ADR 0045) done, the audit tested by the
+  owner in Chromium on 2026-12-29. Not tried: a real screen reader, the keyboard order in Firefox.
 - Vimeo (Phase 5 step 2, PR #19, ADR 0040) and the floating button off the player's buttons
   (PR #20, ADR 0041) merged 2026-12-22 on the owner's word after my real-player checks in
   Chromium (`vimeo.com` and an embed). Firefox checked by the owner on 2026-12-28.
@@ -42,8 +41,8 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 
 ## Next steps (max 20)
 
-1. Phase 7 (owner's choice 2026-12-28): onboarding done (approved by the owner, `feat/onboarding`). Next in
-   PLAN order: WCAG 2.2 AA audit, then announcements, budgets, Firefox parity, docs, store assets.
+1. Check that the `fix/accessibility` PR is merged and `main` CI is green, then Phase 7 in PLAN order:
+   performance budgets, Firefox parity (include the keyboard order), docs, store assets, 0.1.0.
    Phase 6 is postponed: the owner has no Netflix, Prime Video or Disney+ account now. Ready for Netflix:
    `~/.cache/dubwave-test/probe-netflix` (measuring extension; the owner presses its button and pastes the
    report). Before 0.1.0, ask whether it ships without these three sites (ADR 0009 lists them).
@@ -76,25 +75,6 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 
 ## Session log (max 40)
 
-- 2026-12-15 Owner reported, from another computer: one line in two not dubbed, translation and
-  dub dead after pause/play until restart (Windows, Chrome), nothing in Brave, a colleague's
-  download stuck at 0%. Found and fixed on `fix/reliable-dub`: late-line drop rule, no time
-  limits in host/client/speech, Brave lacks Chrome's TranslateKit, window reported 0% while
-  waiting, offscreen creation race, window padding token. Found Mozilla CDN 406 for Chromium;
-  GCS spike done. Owner ended the session before choosing (asked to be asked tomorrow) and asked
-  for a shutdown. Next: "Next steps" 1.
-
-- 2026-12-16 Owner chose GCS + fixed host permission in the Chromium build only (option a).
-  ADR 0039, per-file URL and compression, gzip via `DecompressionStream`, model host kept out of
-  the content script registration (Chromium reports it as the whole host). Real download and
-  Bergamot translation checked in the Chromium build. make check and 42 e2e green. Owner asked me
-  to push, open the PR, run the tests myself and merge if they pass: real-engine runs in Chromium
-  and Brave (dense captions, two pauses, all lines spoken), CI green, merged PR #18. Notes on
-  local `chore/agents-session-notes` (not pushed). Next: "Next steps" 1.
-  Owner accepted ADRs 0035-0039. Phase 5 step 2, Vimeo: spike (player tracks, mode resets,
-  detached track parsing in Chromium and Firefox, bot check on `vimeo.com`), ADR 0040, adapter,
-  fixture and docs on `feat/vimeo-adapter`; real embed checked headless.
-
 - 2026-12-17 Owner asked me to run the Vimeo checks myself and to move the floating button off
   the players' buttons (seen on YouTube). Real embed checks over CDP passed (items 11, 12, pause,
   seek, off); `vimeo.com` blocked by Cloudflare. Button fix with hit-testing (ADR 0041) on its
@@ -118,6 +98,12 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
   Owner tested a lecture in the Chromium I left open, accepted ADR 0044 and OK'd the PR and its merge. PR #30 merged, `main` CI
   green. Firefox run on Udemy, Coursera and Vimeo passed (I prepare and open the browser). Owner has no Netflix,
   Prime Video or Disney+ account: Phase 6 postponed, Phase 7 started with the welcome page.
+
+- 2026-12-28 (end) Onboarding merged (PR #31). Accessibility audit found and fixed eight faults that axe does
+  not see. Stopped at: owner ended the day before trying it or approving the commit. Next: "Next steps" 1.
+
+- 2026-12-29 Owner's keyboard test failed on YouTube (button 63 Tabs away): `FocusOrder` and ADR 0045, accepted.
+  Second test passed; owner OK'd push, PR and merge on green CI. Next: "Next steps" 1.
 
 ## ADR index
 

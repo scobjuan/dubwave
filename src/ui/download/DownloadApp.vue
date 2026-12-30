@@ -10,6 +10,7 @@ import { downloadPair } from '@/translate/browser-engine'
 import { hostDownload } from '@/translate/client'
 import { WINDOW_REPORT } from '@/translate/messages'
 import DwMark from '@/ui/components/DwMark.vue'
+import { useKeptFocus } from '@/ui/composables/use-kept-focus'
 import { useSettings } from '@/ui/composables/use-settings'
 import {
   pairFromQuery,
@@ -47,6 +48,8 @@ const job = pair
       }
     )
   : null
+
+useKeptFocus(state)
 
 const names = computed(() =>
   pair

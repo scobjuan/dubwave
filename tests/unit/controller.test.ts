@@ -390,6 +390,12 @@ describe('Controller', () => {
     track.say(cue('Hello there', 1))
     expect(line()).toBe('[es] Hello there')
     expect(original()).toBe('Hello there')
+    // Each line carries its language for screen readers.
+    const langs = () =>
+      ['.dw-subs__line', '.dw-subs__original'].map((selector) =>
+        roots[0]?.querySelector(selector)?.getAttribute('lang')
+      )
+    expect(langs()).toEqual(['es', 'en'])
 
     // A seek asks for the cues around the new position.
     video.currentTime = 45
@@ -401,6 +407,7 @@ describe('Controller', () => {
     track.say(cue('Far away', 40))
     expect(line()).toBe('Far away')
     expect(original()).toBe('')
+    expect(langs()[0]).toBe('en')
 
     // Off: nothing more is wanted and the video events are no longer followed.
     controller.setActive(false)
