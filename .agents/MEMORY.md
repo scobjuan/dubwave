@@ -43,9 +43,10 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 
 ## Next steps (max 20)
 
-1. Check that the `fix/focus-order-fast-keys` PR is merged and `main` CI is green (it failed after PR #33: Shift
-   right after a Tab press moved the focus out of the layer). Then Phase 7 in PLAN order: Firefox parity (include
-   the keyboard order and the performance work), docs and privacy policy, store assets, 0.1.0.
+1. Phase 7, Firefox parity: with the prepared Firefox (KNOWLEDGE, "Manual test Firefox"), check the keyboard order
+   (ADR 0045) and the main-thread work (ADR 0046) on real YouTube, and step 2. Then docs and privacy policy,
+   store assets, 0.1.0. This file's last changes are on local `chore/agents-session-notes`, not pushed: start
+   the next branch from it.
    Phase 6 is postponed: the owner has no Netflix, Prime Video or Disney+ account now. Ready for Netflix:
    `~/.cache/dubwave-test/probe-netflix` (measuring extension; the owner presses its button and pastes the
    report). Before 0.1.0, ask whether it ships without these three sites (ADR 0009 lists them).
@@ -107,7 +108,8 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 
 - 2026-12-29 Owner's keyboard test failed on YouTube (button 63 Tabs away): `FocusOrder` and ADR 0045, accepted.
   Second test passed; PR #32 merged, `main` CI green. Performance budgets: profiled real YouTube, found and
-  fixed two costly searches. Next: "Next steps" 1.
+  fixed two costly searches (PR #33). `main` CI then failed on a real race of PR #32 (Shift right after Tab), fixed in
+  PR #34. All merged, `main` CI green. Stopped at: end of the day. Next: "Next steps" 1.
 
 ## ADR index
 
