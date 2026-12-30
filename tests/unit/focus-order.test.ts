@@ -160,6 +160,32 @@ describe('FocusOrder', () => {
     expect(focused()).toBe(play)
   })
 
+  it('leaves only on Tab, also when Shift comes right after another Tab press', () => {
+    const press = (key: string): boolean =>
+      (focused() ?? document.body).dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key,
+          bubbles: true,
+          composed: true,
+          cancelable: true
+        })
+      )
+    home.focus()
+    // No timers run: the next key comes before the page had time for them.
+    press('Tab')
+    play.focus()
+    expect(focused()).toBe(first)
+    expect(press('Shift')).toBe(true)
+    expect(focused()).toBe(first)
+  })
+
+  it('does not take a click right after a Tab press for that press', () => {
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab' }))
+    window.dispatchEvent(new Event('pointerdown'))
+    play.focus()
+    expect(focused()).toBe(play)
+  })
+
   it('leaves the choice to the browser at the end of the page or when the control is gone', () => {
     after.focus()
     tab(first)
