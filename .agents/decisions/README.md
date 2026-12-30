@@ -49,3 +49,4 @@ One decision per file. Never edit an accepted ADR to change its decision: write 
 | [0043](0043-coursera-through-text-tracks.md)           | Coursera works through the generic text track adapter                              | accepted           |
 | [0044](0044-udemy-adapter.md)                          | Udemy subtitles from the player's own list of files                                | accepted           |
 | [0045](0045-keyboard-order-of-the-layer.md)            | The layer comes just before the player's controls in the keyboard order            | accepted           |
+| [0046](0046-main-thread-budget.md)                     | In-page work has a main-thread budget, and repeated work paces itself              | accepted           |

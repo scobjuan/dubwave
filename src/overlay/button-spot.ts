@@ -121,8 +121,14 @@ const parentOf = (node: Element): Element | null => {
 const PLAYER_SLACK = 1.5
 
 /**
+ * Most elements inside a player. A page that goes fullscreen as a whole is as large as its video,
+ * but it is not the player (YouTube: 40,000 elements, about 1,000 in the player; ADR 0046).
+ */
+export const MAX_PLAYER_ELEMENTS = 3000
+
+/**
  * The player around a video: its highest ancestor no larger than {@link PLAYER_SLACK} times the
- * video in either direction. Its controls are the obstacles; a page header or menu that happens to
+ * video in either direction and with at most {@link MAX_PLAYER_ELEMENTS} elements. Its controls are the obstacles; a page header or menu that happens to
  * cover the video is not part of it.
  * @param video - the video element
  * @returns the player element (the video itself when its parent is already larger)
@@ -134,7 +140,8 @@ export function playerOf(video: Element): Element {
     const rect = node.getBoundingClientRect()
     if (
       rect.width > own.width * PLAYER_SLACK ||
-      rect.height > own.height * PLAYER_SLACK
+      rect.height > own.height * PLAYER_SLACK ||
+      node.getElementsByTagName('*').length > MAX_PLAYER_ELEMENTS
     )
       break
     player = node
@@ -161,9 +168,29 @@ const MAX_DEPTH = 3
 export interface ObstacleFilter {
   /** True for Dubwave's own elements, which are never obstacles nor looked into. */
   isOwn: (element: Element) => boolean
-  /** True for a control of the player (see {@link playerOf}). */
-  inPlayer: (control: Element) => boolean
+  /** The player (see {@link playerOf}): only its controls count. */
+  player: Element
 }
+
+/** The boxes of the controls inside an element, also in open shadow roots. */
+const controlBoxes = (
+  root: Element | ShadowRoot,
+  accepts: (box: Box) => boolean,
+  depth: number
+): Box[] => {
+  const boxes = [...root.querySelectorAll(CONTROL_SELECTOR)]
+    .map((control) => toBox(control.getBoundingClientRect()))
+    .filter(accepts)
+  if (depth >= MAX_DEPTH) return boxes
+  const hosts = 'shadowRoot' in root ? [root] : []
+  for (const element of [...hosts, ...root.querySelectorAll('*')])
+    if (element.shadowRoot)
+      boxes.push(...controlBoxes(element.shadowRoot, accepts, depth + 1))
+  return boxes
+}
+
+const contains = (box: Box, x: number, y: number): boolean =>
+  box.left <= x && x <= box.right && box.top <= y && y <= box.bottom
 
 const controlAtPoint = (
   root: Document | ShadowRoot,
@@ -194,6 +221,8 @@ const controlAtPoint = (
  * the corners, the edge middles and the center) and reports the first control of the player found
  * there, also inside open shadow roots. Controls as large as half the player in either direction
  * are ignored (a title link or a clickable cover spans the player; a button does not).
+ * Hit-testing is slow on large pages (14 ms per point on YouTube, ADR 0046), so only the points
+ * inside the box of some control are tested; the test tells whether that control is really there.
  * @param doc - the player's document
  * @param frame - the player's box
  * @param filter - Dubwave's own elements and the player's controls
@@ -206,19 +235,23 @@ export function pageObstacles(
 ): ObstacleAt {
   const maxWidth = (frame.right - frame.left) / 2
   const maxHeight = (frame.bottom - frame.top) / 2
-  const accepts = (control: Element, box: Box): boolean =>
+  const isButton = (box: Box): boolean =>
     box.right - box.left > 0 &&
     box.bottom - box.top > 0 &&
     box.right - box.left <= maxWidth &&
-    box.bottom - box.top <= maxHeight &&
-    filter.inPlayer(control)
+    box.bottom - box.top <= maxHeight
+  const accepts = (control: Element, box: Box): boolean =>
+    isButton(box) && holds(filter.player, control)
+  let boxes: Box[] | null = null
   return (box) => {
     if (typeof doc.elementsFromPoint !== 'function') return null
+    const candidates = (boxes ??= controlBoxes(filter.player, isButton, 0))
     // One pixel inside the box: a control that only touches its edge is not under it.
     const xs = [box.left + 1, (box.left + box.right) / 2, box.right - 1]
     const ys = [box.top + 1, (box.top + box.bottom) / 2, box.bottom - 1]
     for (const y of ys)
       for (const x of xs) {
+        if (!candidates.some((control) => contains(control, x, y))) continue
         const found = controlAtPoint(doc, x, y, accepts, filter.isOwn, 0)
         if (found) return found
       }

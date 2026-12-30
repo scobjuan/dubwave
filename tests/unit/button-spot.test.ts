@@ -8,6 +8,7 @@ import {
   GAP,
   holds,
   isFarther,
+  MAX_PLAYER_ELEMENTS,
   pageObstacles,
   playerOf
 } from '@/overlay/button-spot'
@@ -99,7 +100,7 @@ describe('isFarther', () => {
   })
 })
 
-const anywhere = { isOwn: () => false, inPlayer: () => true }
+const inPage = () => ({ isOwn: () => false, player: document.body })
 
 const rectOf = (element: Element, area: Box): void => {
   vi.spyOn(element, 'getBoundingClientRect').mockReturnValue(
@@ -148,6 +149,19 @@ describe('playerOf and holds', () => {
   })
 })
 
+describe('a page that goes fullscreen as a whole', () => {
+  it('is not the player', () => {
+    const player = document.createElement('div')
+    const video = document.createElement('video')
+    player.append(video)
+    document.body.append(player)
+    for (let i = 0; i <= MAX_PLAYER_ELEMENTS; i += 1)
+      document.body.append(document.createElement('i'))
+    expect(playerOf(video)).toBe(player)
+    document.body.replaceChildren()
+  })
+})
+
 describe('pageObstacles', () => {
   afterEach(() => {
     vi.restoreAllMocks()
@@ -170,7 +184,7 @@ describe('pageObstacles', () => {
     document.body.append(dock)
     rectOf(button, box(1012, 58, 40, 40))
     atPoints(document, [icon, button, dock, document.body])
-    const find = pageObstacles(document, frame, anywhere)
+    const find = pageObstacles(document, frame, inPage())
     expect(find(box(1000, 50, 60, 60))).toEqual(box(1012, 58, 40, 40))
   })
 
@@ -197,7 +211,7 @@ describe('pageObstacles', () => {
     atPoints(ownShadow, [ownButton])
     const find = pageObstacles(document, frame, {
       isOwn: (element) => element === own,
-      inPlayer: (control) => holds(player, control)
+      player
     })
     expect(find(box(1000, 50, 60, 60))).toBeNull()
   })
@@ -211,8 +225,24 @@ describe('pageObstacles', () => {
     rectOf(button, box(1012, 58, 40, 40))
     atPoints(document, [player])
     atPoints(shadow, [button])
-    const find = pageObstacles(document, frame, anywhere)
+    const find = pageObstacles(document, frame, inPage())
     expect(find(box(1000, 50, 60, 60))).toEqual(box(1012, 58, 40, 40))
+  })
+
+  it('hit-tests only where a control of the player is', () => {
+    const button = document.createElement('button')
+    document.body.append(button)
+    rectOf(button, box(1012, 58, 40, 40))
+    const hitTest = vi.fn(() => [button])
+    Object.defineProperty(document, 'elementsFromPoint', {
+      configurable: true,
+      value: hitTest
+    })
+    const find = pageObstacles(document, frame, inPage())
+    expect(find(box(700, 50, 60, 60))).toBeNull()
+    expect(hitTest).not.toHaveBeenCalled()
+    expect(find(box(1000, 50, 60, 60))).not.toBeNull()
+    expect(hitTest).toHaveBeenCalledOnce()
   })
 
   it('finds nothing where the page cannot hit-test', () => {
@@ -220,7 +250,7 @@ describe('pageObstacles', () => {
       configurable: true,
       value: undefined
     })
-    const find = pageObstacles(document, frame, anywhere)
+    const find = pageObstacles(document, frame, inPage())
     expect(find(box(1000, 50, 60, 60))).toBeNull()
   })
 })
