@@ -1,6 +1,6 @@
 # Project memory (max 250 lines, prune every session)
 
-Updated: 2026-12-29 | Version: 0.0.0 (unreleased) | Phase: 7 (6 postponed)
+Updated: 2026-12-31 | Version: 0.0.0 (unreleased) | Phase: 7 (6 postponed)
 
 Live state for the next session. Keep it short and current; git keeps the history.
 Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.md`.
@@ -30,35 +30,28 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
 
 ## In progress (max 10)
 
-- Phases 3, 4 and 5 done: YouTube merged 2026-12-15 (PR #17), Udemy (ADR 0044) on 2026-12-28.
+- Phases 3, 4 and 5 done: YouTube, Vimeo, Coursera and Udemy, all checked in Chromium and Firefox.
 - Phase 7: welcome page (PR #31) and WCAG audit (PR #32, ADR 0045) done, the audit tested by the
-  owner in Chromium on 2026-12-29. Not tried: a real screen reader, the keyboard order in Firefox.
+  owner in Chromium on 2026-12-29. Not tried: a real screen reader.
 - Performance budgets done (PR #33, ADR 0046): YouTube main-thread use with Dubwave on went
   from 223 to 17 ms/s; `Pace`, geometry before hit tests, sliced shadow root search, e2e budget.
-- Vimeo (Phase 5 step 2, PR #19, ADR 0040) and the floating button off the player's buttons
-  (PR #20, ADR 0041) merged 2026-12-22 on the owner's word after my real-player checks in
-  Chromium (`vimeo.com` and an embed). Firefox checked by the owner on 2026-12-28.
-- Target language subtitles read aloud (PR #28, ADR 0042) and Coursera (Phase 5 step 3, PR #29,
-  ADR 0043) merged 2026-12-27 after the owner's Chromium run on the real sites.
+- Firefox parity done on 2026-12-31: keyboard order (fixtures and real YouTube), Cancel of the model download
+  and main-thread budget. Three fixes, the last one from the owner's run on YouTube (subtitles and voice, passed):
+  voice list read again for every line (up to 94 ms), "0.0 of 0 MB" on the card, "punto" read aloud after quotes.
 
 ## Next steps (max 20)
 
-1. Phase 7, Firefox parity: with the prepared Firefox (KNOWLEDGE, "Manual test Firefox"), check the keyboard order
-   (ADR 0045) and the main-thread work (ADR 0046) on real YouTube, and step 2. Then docs and privacy policy,
-   store assets, 0.1.0. This file's last changes are on local `chore/agents-session-notes`, not pushed: start
-   the next branch from it.
+1. Phase 7: docs and privacy policy, then store assets and 0.1.0.
    Phase 6 is postponed: the owner has no Netflix, Prime Video or Disney+ account now. Ready for Netflix:
    `~/.cache/dubwave-test/probe-netflix` (measuring extension; the owner presses its button and pastes the
    report). Before 0.1.0, ask whether it ships without these three sites (ADR 0009 lists them).
-2. Firefox Cancel check of the host download (owner's Firefox run on Udemy, Coursera and Vimeo passed
-   on 2026-12-28).
-3. Udemy Business (`<company>.udemy.com`) is not covered (ADR 0044): needs someone with an account.
-4. GitHub settings, each with the owner's OK: Pages source "GitHub Actions" (docs.yml), protect
+2. Udemy Business (`<company>.udemy.com`) is not covered (ADR 0044): needs someone with an account.
+3. GitHub settings, each with the owner's OK: Pages source "GitHub Actions" (docs.yml), protect
    `main` (squash only, required CI), topics.
-5. Phase 7: re-enable the Release workflow (`gh workflow enable release.yml`); the owner disabled
+4. Phase 7: re-enable the Release workflow (`gh workflow enable release.yml`); the owner disabled
    it on 2026-12-04 so no 0.1.0 release PR opens early. `RELEASE_PLEASE_TOKEN` is already set
    (owner's fine-grained token, check its expiry).
-6. Spike still open: Firefox e2e with Playwright.
+5. Spike still open: Firefox e2e with Playwright.
 
 ## Blockers and waiting on owner (max 10)
 
@@ -78,11 +71,6 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
   settings or store accounts yet. Dependabot is active and opens update PRs.
 
 ## Session log (max 40)
-
-- 2026-12-17 Owner asked me to run the Vimeo checks myself and to move the floating button off
-  the players' buttons (seen on YouTube). Real embed checks over CDP passed (items 11, 12, pause,
-  seek, off); `vimeo.com` blocked by Cloudflare. Button fix with hit-testing (ADR 0041) on its
-  own branch. Owner asked for both PRs and tests them before accepting: #19 and #20 opened.
 
 - 2026-12-22 Owner asked me to prepare their pending checks, then to run them myself and merge if
   they pass (button confirmed by the owner). Combined build of both PRs; Chromium and Firefox
@@ -110,6 +98,9 @@ Decisions go to `.agents/decisions/`, reusable knowledge to `.agents/KNOWLEDGE.m
   Second test passed; PR #32 merged, `main` CI green. Performance budgets: profiled real YouTube, found and
   fixed two costly searches (PR #33). `main` CI then failed on a real race of PR #32 (Shift right after Tab), fixed in
   PR #34. All merged, `main` CI green. Stopped at: end of the day. Next: "Next steps" 1.
+
+- 2026-12-31 Firefox parity checked with scripts (KNOWLEDGE) and by the owner on YouTube; three fixes with tests.
+  Owner OK'd the commit, the PR of `fix/firefox-parity` and its merge if CI passes. Next: "Next steps" 1.
 
 ## ADR index
 
