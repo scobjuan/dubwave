@@ -106,6 +106,12 @@ interface Line {
   settle: (failure: SpeechFailure | null) => void
 }
 
+/** A device voice as the engine describes it, with the browser's own object. */
+interface ListedVoice {
+  info: VoiceInfo
+  voice: SystemVoice
+}
+
 const detach = (utterance: SystemUtterance | null): void => {
   if (!utterance) return
   utterance.onstart = null
@@ -126,6 +132,15 @@ export class SystemSpeechEngine implements SpeechEngine {
   private current: Line | null = null
   /** Counts calls to {@link speak}, so a line that waited for voices knows it was replaced. */
   private calls = 0
+  /**
+   * Device voices by primary language. Reading the system's list takes 60 to 90 ms with the 14,805
+   * voices of espeak-ng (ADR 0046), so it is kept until it changes or a line fails.
+   */
+  private readonly listed = new Map<string, ListedVoice[]>()
+  private readonly forgetVoices = (): void => {
+    this.listed.clear()
+    this.deps.synth.removeEventListener('voiceschanged', this.forgetVoices)
+  }
 
   /**
    * @param deps - the window's synthesis and timers
@@ -138,20 +153,7 @@ export class SystemSpeechEngine implements SpeechEngine {
    * @returns local voices in {@link compareVoices} order
    */
   async voices(language: string): Promise<VoiceInfo[]> {
-    const wanted = primaryLanguage(language)
-    if (wanted === null) return []
-    const all = await this.systemVoices()
-    return all
-      .filter(
-        (voice) => isOnDevice(voice) && primaryLanguage(voice.lang) === wanted
-      )
-      .map((voice) => ({
-        id: voice.voiceURI,
-        name: voice.name,
-        lang: voice.lang,
-        isDefault: voice.default
-      }))
-      .sort(compareVoices)
+    return (await this.list(language)).map(({ info }) => info)
   }
 
   /**
@@ -163,10 +165,12 @@ export class SystemSpeechEngine implements SpeechEngine {
   async speak(text: string, options: SpeakOptions): Promise<number> {
     this.cancel()
     const call = ++this.calls
-    const voices = await this.voices(options.lang)
+    const voices = await this.list(options.lang)
     if (call !== this.calls) throw new SpeechError('interrupted')
-    if (voices.length === 0) throw new SpeechError('no-voice')
-    const voice = this.pickVoice(options.voice, voices)
+    const chosen =
+      voices.find(({ info }) => info.id === options.voice) ?? voices[0]
+    if (!chosen) throw new SpeechError('no-voice')
+    const { voice } = chosen
     const { deps } = this
     const { synth } = deps
     const rate = clampRate(options.rate)
@@ -192,6 +196,8 @@ export class SystemSpeechEngine implements SpeechEngine {
           deps.clearTimeout(line.watchdog)
           deps.clearTimeout(line.startTimer)
           detach(line.utterance)
+          // The voice may be gone without the browser saying so.
+          if (failure && failure !== 'interrupted') this.forgetVoices()
           if (failure) reject(new SpeechError(failure))
           else resolve(deps.now() - (line.started ?? deps.now()))
         }
@@ -199,7 +205,7 @@ export class SystemSpeechEngine implements SpeechEngine {
       const attempt = (last: boolean): void => {
         const utterance = deps.utterance(text)
         utterance.voice = voice
-        utterance.lang = voice?.lang ?? options.lang
+        utterance.lang = voice.lang
         utterance.rate = rate
         utterance.onstart = () => {
           line.started = deps.now()
@@ -239,16 +245,33 @@ export class SystemSpeechEngine implements SpeechEngine {
     this.deps.synth.cancel()
   }
 
-  private pickVoice(
-    id: string | null,
-    voices: readonly VoiceInfo[]
-  ): SystemVoice | null {
-    const chosen = voices.find((voice) => voice.id === id) ?? voices[0]
-    return (
-      this.deps.synth
-        .getVoices()
-        .find((voice) => voice.voiceURI === chosen?.id) ?? null
-    )
+  /** The device voices of a language, in {@link compareVoices} order. */
+  private async list(language: string): Promise<ListedVoice[]> {
+    const wanted = primaryLanguage(language)
+    if (wanted === null) return []
+    const known = this.listed.get(wanted)
+    if (known) return known
+    const all = await this.systemVoices()
+    const voices = all
+      .filter(
+        (voice) => isOnDevice(voice) && primaryLanguage(voice.lang) === wanted
+      )
+      .map((voice) => ({
+        voice,
+        info: {
+          id: voice.voiceURI,
+          name: voice.name,
+          lang: voice.lang,
+          isDefault: voice.default
+        }
+      }))
+      .sort((a, b) => compareVoices(a.info, b.info))
+    // An empty system list may still fill up.
+    if (all.length > 0) {
+      this.listed.set(wanted, voices)
+      this.deps.synth.addEventListener('voiceschanged', this.forgetVoices)
+    }
+    return voices
   }
 
   private systemVoices(): Promise<SystemVoice[]> {

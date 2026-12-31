@@ -40,5 +40,9 @@ points every half second. Looking for videos in shadow roots took about 50 ms pe
 
 - On ordinary pages nothing changes: the first slice is the whole search.
 - On very large pages, a video inside a new shadow root can take a few seconds to get its button.
+- The e2e browser has no system voices, so its budget cannot see what they cost. Measured in Firefox
+  on 2026-12-31 with the 14,805 voices of espeak-ng: reading the list for every line blocked the page
+  for 64 to 94 ms. The speech engine now keeps the voices of a language until the list changes or a
+  line fails (24 ms per second, longest stretch 6 ms).
 - A budget in milliseconds depends on the machine; the test reports its numbers, and the limits are
   far enough from them to fail only on real regressions.
