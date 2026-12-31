@@ -50,11 +50,14 @@ class FakeSynthesis implements SystemSynthesis {
   spoken: Spoken[] = []
   cancels = 0
   resumes = 0
+  /** Times the whole list was read. */
+  reads = 0
   private listeners = new Set<() => void>()
 
   constructor(public list: SystemVoice[]) {}
 
   getVoices(): SystemVoice[] {
+    this.reads++
     return this.list
   }
 
@@ -180,7 +183,8 @@ describe('SystemSpeechEngine.voices', () => {
     expect(synth.listening).toBe(1)
     synth.fireVoicesChanged(VOICES)
     expect((await pending).length).toBe(2)
-    expect(synth.listening).toBe(0)
+    // Only the listener that notices later changes is left.
+    expect(synth.listening).toBe(1)
   })
 
   it('waits for Speech Dispatcher, which lists its voices after about 3 s in Chromium', async () => {
@@ -235,15 +239,55 @@ describe('SystemSpeechEngine.speak', () => {
     expect(await pending).toBe(0)
   })
 
-  it('leaves the voice to the system when its list changed meanwhile', async () => {
+  it('reads the voices once for many lines: a list can hold 14,805 of them', async () => {
     const { synth, engine } = setup()
+    for (const text of ['uno', 'dos', 'tres']) {
+      const pending = engine.speak(text, { voice: null, lang: 'es', rate: 1 })
+      await settle()
+      expect(synth.last.voice?.name).toBe('Jorge')
+      synth.last.onend?.()
+      await pending
+    }
+    expect(synth.reads).toBe(1)
+    await engine.voices('en')
+    await engine.voices('en-GB')
+    expect(synth.reads).toBe(2)
+    expect(synth.listening).toBe(1)
+  })
+
+  it('reads the voices again after the system changes them', async () => {
+    const { synth, engine } = setup()
+    await engine.voices('es')
+    synth.fireVoicesChanged([voice('Mónica', 'es-ES')])
+    expect(synth.listening).toBe(0)
     const pending = engine.speak('hola', { voice: null, lang: 'es', rate: 1 })
-    synth.list = []
     await settle()
-    expect(synth.last.voice).toBeNull()
-    expect(synth.last.lang).toBe('es')
+    expect(synth.last.voice?.name).toBe('Mónica')
     synth.last.onend?.()
     await pending
+  })
+
+  it('reads the voices again after a line fails, but not after a cancelled one', async () => {
+    const { synth, engine } = setup()
+    const say = async (end: () => void): Promise<string> => {
+      const pending = engine.speak('a', { voice: null, lang: 'es', rate: 1 })
+      const result = reason(pending)
+      await settle()
+      end()
+      return result
+    }
+    expect(
+      await say(() => {
+        engine.cancel()
+      })
+    ).toBe('interrupted')
+    expect(
+      await say(() => synth.last.onerror?.({ error: 'voice-unavailable' }))
+    ).toBe('no-voice')
+    expect(synth.reads).toBe(1)
+    await say(() => synth.last.onend?.())
+    expect(synth.reads).toBe(2)
+    expect(synth.listening).toBe(1)
   })
 
   it('rejects as no-voice when the language has no local voice', async () => {

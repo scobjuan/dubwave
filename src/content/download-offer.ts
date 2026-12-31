@@ -126,7 +126,7 @@ export class DownloadOffer {
             kind: 'downloading',
             ...names,
             fraction,
-            ...sizes(progress.loaded, progress.total)
+            ...sizes(progress.loaded, progress.total || total)
           })
         },
         signal
