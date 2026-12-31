@@ -36,6 +36,22 @@ describe('speakableText', () => {
     expect(speakableText('*suspira* bueno')).toBe('suspira bueno')
   })
 
+  it('leaves out quotation marks: espeak-ng says "dot" for a period after one', () => {
+    expect(speakableText('Y yo digo: "Sí".')).toBe('Y yo digo: Sí.')
+    expect(speakableText('«Verdad», “belleza”.')).toBe('Verdad, belleza.')
+    expect(speakableText("I don't know. It’s fine.")).toBe(
+      "I don't know. It’s fine."
+    )
+  })
+
+  it('leaves no period that a voice would read by name', () => {
+    expect(speakableText('Hola.Adiós.¿Vienes?')).toBe('Hola. Adiós. ¿Vienes?')
+    expect(speakableText('.Hola')).toBe('Hola')
+    expect(speakableText('Gracias (risas). Adiós')).toBe('Gracias. Adiós')
+    // Here the period is a word, or part of a number.
+    expect(speakableText('TED.com, 3.5 y EE.UU.')).toBe('TED.com, 3.5 y EE.UU.')
+  })
+
   it('says nothing for lines without words', () => {
     expect(speakableText('')).toBe('')
     expect(speakableText('... !!! ???')).toBe('')
