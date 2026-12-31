@@ -256,8 +256,12 @@ describe('DownloadOffer', () => {
     expect(card.current).toMatchObject({
       sizes: { loaded: '16.1', total: '24' }
     })
+    // The host does not know the total until the first file answers: the plan does.
     step({ phase: 'download', loaded: 0, total: 0 })
-    expect(card.current).toMatchObject({ fraction: 0 })
+    expect(card.current).toMatchObject({
+      fraction: 0,
+      sizes: { loaded: '0.0', total: '24' }
+    })
     // A download window waiting for its click says so (ADR 0038).
     step({ phase: 'waiting' })
     expect(card.current).toEqual({
